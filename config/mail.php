@@ -2,6 +2,11 @@
 /**
  * Pengaturan pengiriman email (dipakai fitur Lupa Password).
  *
+ * RAHASIA (password SMTP) JANGAN ditulis di file ini, karena file ini ikut ke GitHub.
+ * Tulis di config/mail.local.php (otomatis diabaikan git). Contoh isinya ada di
+ * config/mail.local.example.php: salin file itu menjadi mail.local.php lalu isi.
+ * Nilai di mail.local.php menimpa nilai di bawah.
+ *
  * driver:
  *   'log'  = TIDAK mengirim email. Isi email (termasuk link reset) ditulis ke
  *            storage/mail.log.php. Untuk development di Laragon. JANGAN dipakai saat
@@ -9,10 +14,8 @@
  *   'smtp' = kirim email sungguhan lewat SMTP (Gmail App Password / SMTP hosting).
  *
  * Contoh SMTP Gmail (gratis): verifikasi 2 langkah di akun Google aktif, buat
- * "App Password", lalu isi:
- *   host 'smtp.gmail.com', port 587, secure 'tls',
- *   username 'emailkamu@gmail.com', password '<App Password 16 huruf>',
- *   from_email 'emailkamu@gmail.com'.
+ * "App Password", lalu isi di mail.local.php:
+ *   'password' => '<App Password 16 huruf>'
  *
  * base_url = alamat website tanpa garis miring di akhir, dipakai untuk membuat link
  * di email, mis. 'http://localhost/Bian%27s%20Cake' atau 'https://domainkamu.com'.
@@ -20,7 +23,7 @@
  * Boleh kosong untuk driver 'log' (diambil dari alamat yang sedang dibuka).
  */
 
-return [
+$config = [
     'driver'     => 'smtp',
 
     'base_url'   => 'http://localhost/Bian%27s%20Cake',
@@ -29,7 +32,17 @@ return [
     'port'       => 587,
     'secure'     => 'tls',
     'username'   => 'zuliandwisaputra17@gmail.com',
-    'password'   => 'oiqugrskssdpimxm',
+    'password'   => '',   // isi di config/mail.local.php, BUKAN di sini
     'from_email' => 'zuliandwisaputra17@gmail.com',
-    'from_name'  => "bians cake",
+    'from_name'  => "Bian's Cake",
 ];
+
+$localFile = __DIR__ . '/mail.local.php';
+if (is_file($localFile)) {
+    $local = require $localFile;
+    if (is_array($local)) {
+        $config = array_merge($config, $local);
+    }
+}
+
+return $config;

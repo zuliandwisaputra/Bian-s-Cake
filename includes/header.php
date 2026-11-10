@@ -5,7 +5,7 @@
  * Variabel yang bisa diisi sebelum include:
  *   $pageTitle (string) judul tab browser
  *   $pageCss   (array)  file CSS tambahan di assets/css/, mis. ['customer.css']
- * Membutuhkan $baseUrl (diisi oleh includes/auth_check.php).
+ * Membutuhkan $baseUrl (diisi oleh includes/public_session.php).
  * Pasangannya: includes/footer.php
  */
 

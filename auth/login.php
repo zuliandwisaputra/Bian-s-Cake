@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['name']    = $user['name'];
             $_SESSION['role']    = $user['role'];
 
-            // Jikin ma sebelumnya ingemesan, customer kembali ke halaman pemesanan
+            // Jika sebelumnya ingin memesan, customer kembali ke halaman pemesanan
             // (alamat dibangun server dari niat pesan di session, bukan dari URL).
             $intent = order_intent_get();
             order_intent_clear();
@@ -125,11 +125,11 @@ function e(string $value): string
 
         <form class="auth-form" method="post" action="login.php" novalidate>
             <div class="field">
-                <label class="sr-only" for="email">Email / No. HP</label>
+                <label class="sr-only" for="email">Email</label>
                 <span class="field-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path fill="#000" d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
                 </span>
-                <input type="email" id="email" name="email" value="<?= e($email) ?>" placeholder="Email / No. HP" maxlength="150" autocomplete="username" required>
+                <input type="email" id="email" name="email" value="<?= e($email) ?>" placeholder="Email" maxlength="150" autocomplete="username" required>
             </div>
 
             <div class="field">
@@ -154,4 +154,4 @@ function e(string $value): string
     </main>
 
 </body>
-</html>
+</html>

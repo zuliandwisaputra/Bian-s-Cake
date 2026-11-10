@@ -10,7 +10,7 @@
  *   $searchQuery (string) isi kolom pencarian
  *   $navCategory (string) kategori aktif, diteruskan ke form pencarian
  * Membutuhkan session aktif ($_SESSION) dan $baseUrl
- * (dari includes/public_session.php atau auth_check.php).
+ * (dari includes/public_session.php).
  *
  * File gambar yang dipakai (letakkan sendiri, lihat daftar di README tahap ini):
  *   assets/images/logo/logo-bians-cake.png   logo navbar (jika belum ada: teks)

@@ -1,6 +1,16 @@
-products-- ============================================================
--- Bian's Cake - Database Schema (TAHAP 1)
+-- ============================================================
+-- Bian's Cake - Database Schema LENGKAP
 -- MySQL / MariaDB, engine InnoDB, charset utf8mb4
+--
+-- INSTALASI BARU: cukup jalankan file ini (HeidiSQL / phpMyAdmin), lalu
+--   seed_admin.sql (akun admin) dan, bila perlu, seed_produk.sql (contoh produk).
+--   File migration_*.sql TIDAK perlu dijalankan, karena isinya sudah ada di sini.
+--
+-- DATABASE LAMA (dibuat sebelum file ini diperbarui): jangan jalankan file ini;
+--   jalankan migration_*.sql yang belum pernah dijalankan:
+--     migration_add_password_resets.sql          (tabel password_resets)
+--     migration_add_orders_fulfillment_status.sql (kolom orders.fulfillment_status)
+--     migration_checkout_midtrans.sql            (kolom pengiriman + Midtrans)
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS `bians_cake`
@@ -39,14 +49,26 @@ CREATE TABLE IF NOT EXISTS `products` (
 
 -- ------------------------------------------------------------
 -- orders
+--   status             = status pesanan/pembayaran (dipakai Dashboard)
+--   fulfillment_status = status pengerjaan (Kelola Pesanan)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `orders` (
-  `id`      INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `user_id` INT UNSIGNED NOT NULL,
-  `total`   DECIMAL(12,2) NOT NULL,
-  `date`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `status`  ENUM('pending_payment','waiting_verification','paid','payment_rejected','cancelled')
-            NOT NULL DEFAULT 'pending_payment',  -- USULAN, menunggu konfirmasi
+  `id`                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`            INT UNSIGNED NOT NULL,
+  `total`              DECIMAL(12,2) NOT NULL,
+  `date`               DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `status`             ENUM('pending_payment','waiting_verification','paid','payment_rejected','cancelled')
+                       NOT NULL DEFAULT 'pending_payment',
+  `fulfillment_status` ENUM('not_started','processing','ready','completed')
+                       NOT NULL DEFAULT 'not_started',
+  `delivery_method`    ENUM('pickup','delivery') NULL,   -- ambil sendiri / diantar
+  `scheduled_date`     DATE NULL,                        -- tanggal ambil/antar (Birthday Cake)
+  `recipient_name`     VARCHAR(100) NULL,                -- nama penerima / pengambil
+  `contact_phone`      VARCHAR(20) NULL,
+  `delivery_district`  VARCHAR(60) NULL,                 -- kecamatan (Kab. Indramayu)
+  `delivery_village`   VARCHAR(100) NULL,                -- desa
+  `delivery_rt`        VARCHAR(10) NULL,
+  `delivery_address`   VARCHAR(255) NULL,                -- jalan / patokan
   PRIMARY KEY (`id`),
   KEY `idx_orders_user` (`user_id`),
   CONSTRAINT `fk_orders_user`
@@ -78,55 +100,38 @@ CREATE TABLE IF NOT EXISTS `order_details` (
 -- payments
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `payments` (
-  `id`       INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `order_id` INT UNSIGNED NOT NULL,
-  `method`   ENUM('QRIS') NOT NULL DEFAULT 'QRIS',
-  `status`   ENUM('pending','waiting_verification','accepted','rejected')
-             NOT NULL DEFAULT 'pending',          -- USULAN, menunggu konfirmasi
-  `date`     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `id`               INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_id`         INT UNSIGNED NOT NULL,
+  `method`           ENUM('QRIS','MIDTRANS') NOT NULL DEFAULT 'QRIS',
+  `status`           ENUM('pending','waiting_verification','accepted','rejected')
+                     NOT NULL DEFAULT 'pending',
+  `date`             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `gateway_order_id` VARCHAR(64) NULL,           -- order_id yang dikirim ke Midtrans
+  `snap_token`       VARCHAR(64) NULL,
+  `payment_type`     VARCHAR(40) NULL,           -- qris, gopay, bank_transfer, ...
+  `gateway_status`   VARCHAR(30) NULL,           -- settlement, pending, expire, ...
   PRIMARY KEY (`id`),
   KEY `idx_payments_order` (`order_id`),
+  UNIQUE KEY `uq_pay_gateway_order` (`gateway_order_id`),
   CONSTRAINT `fk_payments_order`
     FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
--- chats
+-- password_resets (Lupa Password; token hanya disimpan sebagai hash SHA-256)
 -- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `chats` (
-  `id`       INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `user_id`  INT UNSIGNED NOT NULL,              -- customer
-  `admin_id` INT UNSIGNED NULL,                  -- admin yang menangani (boleh kosong)
-  `date`     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+CREATE TABLE IF NOT EXISTS `password_resets` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`    INT UNSIGNED NOT NULL,
+  `token_hash` CHAR(64) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `used_at`    DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `ip`         VARCHAR(45) NULL,
   PRIMARY KEY (`id`),
-  KEY `idx_chats_user` (`user_id`),
-  KEY `idx_chats_admin` (`admin_id`),
-  CONSTRAINT `fk_chats_user`
-    FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-    ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_chats_admin`
-    FOREIGN KEY (`admin_id`) REFERENCES `users` (`id`)
-    ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ------------------------------------------------------------
--- messages
--- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `messages` (
-  `id`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `chat_id`     INT UNSIGNED NOT NULL,
-  `sender_id`   INT UNSIGNED NOT NULL,
-  `message`     TEXT NOT NULL,
-  `time`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `read_status` TINYINT(1) NOT NULL DEFAULT 0,   -- 0 = belum dibaca, 1 = sudah dibaca
-  PRIMARY KEY (`id`),
-  KEY `idx_messages_chat` (`chat_id`),
-  KEY `idx_messages_sender` (`sender_id`),
-  CONSTRAINT `fk_messages_chat`
-    FOREIGN KEY (`chat_id`) REFERENCES `chats` (`id`)
-    ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_messages_sender`
-    FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`)
+  UNIQUE KEY `uq_pr_token` (`token_hash`),
+  KEY `idx_pr_user` (`user_id`),
+  CONSTRAINT `fk_pr_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

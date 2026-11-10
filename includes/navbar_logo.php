@@ -3,7 +3,7 @@
  * Navbar sederhana (hanya logo) untuk halaman Detail Produk dan WhatsApp,
  * sesuai desain Figma "Detail Produk". Memakai gaya .site-nav dari customer.css.
  *
- * Membutuhkan $baseUrl (dari includes/public_session.php atau auth_check.php).
+ * Membutuhkan $baseUrl (dari includes/public_session.php).
  * File gambar (opsional): assets/images/logo/logo-bians-cake.png
  *   (jika belum ada, logo tampil sebagai teks)
  */

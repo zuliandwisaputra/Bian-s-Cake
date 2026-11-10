@@ -1,11 +1,16 @@
 <?php
 /**
- * Pengaturan Midtrans (pembayaran online). JANGAN unggah file ini ke GitHub setelah diisi.
+ * Pengaturan Midtrans (pembayaran online).
+ *
+ * KUNCI JANGAN ditulis di file ini, karena file ini ikut ke GitHub.
+ * Tulis di config/midtrans.local.php (otomatis diabaikan git). Contoh isinya ada di
+ * config/midtrans.local.example.php: salin file itu menjadi midtrans.local.php lalu isi.
+ * Nilai di midtrans.local.php menimpa nilai di bawah.
  *
  * Cara mendapatkan kunci (gratis, mode Sandbox = uang tidak sungguhan):
  *   1. Daftar di https://dashboard.sandbox.midtrans.com
  *   2. Menu Settings -> Access Keys, salin "Server Key" dan "Client Key".
- *   3. Tempel di bawah, simpan. Selesai.
+ *   3. Tempel di config/midtrans.local.php, simpan. Selesai.
  * Untuk uang sungguhan: akun Midtrans harus diverifikasi sebagai bisnis, lalu isi kunci
  * PRODUKSI dan ubah is_production menjadi true.
  *
@@ -16,9 +21,9 @@
  * snap_base / api_base : biarkan kosong (otomatis sesuai is_production)
  */
 
-return [
-    'server_key'    => '',
-    'client_key'    => '',
+$config = [
+    'server_key'    => '',        // isi di config/midtrans.local.php
+    'client_key'    => '',        // isi di config/midtrans.local.php
     'is_production' => false,
     'expiry_hours'  => 24,        // batas waktu pelanggan menyelesaikan pembayaran
 
@@ -26,3 +31,13 @@ return [
     'snap_base'     => '',
     'api_base'      => '',
 ];
+
+$localFile = __DIR__ . '/midtrans.local.php';
+if (is_file($localFile)) {
+    $local = require $localFile;
+    if (is_array($local)) {
+        $config = array_merge($config, $local);
+    }
+}
+
+return $config;

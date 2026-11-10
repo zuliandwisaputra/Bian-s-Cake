@@ -11,7 +11,7 @@
  * Data yang dipakai (tidak ada data baru): config/contact.php (alamat, email, telepon,
  * Instagram, Facebook) dan config/whatsapp.php (nomor WhatsApp). Bagian yang datanya
  * kosong otomatis disembunyikan. Gaya: assets/css/footer.css (dimuat oleh includes/header.php).
- * Membutuhkan $baseUrl (dari includes/public_session.php atau auth_check.php).
+ * Membutuhkan $baseUrl (dari includes/public_session.php).
  */
 
 require_once __DIR__ . '/helpers.php';
