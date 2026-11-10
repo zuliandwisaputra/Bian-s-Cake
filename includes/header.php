@@ -4,24 +4,28 @@
  *
  * Variabel yang bisa diisi sebelum include:
  *   $pageTitle (string) judul tab browser
- *   $pageCss   (array)  file CSS tambahan di assets/css/, mis. ['customer.css']
- * Membutuhkan $baseUrl (diisi oleh includes/auth_check.php).
- * Pasangannya: includes/footer.php
+ *   $pageCss   (array)  file CSS TAMBAHAN di assets/css/ (style.css dan site.css selalu dimuat)
+ *   $pageDesc  (string) deskripsi singkat halaman (meta description)
+ * Membutuhkan $baseUrl (diisi oleh includes/public_session.php).
+ * Pasangannya: includes/navbar.php atau navbar_logo.php, lalu includes/footer.php
  */
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/icons.php';
 
 $pageTitle = $pageTitle ?? "Bian's Cake";
 $pageCss   = $pageCss ?? [];
+$pageDesc  = $pageDesc ?? "Bian's Cake - kue ulang tahun dan kue basah dari Balongan, Indramayu. Pesan online, antar se-Kabupaten Indramayu atau ambil di toko.";
 $baseUrl   = $baseUrl ?? '';
 $assets    = e($baseUrl) . '/assets';
 
-// URL CSS + nomor versi (waktu ubah file) supaya browser selalu memuat CSS terbaru
-$cssHref = static function (string $file) use ($assets): string {
+// URL CSS/JS + nomor versi (waktu ubah file) supaya browser selalu memuat versi terbaru
+$assetUrl = static function (string $folder, string $file) use ($assets): string {
     $file = basename($file);
-    $path = dirname(__DIR__) . '/assets/css/' . $file;
-    return $assets . '/css/' . e($file) . '?v=' . (is_file($path) ? filemtime($path) : 0);
+    $path = dirname(__DIR__) . '/assets/' . $folder . '/' . $file;
+    return $assets . '/' . $folder . '/' . e($file) . '?v=' . (is_file($path) ? filemtime($path) : 0);
 };
+$cssHref = static fn(string $file): string => $assetUrl('css', $file);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -29,15 +33,18 @@ $cssHref = static function (string $file) use ($assets): string {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($pageTitle) ?></title>
+    <meta name="description" content="<?= e($pageDesc) ?>">
+    <meta name="theme-color" content="#B0275C">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Gelasio:wght@400;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Yeseva+One&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= $cssHref('style.css') ?>">
-    <link rel="stylesheet" href="<?= $cssHref('footer.css') ?>">
+    <link rel="stylesheet" href="<?= $cssHref('site.css') ?>">
 <?php foreach ($pageCss as $cssFile): ?>
     <link rel="stylesheet" href="<?= $cssHref($cssFile) ?>">
 <?php endforeach; ?>
 </head>
 <body>
+<a class="skip-link" href="#main">Langsung ke isi halaman</a>
 <div class="page">

@@ -6,7 +6,7 @@
  *
  * Tersimpan sementara di session ($_SESSION['checkout_draft']) sampai pesanan dibuat:
  *   ['date' => 'YYYY-MM-DD'|null, 'method' => 'pickup'|'delivery', 'name', 'phone',
- *    'district', 'village', 'rt', 'address']
+ *    'district', 'village', 'rt', 'rw', 'address']
  */
 
 require_once __DIR__ . '/helpers.php';
@@ -122,7 +122,7 @@ function co_validate_delivery(array $post): array
     }
 
     $clean = ['method' => $method, 'name' => $name, 'phone' => $phone,
-              'district' => '', 'village' => '', 'rt' => '', 'address' => ''];
+              'district' => '', 'village' => '', 'rt' => '', 'rw' => '', 'address' => ''];
 
     if ($method === 'delivery') {
         $district = (string) ($post['district'] ?? '');
@@ -144,6 +144,13 @@ function co_validate_delivery(array $post): array
             $errors['rt'] = 'RT diisi angka, mis. 03.';
         } else {
             $clean['rt'] = $rt;
+        }
+
+        $rw = trim((string) ($post['rw'] ?? ''));
+        if (preg_match('/^\d{1,3}$/', $rw) !== 1 || (int) $rw < 1) {
+            $errors['rw'] = 'RW diisi angka, mis. 05.';
+        } else {
+            $clean['rw'] = $rw;
         }
 
         $address = co_clean_text($post['address'] ?? '', 255);
@@ -228,7 +235,10 @@ function co_order_lines(PDO $pdo, array $source): array
     return $result;
 }
 
-/** Apakah kolom-kolom checkout/Midtrans sudah ada di database (migration sudah dijalankan)? */
+/**
+ * Apakah kolom-kolom checkout/Midtrans sudah ada di database?
+ * Butuh migration_checkout_midtrans.sql DAN migration_add_delivery_rw.sql (atau bians_cake.sql terbaru).
+ */
 function co_schema_ready(PDO $pdo): bool
 {
     static $ready = null;
@@ -239,10 +249,10 @@ function co_schema_ready(PDO $pdo): bool
         $stmt = $pdo->query(
             "SELECT COUNT(*) FROM information_schema.COLUMNS
               WHERE TABLE_SCHEMA = DATABASE()
-                AND ((TABLE_NAME = 'orders'   AND COLUMN_NAME IN ('delivery_method','scheduled_date','recipient_name','contact_phone','delivery_district','delivery_village','delivery_rt','delivery_address'))
+                AND ((TABLE_NAME = 'orders'   AND COLUMN_NAME IN ('delivery_method','scheduled_date','recipient_name','contact_phone','delivery_district','delivery_village','delivery_rt','delivery_rw','delivery_address'))
                   OR (TABLE_NAME = 'payments' AND COLUMN_NAME IN ('gateway_order_id','snap_token','payment_type','gateway_status')))"
         );
-        $ready = ((int) $stmt->fetchColumn()) === 12;
+        $ready = ((int) $stmt->fetchColumn()) === 13;
     } catch (PDOException $e) {
         error_log('Cek skema checkout gagal: ' . $e->getMessage());
         $ready = false;

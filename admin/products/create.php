@@ -57,11 +57,12 @@ $adminActive = 'products';
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
                 <header class="adm-head">
+                    <div>
+                    <a class="back-link" href="index.php"><?= icon('arrow-left', 'ico--sm') ?> Kelola Produk</a>
                     <h1 class="adm-title">Tambah Produk</h1>
-                    <p class="adm-subtitle">Isi data produk kue Bian’s Cake</p>
+                    <p class="adm-subtitle">Isi data kue baru. Produk berstatus Tersedia langsung tampil di menu.</p>
+                    </div>
                 </header>
 
-                <div class="adm-card">
-<?php product_form($values, $errors, ['action' => 'create.php', 'submit' => 'Simpan Produk', 'current_image' => null]); ?>
-                </div>
+<?php product_form($values, $errors, ['action' => 'create.php', 'submit' => 'Simpan produk', 'current_image' => null]); ?>
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

@@ -49,26 +49,33 @@ $back  = orders_list_url($q, $page);
 
 $pageTitle     = ($state === 'ok' ? 'Pesanan ' . orders_code((int) $order['id']) . ' - ' : '') . "Kelola Pesanan - Admin Bian's Cake";
 $adminActive   = 'orders';
-$adminExtraCss = ['admin-orders.css'];
 
 require __DIR__ . '/../../includes/admin_header.php';
+
+$badgeFor = static function (string $status): string {
+    return ['pending_payment' => 'badge--wait', 'waiting_verification' => 'badge--info', 'paid' => 'badge--ok',
+            'payment_rejected' => 'badge--danger', 'cancelled' => 'badge--off'][$status] ?? 'badge--off';
+};
+$payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info', 'accepted' => 'badge--ok', 'rejected' => 'badge--danger'];
 ?>
-                <header class="adm-head">
-                    <h1 class="adm-title"><?= $state === 'ok' ? 'Detail Pesanan ' . e(orders_code((int) $order['id'])) : 'Detail Pesanan' ?></h1>
-                </header>
-<?php if ($flash): ?>
-                <p class="adm-alert is-<?= $flash['type'] === 'success' ? 'success' : 'error' ?>" role="status"><?= e($flash['message']) ?></p>
+            <header class="adm-head">
+                <div>
+                    <a class="back-link" href="<?= e($back) ?>"><?= icon('arrow-left', 'ico--sm') ?> Kelola Pesanan</a>
+                    <h1 class="adm-title"><?= $state === 'ok' ? 'Pesanan ' . e(orders_code((int) $order['id'])) : 'Detail pesanan' ?></h1>
+<?php if ($state === 'ok'): ?>
+                    <p class="adm-subtitle">Dipesan <?= e(orders_format_date($order['date'])) ?> oleh <?= e($order['customer'] ?? '-') ?></p>
 <?php endif; ?>
-                <div class="orders-top">
-                    <a class="adm-btn adm-btn--light adm-btn--lg" href="<?= e($back) ?>">&larr; Kembali ke Daftar</a>
                 </div>
+            </header>
+<?php if ($flash): ?>
+            <p class="alert <?= $flash['type'] === 'success' ? 'alert--ok' : 'alert--error' ?> adm-flash" role="status"><?= icon($flash['type'] === 'success' ? 'check-circle' : 'alert') ?><span><?= e($flash['message']) ?></span></p>
+<?php endif; ?>
 
 <?php if ($state !== 'ok'): ?>
-                <div class="adm-card orders-card">
-                    <p class="orders-note">
-<?= $state === 'invalid' ? 'Alamat pesanan tidak valid.' : ($state === 'notfound' ? 'Pesanan tidak ditemukan.' : 'Detail pesanan belum dapat dimuat. Silakan coba lagi nanti.') ?>
-                    </p>
-                </div>
+            <div class="adm-card adm-message-card">
+                <p class="adm-message"><?= $state === 'invalid' ? 'Alamat pesanan tidak valid.' : ($state === 'notfound' ? 'Pesanan tidak ditemukan.' : 'Detail pesanan belum dapat dimuat. Muat ulang halaman ini sebentar lagi.') ?></p>
+                <a class="btn" href="<?= e($back) ?>">Kembali ke daftar pesanan</a>
+            </div>
 <?php else: ?>
 <?php
     $statusText = ORDER_STATUS_LABELS[$order['status']] ?? (string) $order['status'];
@@ -82,122 +89,136 @@ require __DIR__ . '/../../includes/admin_header.php';
     $totalCents = (int) round(((float) $order['total']) * 100);
     $stepText   = ($hasFul && $order['status'] === 'paid') ? (FULFILLMENT_LABELS[$order['fulfillment_status']] ?? '-') : '-';
 ?>
-                <section class="adm-card orders-card" aria-label="Ringkasan pesanan">
-                    <h2 class="orders-card__title">Ringkasan Pesanan</h2>
-                    <dl class="orders-dl">
-                        <div><dt>Kode Pesanan</dt><dd><?= e(orders_code((int) $order['id'])) ?></dd></div>
-                        <div><dt>Tanggal Pesanan</dt><dd><?= e(orders_format_date($order['date'])) ?></dd></div>
-                        <div><dt>Status Pesanan</dt><dd><span class="adm-badge<?= $closed ? ' is-off' : '' ?>"><?= e($statusText) ?></span></dd></div>
-                        <div><dt>Status Pengerjaan</dt><dd><?= $stepText !== '-' ? '<span class="adm-badge adm-badge--step">' . e($stepText) . '</span>' : '-' ?></dd></div>
-                        <div><dt>Total Harga</dt><dd><?= e(rupiah($order['total'])) ?></dd></div>
-                    </dl>
-                </section>
-
-                <section class="adm-card orders-card" aria-label="Data pelanggan">
-                    <h2 class="orders-card__title">Pelanggan</h2>
-                    <dl class="orders-dl">
-                        <div><dt>Nama</dt><dd><?= e($order['customer'] ?? '-') ?></dd></div>
-                        <div><dt>Email</dt><dd><?= e($order['customer_email'] ?? '-') ?></dd></div>
-                    </dl>
-                </section>
-
-                <section class="adm-card orders-card" aria-label="Produk dipesan">
-                    <h2 class="orders-card__title">Produk Dipesan</h2>
+            <div class="od-layout">
+                <div class="od-main">
+                    <section class="adm-card" aria-labelledby="od-items">
+                        <h2 class="adm-card__title" id="od-items">Produk dipesan</h2>
 <?php if (empty($items)): ?>
-                    <p class="orders-note">Rincian produk untuk pesanan ini tidak tersedia.</p>
+                        <p class="adm-note">Rincian produk untuk pesanan ini tidak tersedia.</p>
 <?php else: ?>
-                    <div class="adm-table-wrap orders-items-wrap">
-                        <table class="adm-table">
-                            <colgroup>
-                                <col style="width:36%"><col style="width:18%"><col style="width:17%"><col style="width:10%"><col style="width:19%">
-                            </colgroup>
-                            <thead>
-                                <tr>
-                                    <th scope="col">Produk</th>
-                                    <th scope="col">Kategori</th>
-                                    <th scope="col">Harga</th>
-                                    <th scope="col">Jumlah</th>
-                                    <th scope="col">Subtotal</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                        <div class="adm-table-wrap">
+                            <table class="adm-table adm-table--compact">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Produk</th>
+                                        <th scope="col">Kategori</th>
+                                        <th scope="col">Harga</th>
+                                        <th scope="col">Jumlah</th>
+                                        <th scope="col">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
 <?php foreach ($items as $item): ?>
 <?php $lineCents = (int) round(((float) $item['price']) * 100) * (int) $item['quantity']; ?>
-                                <tr>
-                                    <td data-label="Produk" class="adm-name"><?= e($item['name'] ?? '(produk tidak tersedia)') ?></td>
-                                    <td data-label="Kategori"><?= e(PRODUCT_CATEGORIES[$item['category'] ?? ''] ?? '-') ?></td>
-                                    <td data-label="Harga"><?= e(rupiah($item['price'])) ?></td>
-                                    <td data-label="Jumlah"><?= (int) $item['quantity'] ?></td>
-                                    <td data-label="Subtotal"><?= e(rupiah($lineCents / 100)) ?></td>
-                                </tr>
+                                    <tr>
+                                        <td data-label="Produk" class="adm-name"><?= e($item['name'] ?? '(produk tidak tersedia)') ?></td>
+                                        <td data-label="Kategori"><?= e(PRODUCT_CATEGORIES[$item['category'] ?? ''] ?? '-') ?></td>
+                                        <td data-label="Harga"><?= e(rupiah($item['price'])) ?></td>
+                                        <td data-label="Jumlah"><?= (int) $item['quantity'] ?></td>
+                                        <td data-label="Subtotal" class="adm-money"><?= e(rupiah($lineCents / 100)) ?></td>
+                                    </tr>
 <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="orders-sum">Total rincian: <strong><?= e(rupiah($sumCents / 100)) ?></strong></p>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="od-sum"><span>Total rincian</span><strong><?= e(rupiah($sumCents / 100)) ?></strong></p>
 <?php if ($sumCents !== $totalCents): ?>
-                    <p class="adm-alert is-error" role="alert">Total pesanan (<?= e(rupiah($order['total'])) ?>) tidak sama dengan jumlah rincian produk. Periksa data sebelum memproses pesanan.</p>
+                        <p class="alert alert--error" role="alert"><?= icon('alert') ?><span>Total pesanan (<?= e(rupiah($order['total'])) ?>) tidak sama dengan jumlah rincian produk. Periksa data sebelum memproses pesanan.</span></p>
 <?php endif; ?>
 <?php endif; ?>
-                </section>
+                    </section>
 
-                <section class="adm-card orders-card" aria-label="Informasi pembayaran">
-                    <h2 class="orders-card__title">Pembayaran</h2>
+<?php if (!empty($order['delivery_method'])): ?>
+                    <section class="adm-card" aria-labelledby="od-ship">
+                        <h2 class="adm-card__title" id="od-ship"><?= icon($order['delivery_method'] === 'delivery' ? 'truck' : 'store') ?> Pengiriman</h2>
+                        <dl class="adm-dl">
+                            <div><dt>Metode</dt><dd><?= $order['delivery_method'] === 'delivery' ? 'Diantar' : 'Ambil sendiri di toko' ?></dd></div>
+<?php if (!empty($order['scheduled_date'])): ?>
+                            <div><dt>Tanggal <?= $order['delivery_method'] === 'delivery' ? 'antar' : 'ambil' ?></dt><dd><?= e(date('d-m-Y', strtotime((string) $order['scheduled_date']))) ?></dd></div>
+<?php endif; ?>
+                            <div><dt><?= $order['delivery_method'] === 'delivery' ? 'Nama penerima' : 'Nama pengambil' ?></dt><dd><?= e((string) $order['recipient_name']) ?></dd></div>
+                            <div><dt>No. HP</dt><dd><?= e((string) $order['contact_phone']) ?></dd></div>
+<?php if ($order['delivery_method'] === 'delivery'): ?>
+                            <div><dt>Alamat</dt><dd><?= e(delivery_address_text($order['delivery_address'], $order['delivery_rt'], $order['delivery_rw'] ?? '', $order['delivery_village'], $order['delivery_district'])) ?></dd></div>
+<?php endif; ?>
+                        </dl>
+                    </section>
+<?php endif; ?>
+
+                    <section class="adm-card" aria-labelledby="od-pay">
+                        <h2 class="adm-card__title" id="od-pay"><?= icon('wallet') ?> Pembayaran</h2>
 <?php if (empty($payments)): ?>
-                    <p class="orders-note">Belum ada data pembayaran untuk pesanan ini.</p>
+                        <p class="adm-note">Belum ada data pembayaran untuk pesanan ini.</p>
 <?php else: ?>
-                    <div class="adm-table-wrap orders-items-wrap">
-                        <table class="adm-table">
-                            <colgroup><col style="width:25%"><col style="width:40%"><col style="width:35%"></colgroup>
-                            <thead>
-                                <tr><th scope="col">Metode</th><th scope="col">Status Pembayaran</th><th scope="col">Tanggal</th></tr>
-                            </thead>
-                            <tbody>
+                        <div class="adm-table-wrap">
+                            <table class="adm-table adm-table--compact">
+                                <thead>
+                                    <tr><th scope="col">Metode</th><th scope="col">Status</th><th scope="col">Tanggal</th></tr>
+                                </thead>
+                                <tbody>
 <?php foreach ($payments as $payment): ?>
-<?php $payOff = $payment['status'] === 'rejected'; ?>
-                                <tr>
-                                    <td data-label="Metode"><?= e($payment['method']) ?></td>
-                                    <td data-label="Status Pembayaran"><span class="adm-badge<?= $payOff ? ' is-off' : '' ?>"><?= e(PAYMENT_STATUS_LABELS[$payment['status']] ?? (string) $payment['status']) ?></span></td>
-                                    <td data-label="Tanggal"><?= e(orders_format_date($payment['date'])) ?></td>
-                                </tr>
+                                    <tr>
+                                        <td data-label="Metode"><?= e($payment['method']) ?><?php if (!empty($payment['payment_type'])): ?> <small>(<?= e(str_replace('_', ' ', (string) $payment['payment_type'])) ?>)</small><?php endif; ?></td>
+                                        <td data-label="Status"><span class="badge <?= $payBadge[$payment['status']] ?? 'badge--off' ?>"><?= e(PAYMENT_STATUS_LABELS[$payment['status']] ?? (string) $payment['status']) ?></span></td>
+                                        <td data-label="Tanggal"><?= e(orders_format_date($payment['date'])) ?></td>
+                                    </tr>
 <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
+                                </tbody>
+                            </table>
+                        </div>
 <?php endif; ?>
-                    <p class="orders-note">Status pembayaran hanya berubah lewat tindakan admin di bawah. Kembalinya customer dari halaman pembayaran tidak mengubah status.</p>
-                </section>
+                        <p class="adm-note">Pembayaran Midtrans diperbarui otomatis dari data resmi Midtrans (bukan dari browser pelanggan). Tindakan admin dipakai untuk pembayaran manual atau lama.</p>
+                    </section>
+                </div>
 
-                <section class="adm-card orders-card" aria-label="Tindakan">
-                    <h2 class="orders-card__title">Tindakan</h2>
+                <aside class="od-side">
+                    <section class="adm-card od-status" aria-labelledby="od-status">
+                        <h2 class="adm-card__title" id="od-status">Status</h2>
+                        <dl class="adm-dl adm-dl--stack">
+                            <div><dt>Pesanan</dt><dd><span class="badge <?= $badgeFor((string) $order['status']) ?>"><?= e($statusText) ?></span></dd></div>
+                            <div><dt>Pengerjaan</dt><dd><?= $stepText !== '-' ? '<span class="badge badge--plain">' . e($stepText) . '</span>' : '-' ?></dd></div>
+                            <div><dt>Total harga</dt><dd class="od-total"><?= e(rupiah($order['total'])) ?></dd></div>
+                        </dl>
+
 <?php if (empty($actions)): ?>
-                    <p class="orders-note">
+                        <p class="adm-note">
 <?php if (in_array($order['status'], ORDER_STATUS_CLOSED, true)): ?>
-                        Pesanan ini sudah ditutup, tidak ada tindakan yang tersedia.
+                            Pesanan ini sudah ditutup, tidak ada tindakan yang tersedia.
 <?php elseif ($order['status'] === 'paid' && !$hasFul): ?>
-                        Pengerjaan pesanan belum dapat dikelola karena database belum diperbarui (migration_add_orders_fulfillment_status.sql).
+                            Pengerjaan pesanan belum dapat dikelola karena database belum diperbarui (migration_add_orders_fulfillment_status.sql).
 <?php elseif ($order['status'] === 'paid' && ($order['fulfillment_status'] ?? '') === 'completed'): ?>
-                        Pesanan ini sudah selesai.
+                            Pesanan ini sudah selesai.
 <?php elseif ($order['status'] === 'paid'): ?>
-                        Pesanan berstatus Dibayar tetapi tidak ada pembayaran berstatus Diterima. Periksa data pembayaran sebelum memproses.
+                            Pesanan berstatus Dibayar tetapi tidak ada pembayaran berstatus Diterima. Periksa data pembayaran sebelum memproses.
 <?php else: ?>
-                        Belum ada tindakan yang tersedia untuk status pesanan saat ini.
+                            Belum ada tindakan yang tersedia untuk status pesanan saat ini.
 <?php endif; ?>
-                    </p>
+                        </p>
 <?php else: ?>
-                    <div class="orders-actions">
+                        <div class="od-actions">
 <?php foreach ($actions as $key => $action): ?>
-                        <form method="post" action="update_status.php" data-confirm="<?= e($action['confirm']) ?>">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="order_id" value="<?= (int) $order['id'] ?>">
-                            <input type="hidden" name="action" value="<?= e($key) ?>">
-                            <input type="hidden" name="q" value="<?= e($q) ?>">
-                            <input type="hidden" name="page" value="<?= (int) $page ?>">
-                            <button class="adm-btn adm-btn--lg adm-btn--<?= e($action['style']) ?>" type="submit"><?= e($action['label']) ?></button>
-                        </form>
+<?php $btnClass = ['light' => '', 'dark' => ' btn--dark', 'danger' => ' btn--danger'][$action['style']] ?? ''; ?>
+                            <form method="post" action="update_status.php" data-confirm="<?= e($action['confirm']) ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="order_id" value="<?= (int) $order['id'] ?>">
+                                <input type="hidden" name="action" value="<?= e($key) ?>">
+                                <input type="hidden" name="q" value="<?= e($q) ?>">
+                                <input type="hidden" name="page" value="<?= (int) $page ?>">
+                                <button class="btn btn--block<?= $btnClass ?>" type="submit"><?= e($action['label']) ?></button>
+                            </form>
 <?php endforeach; ?>
-                    </div>
+                        </div>
 <?php endif; ?>
-                </section>
+                    </section>
+
+                    <section class="adm-card" aria-labelledby="od-cust">
+                        <h2 class="adm-card__title" id="od-cust"><?= icon('user') ?> Pelanggan</h2>
+                        <dl class="adm-dl adm-dl--stack">
+                            <div><dt>Nama</dt><dd><?= e($order['customer'] ?? '-') ?></dd></div>
+                            <div><dt>Email</dt><dd class="od-break"><?= e($order['customer_email'] ?? '-') ?></dd></div>
+                        </dl>
+                    </section>
+                </aside>
+            </div>
 <?php endif; ?>
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

@@ -1,0 +1,13 @@
+# Rahasia lokal (password email, kunci Midtrans). Lihat config/*.local.example.php
+config/*.local.php
+
+# Log & file sementara
+storage/*.log.php
+*.log
+
+# File sistem/editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

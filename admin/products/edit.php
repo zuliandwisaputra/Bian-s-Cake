@@ -98,12 +98,15 @@ $adminActive = 'products';
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
                 <header class="adm-head">
+                    <div>
+                    <a class="back-link" href="index.php"><?= icon('arrow-left', 'ico--sm') ?> Kelola Produk</a>
                     <h1 class="adm-title">Edit Produk</h1>
-                    <p class="adm-subtitle">Ubah data produk kue Bian’s Cake</p>
+                    <p class="adm-subtitle">Perubahan langsung tampil di menu setelah disimpan.</p>
+                    </div>
                 </header>
 
 <?php if ($state !== 'ok'): ?>
-                <div class="adm-card">
+                <div class="adm-card adm-message-card">
                     <p class="adm-message">
 <?php if ($state === 'invalid'): ?>
                         Alamat produk tidak valid.
@@ -113,15 +116,13 @@ require __DIR__ . '/../../includes/admin_header.php';
                         Produk belum dapat dimuat. Silakan coba lagi nanti.
 <?php endif; ?>
                     </p>
-                    <a class="adm-submit adm-submit--link" href="index.php">Kembali ke Daftar Produk</a>
+                    <a class="btn" href="index.php">Kembali ke daftar produk</a>
                 </div>
 <?php else: ?>
-                <div class="adm-card">
 <?php product_form($values, $errors, [
     'action'        => 'edit.php?id=' . (int) $product['id'],
-    'submit'        => 'Simpan Perubahan',
+    'submit'        => 'Simpan perubahan',
     'current_image' => $product['image'],
 ]); ?>
-                </div>
 <?php endif; ?>
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

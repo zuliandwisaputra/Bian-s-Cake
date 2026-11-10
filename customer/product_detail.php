@@ -12,9 +12,7 @@
  *
  * File gambar yang dipakai (letakkan sendiri):
  *   assets/images/products/<nama file di kolom products.image>   foto produk
- *   assets/images/icons/cart.svg                                 ikon tambah ke keranjang
- *   assets/images/icons/arrow-back.svg                           panah putih pada tombol Kembali
- *   assets/images/icons/whatsapp.svg                             logo WhatsApp (opsional)
+ * Ikon memakai includes/icons.php (SVG inline).
  */
 
 require_once __DIR__ . '/../includes/public_session.php';
@@ -107,9 +105,6 @@ if ($state === 'ok') {
 }
 
 $waReady   = whatsapp_url() !== '';
-$cartImg   = asset_image('icons/cart.svg');
-$backImg   = asset_image('icons/arrow-back.svg');
-$waImg     = asset_image('icons/whatsapp.svg');
 
 // Pesan sekali tampil (mis. setelah menambah ke keranjang)
 $flash = $_SESSION['flash'] ?? null;
@@ -117,63 +112,64 @@ unset($_SESSION['flash']);
 
 // ---------- Layout ----------
 $pageTitle = ($state === 'ok' ? $product['name'] . ' - ' : '') . "Bian's Cake";
-$pageCss   = ['customer.css', 'subpage.css', 'cart.css'];
+$pageCss   = [];
+$navActive = 'home';
 
 require __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/navbar_logo.php';
+require __DIR__ . '/../includes/navbar.php';
+
+$categoryLabel = $state === 'ok' ? ($categoryLabels[$product['category']] ?? '') : '';
 ?>
 
-    <div class="sub-topbar">
-        <a class="sub-back" href="<?= e($backUrl) ?>">
-            <span class="sub-back__pill">
-                <span>Kembali</span>
-                <span class="sub-back__icon" aria-hidden="true">
-<?php if ($backImg !== ''): ?>
-                    <img src="<?= $backImg ?>" alt="">
-<?php else: ?>
-                    &larr;
+        <div class="container page-head">
+            <nav class="crumbs" aria-label="Lokasi halaman">
+                <a href="index.php#menu">Menu</a>
+<?php if ($categoryLabel !== ''): ?>
+                <?= icon('chevron-right', 'ico--sm') ?>
+                <a href="<?= e($backUrl) ?>#menu"><?= e($categoryLabel) ?></a>
 <?php endif; ?>
-                </span>
-            </span>
-        </a>
-        <h1 class="sub-title">Detail Produk</h1>
-    </div>
-
-    <section class="sub-panel" aria-label="Detail produk">
-<?php if ($flash): ?>
-        <p class="cart-flash is-<?= ($flash['type'] ?? '') === 'success' ? 'success' : 'error' ?>" role="status"><?= e($flash['message'] ?? '') ?><?php if (!empty($flash['link']['url']) && preg_match('/^[a-z_]+\.php$/', (string) $flash['link']['url']) === 1): ?> <a href="<?= e($flash['link']['url']) ?>"><?= e($flash['link']['label'] ?? 'Lihat') ?></a><?php endif; ?></p>
+<?php if ($state === 'ok'): ?>
+                <?= icon('chevron-right', 'ico--sm') ?>
+                <span aria-current="page"><?= e($product['name']) ?></span>
 <?php endif; ?>
-<?php if ($state !== 'ok'): ?>
-        <div class="sub-card sub-card--message">
-            <p class="sub-message">
-<?php if ($state === 'invalid'): ?>
-                Alamat produk tidak valid.
-<?php elseif ($state === 'notfound'): ?>
-                Produk tidak ditemukan.
-<?php else: ?>
-                Produk belum dapat dimuat. Silakan coba lagi nanti.
-<?php endif; ?>
-            </p>
-            <a class="sub-link-btn" href="index.php">Lihat Katalog</a>
+            </nav>
         </div>
-<?php else: ?>
-        <article class="sub-card pd<?= $available ? '' : ' is-unavailable' ?>">
 
-            <div class="pd__top">
-                <div class="pd__photo">
+        <div class="container">
+<?php if ($flash): ?>
+            <p class="alert <?= ($flash['type'] ?? '') === 'success' ? 'alert--ok' : 'alert--error' ?> page-flash" role="status">
+                <?= icon(($flash['type'] ?? '') === 'success' ? 'check-circle' : 'alert') ?>
+                <span><?= e($flash['message'] ?? '') ?><?php if (!empty($flash['link']['url']) && preg_match('/^[a-z_]+\.php$/', (string) $flash['link']['url']) === 1): ?> <a href="<?= e($flash['link']['url']) ?>"><?= e($flash['link']['label'] ?? 'Lihat') ?></a><?php endif; ?></span>
+            </p>
+<?php endif; ?>
+
+<?php if ($state !== 'ok'): ?>
+            <div class="card message-card">
+                <?= icon('cake', 'ico--lg') ?>
+                <h1 class="message-card__title"><?= $state === 'invalid' ? 'Alamat produk tidak valid' : ($state === 'notfound' ? 'Produk tidak ditemukan' : 'Produk belum dapat dimuat') ?></h1>
+                <p><?= $state === 'error' ? 'Muat ulang halaman ini sebentar lagi.' : 'Kue yang kamu cari mungkin sudah tidak dijual. Lihat pilihan kue lainnya di menu.' ?></p>
+                <a class="btn" href="index.php#menu">Lihat menu</a>
+            </div>
+<?php else: ?>
+            <article class="pd<?= $available ? '' : ' is-unavailable' ?>">
+                <div class="pd__media">
 <?php if ($photo !== ''): ?>
-                    <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>">
+                    <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>" width="560" height="700">
+<?php else: ?>
+                    <span class="product__placeholder"><?= icon('cake', 'ico--lg') ?></span>
 <?php endif; ?>
                 </div>
 
                 <div class="pd__info">
-                    <span class="pd__category"><?= e($categoryLabels[$product['category']] ?? '') ?></span>
-                    <h2 class="pd__name"><?= e($product['name']) ?></h2>
+<?php if ($categoryLabel !== ''): ?>
+                    <span class="badge badge--plain"><?= e($categoryLabel) ?></span>
+<?php endif; ?>
+                    <h1 class="pd__name"><?= e($product['name']) ?></h1>
 
-                    <p class="pd__meta">
-                        <span class="pd__price"><?= e(rupiah($product['price'])) ?></span>
-                        <span class="pd__status<?= $available ? '' : ' is-off' ?>"><?= $available ? 'Tersedia' : 'Tidak tersedia' ?></span>
-                    </p>
+                    <div class="pd__meta">
+                        <span class="price-tag pd__price"><?= e(rupiah($product['price'])) ?></span>
+                        <span class="badge <?= $available ? 'badge--ok' : 'badge--off' ?>"><?= $available ? 'Tersedia' : 'Tidak tersedia' ?></span>
+                    </div>
 
                     <div class="pd__desc">
 <?php if ($paragraphs): ?>
@@ -181,55 +177,48 @@ require __DIR__ . '/../includes/navbar_logo.php';
                         <p><?= nl2br(e($paragraph)) ?></p>
 <?php endforeach; ?>
 <?php elseif ($specTitle === ''): ?>
-                        <p>Deskripsi produk belum tersedia.</p>
+                        <p class="pd__muted">Deskripsi kue ini belum tersedia. Tanyakan detailnya lewat WhatsApp.</p>
 <?php endif; ?>
                     </div>
+
+                    <div class="pd__actions">
+<?php if ($available): ?>
+                        <a class="btn btn--lg" href="checkout.php?product_id=<?= (int) $product['id'] ?>">Beli Sekarang</a>
+<?php else: ?>
+                        <button class="btn btn--lg" type="button" disabled>Beli Sekarang</button>
+<?php endif; ?>
+                        <form method="post" action="cart_add.php">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="return" value="detail">
+                            <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
+                            <button class="btn btn--lg btn--soft" type="submit"<?= $available ? '' : ' disabled' ?>><?= icon('bag-plus') ?> Tambah ke keranjang</button>
+                        </form>
+                    </div>
+<?php if (!$available): ?>
+                    <p class="pd__muted">Kue ini sedang tidak tersedia. Tanyakan jadwal tersedianya lewat WhatsApp.</p>
+<?php endif; ?>
+
+                    <ul class="pd__notes">
+<?php if ($product['category'] === 'birthday_cake'): ?>
+                        <li><?= icon('calendar') ?><span>Pilih tanggal ambil atau antar (3 atau 7 hari lagi) saat memesan.</span></li>
+<?php endif; ?>
+                        <li><?= icon('truck') ?><span>Diantar ke seluruh Kabupaten Indramayu, atau ambil sendiri di toko.</span></li>
+<?php if ($waReady): ?>
+                        <li><?= icon('chat') ?><span>Ada pertanyaan? <a href="whatsapp.php?id=<?= (int) $product['id'] ?>">Tanya tentang kue ini via WhatsApp</a></span></li>
+<?php endif; ?>
+                    </ul>
                 </div>
-            </div>
+            </article>
 
 <?php if ($specTitle !== ''): ?>
-            <div class="pd__spec">
-                <p class="pd__spec-title"><?= e($specTitle) ?></p>
+            <section class="card pd__spec" aria-labelledby="spec-title">
+                <h2 class="pd__spec-title" id="spec-title"><?= e(rtrim($specTitle, ':')) ?></h2>
 <?php if ($specBody !== ''): ?>
                 <p class="pd__spec-body"><?= e($specBody) ?></p>
 <?php endif; ?>
-            </div>
+            </section>
 <?php endif; ?>
-
-            <div class="pd__actions">
-<?php if ($waReady): ?>
-                <a class="pd__wa" href="whatsapp.php?id=<?= (int) $product['id'] ?>">
-<?php if ($waImg !== ''): ?>
-                    <img src="<?= $waImg ?>" alt="">
 <?php endif; ?>
-                    Tanya via WhatsApp
-                </a>
-<?php endif; ?>
-
-                <div class="pd__buy">
-                    <!-- Ikon cart = tambah ke keranjang (tamu boleh; diatur cart_add.php) -->
-                    <form class="pd__cart-form" method="post" action="cart_add.php">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="return" value="detail">
-                        <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
-                        <button class="pd__cart" type="submit" aria-label="Tambah <?= e($product['name']) ?> ke keranjang"<?= $available ? '' : ' disabled' ?>>
-<?php if ($cartImg !== ''): ?>
-                            <img src="<?= $cartImg ?>" alt="">
-<?php endif; ?>
-                        </button>
-                    </form>
-
-                    <!-- Beli Sekarang = langsung ke checkout -->
-<?php if ($available): ?>
-                    <a class="pd__buy-btn" href="checkout.php?product_id=<?= (int) $product['id'] ?>">Beli Sekarang</a>
-<?php else: ?>
-                    <button class="pd__buy-btn" type="button" disabled>Beli Sekarang</button>
-<?php endif; ?>
-                </div>
-            </div>
-
-        </article>
-<?php endif; ?>
-    </section>
+        </div>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

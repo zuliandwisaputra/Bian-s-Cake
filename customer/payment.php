@@ -100,93 +100,95 @@ $autoOpen  = $canPay && (($_GET['pay'] ?? '') === '1');
 $statusCls = $state === 'ok' ? ($order['status'] === 'paid' ? ' is-paid' : (in_array($order['status'], ['cancelled', 'payment_rejected'], true) ? ' is-closed' : '')) : '';
 
 $pageTitle = "Pembayaran - Bian's Cake";
-$pageCss   = ['customer.css', 'subpage.css', 'checkout.css', 'checkout-flow.css'];
+$pageCss   = [];
 $showSiteFooter = false;
-$backImg = asset_image('icons/arrow-back.svg');
+
+$statusIcon  = ['paid' => 'check-circle', 'pending_payment' => 'clock', 'waiting_verification' => 'clock', 'payment_rejected' => 'alert', 'cancelled' => 'x'];
 
 require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/navbar_logo.php';
 ?>
 
-    <div class="sub-topbar">
-        <a class="sub-back" href="index.php">
-            <span class="sub-back__pill">
-                <span>Katalog</span>
-                <span class="sub-back__icon" aria-hidden="true">
-<?php if ($backImg !== ''): ?>
-                    <img src="<?= $backImg ?>" alt="">
-<?php else: ?>
-                    &larr;
-<?php endif; ?>
-                </span>
-            </span>
-        </a>
-        <h1 class="sub-title">Pembayaran</h1>
-    </div>
-
-    <section class="sub-panel" aria-label="Pembayaran">
-<?php if ($state !== 'ok'): ?>
-        <div class="sub-card sub-card--message">
-            <p class="sub-message"><?= $state === 'notfound' ? 'Pesanan tidak ditemukan.' : 'Halaman pembayaran belum dapat dimuat. Silakan coba lagi nanti.' ?></p>
-            <a class="sub-link-btn" href="index.php">Lihat Katalog</a>
+        <div class="container page-head page-head--narrow">
+            <a class="back-link" href="orders.php"><?= icon('arrow-left', 'ico--sm') ?> Pesanan saya</a>
+            <h1 class="page-title">Pembayaran</h1>
         </div>
-<?php else: ?>
-        <article class="sub-card pay-card">
-            <p class="pay-status<?= $statusCls ?>" role="status"><?= e(PAY_STATUS_TEXT[$order['status']] ?? $order['status']) ?></p>
-            <h2 class="co-panel__title">Pesanan #<?= (int) $order['id'] ?></h2>
-<?php if ($order['status'] === 'paid'): ?>
-            <p class="co-panel__lead">Terima kasih! Pembayaranmu sudah kami terima<?= !empty($order['payment_type']) ? ' (' . e(str_replace('_', ' ', (string) $order['payment_type'])) . ')' : '' ?>. Pesananmu akan segera kami proses.</p>
-<?php elseif ($order['status'] === 'pending_payment'): ?>
-            <p class="co-panel__lead">Selesaikan pembayaran dalam <?= (int) max(1, (int) ($cfg['expiry_hours'] ?? 24)) ?> jam agar pesanan tidak dibatalkan otomatis.</p>
-<?php elseif ($order['status'] === 'waiting_verification'): ?>
-            <p class="co-panel__lead">Pembayaranmu sedang diverifikasi. Mohon tunggu sebentar.</p>
-<?php else: ?>
-            <p class="co-panel__lead">Pesanan ini tidak dapat dibayar lagi. Silakan buat pesanan baru dari katalog.</p>
-<?php endif; ?>
-<?php if ($syncMsg !== ''): ?>
-            <p class="co-error" role="alert"><?= e($syncMsg) ?></p>
-<?php endif; ?>
 
-            <dl class="co-summary">
-<?php if (!empty($order['scheduled_date'])): ?>
-                <div><dt>Tanggal</dt><dd><?= e(co_format_date((string) $order['scheduled_date'])) ?></dd></div>
-<?php endif; ?>
-<?php if (!empty($order['delivery_method'])): ?>
-                <div><dt>Pengiriman</dt><dd><?= $order['delivery_method'] === 'delivery' ? 'Diantar' : 'Ambil sendiri di toko' ?></dd></div>
-                <div><dt><?= $order['delivery_method'] === 'delivery' ? 'Penerima' : 'Pengambil' ?></dt><dd><?= e((string) $order['recipient_name']) ?> &middot; <?= e((string) $order['contact_phone']) ?></dd></div>
-<?php if ($order['delivery_method'] === 'delivery'): ?>
-                <div><dt>Alamat</dt><dd><?= e(trim($order['delivery_address'] . ', RT ' . $order['delivery_rt'] . ', Desa ' . $order['delivery_village'] . ', Kec. ' . $order['delivery_district'] . ', Kab. Indramayu')) ?></dd></div>
-<?php else: $store = co_store_location(); ?>
-                <div><dt>Lokasi</dt><dd><?= e($store['address']) ?><?php if ($store['map_url'] !== ''): ?> &middot; <a href="<?= e($store['map_url']) ?>" target="_blank" rel="noopener noreferrer">Google Maps</a><?php endif; ?></dd></div>
-<?php endif; ?>
-<?php endif; ?>
-            </dl>
-
-            <ul class="co-lines co-lines--summary">
-<?php foreach ($lines as $l): ?>
-                <li><span><?= e($l['name']) ?> <small>&times; <?= (int) $l['quantity'] ?></small></span><span><?= e(rupiah((float) $l['price'] * (int) $l['quantity'])) ?></span></li>
-<?php endforeach; ?>
-            </ul>
-            <p class="co-grand">Total Pembayaran <strong><?= e(rupiah($order['total'])) ?></strong></p>
-
-<?php if ($canPay): ?>
-            <div id="pay-root"
-                 data-token="<?= e((string) $order['snap_token']) ?>"
-                 data-client-key="<?= e((string) $cfg['client_key']) ?>"
-                 data-snap-url="<?= e(midtrans_snap_js_url()) ?>"
-                 data-return="payment.php?order=<?= (int) $order['id'] ?>"
-                 data-auto="<?= $autoOpen ? '1' : '0' ?>"></div>
-            <p id="pay-msg" class="co-error" role="alert" aria-live="polite"></p>
-            <div class="pay-actions">
-                <button type="button" id="pay-open" class="co-btn">Bayar Sekarang</button>
-                <a class="co-btn co-btn--ghost" href="payment.php?order=<?= (int) $order['id'] ?>">Periksa Status</a>
+        <div class="container container--narrow">
+<?php if ($state !== 'ok'): ?>
+            <div class="card message-card">
+                <?= icon('receipt', 'ico--lg') ?>
+                <h2 class="message-card__title"><?= $state === 'notfound' ? 'Pesanan tidak ditemukan' : 'Halaman pembayaran belum dapat dimuat' ?></h2>
+                <p><?= $state === 'notfound' ? 'Periksa daftar pesananmu, atau buat pesanan baru dari menu.' : 'Muat ulang halaman ini sebentar lagi.' ?></p>
+                <a class="btn" href="orders.php">Lihat pesanan saya</a>
             </div>
 <?php else: ?>
-            <div class="pay-actions"><a class="co-btn" href="index.php">Kembali ke Katalog</a></div>
+            <article class="card pay-card<?= $statusCls ?>">
+                <div class="pay-card__head">
+                    <span class="pay-card__icon"><?= icon($statusIcon[$order['status']] ?? 'receipt', 'ico--lg') ?></span>
+                    <div>
+                        <p class="pay-card__code">Pesanan #<?= (int) $order['id'] ?></p>
+                        <h2 class="pay-card__status" role="status"><?= e(PAY_STATUS_TEXT[$order['status']] ?? $order['status']) ?></h2>
+                    </div>
+                </div>
+
+<?php if ($order['status'] === 'paid'): ?>
+                <p class="pay-card__lead">Terima kasih! Pembayaranmu sudah kami terima<?= !empty($order['payment_type']) ? ' (' . e(str_replace('_', ' ', (string) $order['payment_type'])) . ')' : '' ?>. Pesananmu akan segera kami proses.</p>
+<?php elseif ($order['status'] === 'pending_payment'): ?>
+                <p class="pay-card__lead">Selesaikan pembayaran dalam <?= (int) max(1, (int) ($cfg['expiry_hours'] ?? 24)) ?> jam. Setelah lewat batas waktu, pesanan dibatalkan otomatis.</p>
+<?php elseif ($order['status'] === 'waiting_verification'): ?>
+                <p class="pay-card__lead">Pembayaranmu sedang diverifikasi. Periksa kembali halaman ini beberapa saat lagi.</p>
+<?php else: ?>
+                <p class="pay-card__lead">Pesanan ini tidak dapat dibayar lagi. Buat pesanan baru dari menu.</p>
 <?php endif; ?>
-        </article>
+<?php if ($syncMsg !== ''): ?>
+                <p class="alert alert--info" role="alert"><?= icon('alert') ?><span><?= e($syncMsg) ?></span></p>
 <?php endif; ?>
-    </section>
+
+                <dl class="review">
+<?php if (!empty($order['scheduled_date'])): ?>
+                    <div><dt><?= icon('calendar', 'ico--sm') ?> Tanggal</dt><dd><?= e(co_format_date((string) $order['scheduled_date'])) ?></dd></div>
+<?php endif; ?>
+<?php if (!empty($order['delivery_method'])): ?>
+                    <div><dt><?= icon($order['delivery_method'] === 'delivery' ? 'truck' : 'store', 'ico--sm') ?> Pengiriman</dt><dd><?= $order['delivery_method'] === 'delivery' ? 'Diantar' : 'Ambil sendiri di toko' ?></dd></div>
+                    <div><dt><?= icon('user', 'ico--sm') ?> <?= $order['delivery_method'] === 'delivery' ? 'Penerima' : 'Pengambil' ?></dt><dd><?= e((string) $order['recipient_name']) ?>, <?= e((string) $order['contact_phone']) ?></dd></div>
+<?php if ($order['delivery_method'] === 'delivery'): ?>
+                    <div><dt><?= icon('pin', 'ico--sm') ?> Alamat</dt><dd><?= e(delivery_address_text($order['delivery_address'], $order['delivery_rt'], $order['delivery_rw'] ?? '', $order['delivery_village'], $order['delivery_district'])) ?></dd></div>
+<?php else: $store = co_store_location(); ?>
+                    <div><dt><?= icon('pin', 'ico--sm') ?> Lokasi</dt><dd><?= e($store['address']) ?><?php if ($store['map_url'] !== ''): ?> <a href="<?= e($store['map_url']) ?>" target="_blank" rel="noopener noreferrer">Google Maps</a><?php endif; ?></dd></div>
+<?php endif; ?>
+<?php endif; ?>
+                </dl>
+
+                <ul class="review-lines">
+<?php foreach ($lines as $l): ?>
+                    <li><span><?= e($l['name']) ?> <small>&times; <?= (int) $l['quantity'] ?></small></span><span><?= e(rupiah((float) $l['price'] * (int) $l['quantity'])) ?></span></li>
+<?php endforeach; ?>
+                </ul>
+                <p class="co-total co-total--grand"><span>Total pembayaran</span><strong><?= e(rupiah($order['total'])) ?></strong></p>
+
+<?php if ($canPay): ?>
+                <div id="pay-root"
+                     data-token="<?= e((string) $order['snap_token']) ?>"
+                     data-client-key="<?= e((string) $cfg['client_key']) ?>"
+                     data-snap-url="<?= e(midtrans_snap_js_url()) ?>"
+                     data-return="payment.php?order=<?= (int) $order['id'] ?>"
+                     data-auto="<?= $autoOpen ? '1' : '0' ?>"></div>
+                <p id="pay-msg" class="pay-card__msg" role="alert" aria-live="polite"></p>
+                <div class="pay-actions">
+                    <button type="button" id="pay-open" class="btn btn--lg"><?= icon('lock') ?> Bayar Sekarang</button>
+                    <a class="btn btn--lg btn--ghost" href="payment.php?order=<?= (int) $order['id'] ?>">Periksa status</a>
+                </div>
+                <p class="co-panel__hint"><?= icon('shield', 'ico--sm') ?> Pembayaran diproses aman oleh Midtrans.</p>
+<?php else: ?>
+                <div class="pay-actions">
+                    <a class="btn btn--lg" href="orders.php">Lihat pesanan saya</a>
+                    <a class="btn btn--lg btn--ghost" href="index.php#menu">Kembali ke menu</a>
+                </div>
+<?php endif; ?>
+            </article>
+<?php endif; ?>
+        </div>
 
 <?php if ($canPay): ?>
     <script src="<?= e($baseUrl) ?>/assets/js/payment.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/payment.js') ?>"></script>

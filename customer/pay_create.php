@@ -134,14 +134,15 @@ try {
     try {
         $pdo->prepare(
             'INSERT INTO orders (user_id, total, status, delivery_method, scheduled_date, recipient_name, contact_phone,
-                                 delivery_district, delivery_village, delivery_rt, delivery_address)
-             VALUES (:u, :total, \'pending_payment\', :dm, :sd, :rn, :cp, :dd, :dv, :rt, :da)'
+                                 delivery_district, delivery_village, delivery_rt, delivery_rw, delivery_address)
+             VALUES (:u, :total, \'pending_payment\', :dm, :sd, :rn, :cp, :dd, :dv, :rt, :rw, :da)'
         )->execute([
             'u' => $userId, 'total' => $co['total'], 'dm' => $clean['method'], 'sd' => $date,
             'rn' => $clean['name'], 'cp' => $clean['phone'],
             'dd' => $clean['method'] === 'delivery' ? $clean['district'] : null,
             'dv' => $clean['method'] === 'delivery' ? $clean['village'] : null,
             'rt' => $clean['method'] === 'delivery' ? $clean['rt'] : null,
+            'rw' => $clean['method'] === 'delivery' ? $clean['rw'] : null,
             'da' => $clean['method'] === 'delivery' ? $clean['address'] : null,
         ]);
         $orderId = (int) $pdo->lastInsertId();

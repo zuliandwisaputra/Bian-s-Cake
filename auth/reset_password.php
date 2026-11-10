@@ -91,90 +91,44 @@ if ($valid && $isPost) {
     }
 }
 ?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="referrer" content="no-referrer">
-    <title>Password Baru - Bian's Cake</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Gelasio:wght@700&family=Mukta:wght@600;700&family=Pinyon+Script&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/auth.css">
-    <link rel="stylesheet" href="../assets/css/auth-reset.css">
-</head>
-<body class="auth-page register-page">
-
-    <!-- Lingkaran dekorasi atas -->
-    <div class="scallop" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-
-    <header class="auth-topbar">
-        <a class="btn-back" href="login.php">
-            <span>Kembali</span>
-            <svg viewBox="0 0 48 48" aria-hidden="true">
-                <circle cx="24" cy="24" r="24" fill="#000"/>
-                <path fill="#fff" stroke="#fff" stroke-width=".8" transform="translate(24 24) scale(1.15) translate(-12 -12)" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
-            </svg>
-        </a>
-        <h1 class="auth-title auth-title--wide">Password Baru</h1>
-    </header>
-
-    <main class="auth-card auth-card--reset">
-
+<?php
+require_once __DIR__ . '/../includes/auth_layout.php';
+auth_layout_start("Password Baru - Bian's Cake", [
+    'back'       => 'login.php',
+    'back_label' => 'Kembali ke halaman masuk',
+    'head'       => ['<meta name="referrer" content="no-referrer">'],
+]);
+?>
+            <h1 class="auth__title">Password baru</h1>
 <?php if (!$valid): ?>
-        <div class="auth-done">
 <?php if ($direct): ?>
-            <p class="auth-alert" role="alert">Sesi ganti password sudah habis atau belum dimulai. Masukkan email kamu lagi.</p>
-            <a class="btn-link" href="forgot_password.php">Mulai Lagi</a>
+            <p class="alert alert--error" role="alert"><?= icon('clock') ?><span>Waktu untuk mengganti password sudah habis atau belum dimulai. Masukkan emailmu lagi.</span></p>
+            <a class="btn btn--lg btn--block" href="forgot_password.php">Mulai lagi</a>
 <?php else: ?>
-            <p class="auth-alert" role="alert">Link tidak valid, sudah kedaluwarsa, atau sudah pernah dipakai. Silakan minta link baru.</p>
-            <a class="btn-link" href="forgot_password.php">Minta Link Baru</a>
+            <p class="alert alert--error" role="alert"><?= icon('clock') ?><span>Link tidak valid, sudah kedaluwarsa, atau sudah pernah dipakai. Minta link baru untuk melanjutkan.</span></p>
+            <a class="btn btn--lg btn--block" href="forgot_password.php">Minta link baru</a>
 <?php endif; ?>
-        </div>
 <?php else: ?>
-        <p class="auth-lead">Buat password baru untuk akunmu (minimal 8 karakter).</p>
+            <p class="auth__lead">Buat password baru untuk akunmu, minimal 8 karakter.</p>
 
 <?php if (!empty($errors['general'])): ?>
-        <p class="auth-alert" role="alert"><?= e($errors['general']) ?></p>
+            <p class="alert alert--error" role="alert"><?= icon('alert') ?><span><?= e($errors['general']) ?></span></p>
 <?php endif; ?>
 
-        <form class="auth-form" method="post" action="reset_password.php" novalidate>
-            <?= csrf_field() ?>
-            <input type="hidden" name="token" value="<?= e($token) ?>">
-
-            <div class="field">
-                <label class="sr-only" for="password">Password Baru</label>
-                <span class="field-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path fill="#000" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
-                </span>
-                <input type="password" id="password" name="password" placeholder="Password Baru" autocomplete="new-password" required autofocus<?= !empty($errors['password']) ? ' aria-invalid="true"' : '' ?>>
-                <?php if (!empty($errors['password'])): ?><p class="field-error"><?= e($errors['password']) ?></p><?php endif; ?>
-            </div>
-
-            <div class="field">
-                <label class="sr-only" for="confirm_password">Konfirmasi Password Baru</label>
-                <span class="field-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path fill="#000" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
-                </span>
-                <input type="password" id="confirm_password" name="confirm_password" placeholder="Konfirmasi Password Baru" autocomplete="new-password" required<?= !empty($errors['confirm_password']) ? ' aria-invalid="true"' : '' ?>>
-                <?php if (!empty($errors['confirm_password'])): ?><p class="field-error"><?= e($errors['confirm_password']) ?></p><?php endif; ?>
-            </div>
-
-            <button type="submit" class="btn-submit">Simpan</button>
-        </form>
+            <form class="auth__form" method="post" action="reset_password.php" novalidate>
+                <?= csrf_field() ?>
+                <input type="hidden" name="token" value="<?= e($token) ?>">
+                <div class="field">
+                    <label for="password">Password baru</label>
+                    <input type="password" id="password" name="password" autocomplete="new-password" required autofocus<?= !empty($errors['password']) ? ' aria-invalid="true" aria-describedby="err-password"' : '' ?>>
+                    <?php if (!empty($errors['password'])): ?><p class="field-error" id="err-password"><?= icon('alert', 'ico--sm') ?><?= e($errors['password']) ?></p><?php endif; ?>
+                </div>
+                <div class="field">
+                    <label for="confirm_password">Ulangi password baru</label>
+                    <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required<?= !empty($errors['confirm_password']) ? ' aria-invalid="true" aria-describedby="err-confirm_password"' : '' ?>>
+                    <?php if (!empty($errors['confirm_password'])): ?><p class="field-error" id="err-confirm_password"><?= icon('alert', 'ico--sm') ?><?= e($errors['confirm_password']) ?></p><?php endif; ?>
+                </div>
+                <button type="submit" class="btn btn--lg btn--block">Simpan password</button>
+            </form>
 <?php endif; ?>
-
-        <div class="auth-tagline">
-            <p class="script">Baked with Poetic Simplicity</p>
-            <p class="desc">Sentuhan klasik kue basah dan cantiknya kue ulang tahun, <br>dibuat khusus untukmu</p>
-        </div>
-
-    </main>
-
-</body>
-</html>
+<?php auth_layout_end(); ?>

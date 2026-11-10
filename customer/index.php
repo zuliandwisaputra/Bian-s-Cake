@@ -5,17 +5,16 @@
  * (lihat includes/public_session.php).
  *
  * File gambar yang dipakai (letakkan sendiri):
- *   assets/images/banner/hero-home.jpg               foto oval di hero
- *   assets/images/icons/category-birthday-cake.svg   ikon kategori Birthday Cake
- *   assets/images/icons/category-kue-basah.svg       ikon kategori Kue Basah
- *   assets/images/icons/cart.svg                     ikon "tambah ke keranjang"
+ *   assets/images/banner/hero-home.jpg               foto di hero
  *   assets/images/products/<nama file di kolom products.image>
+ * Ikon memakai includes/icons.php (SVG inline).
  */
 
 require_once __DIR__ . '/../includes/public_session.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/whatsapp.php';
 
 // ---------- Kategori ----------
 const DEFAULT_CATEGORY = 'birthday_cake';
@@ -23,13 +22,13 @@ const DEFAULT_CATEGORY = 'birthday_cake';
 $categories = [
     'birthday_cake' => [
         'label' => 'Birthday Cake',
-        'title' => 'Menu Birthday Cake’s',
-        'icon'  => 'icons/category-birthday-cake.svg',
+        'title' => 'Birthday Cake',
+        'icon'  => 'cake',
     ],
     'kue_basah' => [
         'label' => 'Kue Basah',
-        'title' => 'Menu Kue Basah',
-        'icon'  => 'icons/category-kue-basah.svg',
+        'title' => 'Kue Basah',
+        'icon'  => 'cake-slice',
     ],
 ];
 
@@ -74,7 +73,7 @@ unset($_SESSION['flash']);
 
 // ---------- Layout ----------
 $pageTitle   = "Bian's Cake";
-$pageCss     = ['customer.css', 'cart.css'];
+$pageCss     = [];
 $navActive   = 'home';
 $navCategory = $category;
 
@@ -82,104 +81,119 @@ require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/navbar.php';
 
 $heroImg = asset_image('banner/hero-home.jpg');
-$cartImg = asset_image('icons/cart.svg');
+
+// Tombol "Kue Kustom": langsung ke WhatsApp toko (nomor di config/whatsapp.php)
+$customCakeUrl = whatsapp_url("Halo Bian's Cake, saya ingin memesan kue kustom. Boleh saya konsultasikan desain, ukuran, tanggal, dan harganya?");
+$productCount  = count($products);
 ?>
 
-    <!-- ===== Hero ===== -->
-    <section class="hero">
-        <div class="hero__photo">
+        <section class="hero">
+            <div class="container hero__inner">
+                <div class="hero__copy">
+                    <p class="script hero__script">Baked with Poetic Simplicity</p>
+                    <h1 class="hero__title">Kue ulang tahun dan kue basah, dibuat khusus untukmu</h1>
+                    <p class="hero__lead">Dari gurih-manisnya kue basah favorit hingga desain kue ulang tahun impianmu, dibuat di dapur kami di Balongan, Indramayu.</p>
+                    <div class="hero__cta">
+                        <a class="btn btn--lg" href="#menu">Lihat menu</a>
+<?php if ($customCakeUrl !== ''): ?>
+                        <a class="btn btn--lg btn--ghost" href="<?= e($customCakeUrl) ?>" target="_blank" rel="noopener noreferrer"><?= icon('chat') ?> Pesan kue kustom</a>
+<?php endif; ?>
+                    </div>
+                    <ul class="hero__facts">
+                        <li><?= icon('truck') ?><span>Diantar ke seluruh Kabupaten Indramayu, atau ambil di toko</span></li>
+                        <li><?= icon('calendar') ?><span>Birthday cake dijadwalkan 3 atau 7 hari setelah pesan</span></li>
+                        <li><?= icon('shield') ?><span>Bayar online dengan QRIS, e-wallet, atau transfer bank</span></li>
+                    </ul>
+                </div>
+
+                <figure class="hero__media">
 <?php if ($heroImg !== ''): ?>
-            <img src="<?= $heroImg ?>" alt="Birthday cake Bian’s Cake">
+                    <img src="<?= $heroImg ?>" alt="Birthday cake stroberi buatan Bian’s Cake" width="520" height="650" fetchpriority="high">
 <?php endif; ?>
-        </div>
+                    <figcaption class="hero__tag">Dibuat sesuai pesanan</figcaption>
+                </figure>
+            </div>
+        </section>
 
-        <div class="hero__main">
-            <div class="hero__top">
-                <h1 class="hero__title"><?= e($categories[$category]['title']) ?></h1>
+        <section class="menu" id="menu" aria-labelledby="menu-title">
+            <div class="container">
+                <div class="menu__head">
+                    <div>
+                        <h2 class="menu__title" id="menu-title"><?= e($categories[$category]['title']) ?></h2>
+<?php if ($searchQuery !== ''): ?>
+                        <p class="menu__meta">Hasil pencarian “<?= e($searchQuery) ?>”: <?= $productCount ?> kue. <a href="index.php?kategori=<?= e($category) ?>#menu">Hapus pencarian</a></p>
+<?php elseif (!$loadError): ?>
+                        <p class="menu__meta"><?= $productCount ?> pilihan kue</p>
+<?php endif; ?>
+                    </div>
 
-                <nav class="hero__cats" aria-label="Kategori produk">
+                    <nav class="tabs" aria-label="Kategori produk">
 <?php foreach ($categories as $key => $cat): ?>
-<?php $catIcon = asset_image($cat['icon']); ?>
-                    <a class="hero__cat<?= $key === $category ? ' is-active' : '' ?>" href="index.php?kategori=<?= e($key) ?>"<?= $key === $category ? ' aria-current="page"' : '' ?>>
-                        <span class="hero__cat-icon">
-<?php if ($catIcon !== ''): ?>
-                            <img src="<?= $catIcon ?>" alt="">
-<?php endif; ?>
-                        </span>
-                        <?= e($cat['label']) ?>
-                    </a>
+                        <a class="tabs__item<?= $key === $category ? ' is-active' : '' ?>" href="index.php?kategori=<?= e($key) ?><?= $searchQuery !== '' ? '&amp;q=' . e(rawurlencode($searchQuery)) : '' ?>#menu"<?= $key === $category ? ' aria-current="page"' : '' ?>>
+                            <?= icon($cat['icon']) ?><?= e($cat['label']) ?>
+                        </a>
 <?php endforeach; ?>
-                </nav>
-            </div>
+                    </nav>
+                </div>
 
-            <div class="hero__panel">
-                <p class="hero__script">Baked with Poetic Simplicity</p>
-                <p class="hero__text">Menghadirkan Kehangatan di Setiap Momen. <br>Dari gurih-manisnya kue basah favorit hingga <br>desain kue ulang tahun impianmu.</p>
-                <a class="hero__cta" href="<?= e($baseUrl) ?>/customer/chat.php">Kue Kustom</a>
-            </div>
-        </div>
-    </section>
-
-    <!-- ===== Katalog produk ===== -->
-    <section class="catalog" aria-label="Daftar produk">
 <?php if ($flash): ?>
-        <p class="catalog__flash is-<?= $flash['type'] === 'success' ? 'success' : 'error' ?>" role="status"><?= e($flash['message']) ?><?php if (!empty($flash['link']['url']) && preg_match('/^[a-z_]+\.php$/', (string) $flash['link']['url']) === 1): ?> <a href="<?= e($flash['link']['url']) ?>"><?= e($flash['link']['label'] ?? 'Lihat') ?></a><?php endif; ?></p>
+                <p class="alert <?= ($flash['type'] ?? '') === 'success' ? 'alert--ok' : 'alert--error' ?> menu__flash" role="status">
+                    <?= icon(($flash['type'] ?? '') === 'success' ? 'check-circle' : 'alert') ?>
+                    <span><?= e($flash['message'] ?? '') ?><?php if (!empty($flash['link']['url']) && preg_match('/^[a-z_]+\.php$/', (string) $flash['link']['url']) === 1): ?> <a href="<?= e($flash['link']['url']) ?>"><?= e($flash['link']['label'] ?? 'Lihat') ?></a><?php endif; ?></span>
+                </p>
 <?php endif; ?>
-
-        <div class="catalog__grid">
 
 <?php if ($loadError): ?>
-            <p class="catalog__message">Produk belum dapat dimuat. Silakan coba lagi nanti.</p>
+                <div class="empty">
+                    <?= icon('alert', 'ico--lg') ?>
+                    <p>Menu belum dapat dimuat. Muat ulang halaman ini sebentar lagi.</p>
+                </div>
 <?php elseif (empty($products)): ?>
-            <p class="catalog__message"><?= $searchQuery !== '' ? 'Produk tidak ditemukan di kategori ini.' : 'Belum ada produk di kategori ini.' ?></p>
+                <div class="empty">
+                    <?= icon($categories[$category]['icon'], 'ico--lg') ?>
+                    <p><?= $searchQuery !== '' ? 'Tidak ada kue dengan nama itu di kategori ini. Coba kata lain atau lihat kategori lainnya.' : 'Belum ada kue di kategori ini. Lihat kategori lainnya.' ?></p>
+                </div>
 <?php else: ?>
+                <div class="product-grid">
 <?php foreach ($products as $product): ?>
 <?php
     $available = $product['status'] === 'active';
     $photo     = !empty($product['image']) ? asset_image('products/' . basename($product['image'])) : '';
     $detailUrl = 'product_detail.php?id=' . (int) $product['id'];
 ?>
-            <article class="product-card<?= $available ? '' : ' is-unavailable' ?>">
-                <div class="product-card__img">
+                    <article class="product<?= $available ? '' : ' is-unavailable' ?>">
+                        <a class="product__media" href="<?= $detailUrl ?>" tabindex="-1" aria-hidden="true">
 <?php if ($photo !== ''): ?>
-                    <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>" loading="lazy">
-<?php endif; ?>
-                </div>
-
-                <h2 class="product-card__name"><?= e($product['name']) ?></h2>
-                <p class="product-card__price"><?= e(rupiah($product['price'])) ?></p>
-                <p class="product-card__status"><?= $available ? 'Tersedia' : 'Tidak tersedia' ?></p>
-
-                <div class="product-card__actions">
-                    <!-- Lihat Detail Produk: aktif untuk semua produk, termasuk yang tidak tersedia -->
-                    <a class="btn-detail" href="<?= $detailUrl ?>">Lihat Detail Produk</a>
-
-                    <div class="product-card__buy">
-                        <!-- Ikon cart = tambah ke keranjang -->
-                        <form class="cart-form" method="post" action="cart_add.php">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
-                            <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
-                            <button class="product-card__cart" type="submit" aria-label="Tambah <?= e($product['name']) ?> ke keranjang"<?= $available ? '' : ' disabled' ?>>
-<?php if ($cartImg !== ''): ?>
-                                <img src="<?= $cartImg ?>" alt="">
-<?php endif; ?>
-                            </button>
-                        </form>
-
-                        <!-- Beli Sekarang = langsung ke checkout -->
-<?php if ($available): ?>
-                        <a class="btn-buy" href="checkout.php?product_id=<?= (int) $product['id'] ?>">Beli Sekarang</a>
+                            <img src="<?= $photo ?>" alt="" loading="lazy" width="300" height="375">
 <?php else: ?>
-                        <button class="btn-buy" type="button" disabled>Beli Sekarang</button>
+                            <span class="product__placeholder"><?= icon($categories[$category]['icon'], 'ico--lg') ?></span>
 <?php endif; ?>
-                    </div>
-                </div>
-            </article>
+<?php if (!$available): ?>
+                            <span class="badge badge--off product__flag">Tidak tersedia</span>
+<?php endif; ?>
+                        </a>
+                        <div class="product__body">
+                            <h3 class="product__name"><a href="<?= $detailUrl ?>"><?= e($product['name']) ?></a></h3>
+                            <p class="product__price"><span class="price-tag"><?= e(rupiah($product['price'])) ?></span></p>
+                            <div class="product__actions">
+                                <form method="post" action="cart_add.php">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
+                                    <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
+                                    <button class="btn btn--soft btn--icon" type="submit" aria-label="Tambah <?= e($product['name']) ?> ke keranjang" title="Tambah ke keranjang"<?= $available ? '' : ' disabled' ?>><?= icon('bag-plus') ?></button>
+                                </form>
+<?php if ($available): ?>
+                                <a class="btn btn--block" href="checkout.php?product_id=<?= (int) $product['id'] ?>">Beli Sekarang</a>
+<?php else: ?>
+                                <button class="btn btn--block" type="button" disabled>Beli Sekarang</button>
+<?php endif; ?>
+                            </div>
+                        </div>
+                    </article>
 <?php endforeach; ?>
+                </div>
 <?php endif; ?>
-
-        </div>
-    </section>
+            </div>
+        </section>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

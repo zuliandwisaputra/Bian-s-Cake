@@ -12,9 +12,7 @@
  * berstatus 'accepted'. Pesanan belum dibayar, pembayaran ditolak/menunggu verifikasi,
  * dan pesanan dibatalkan tidak dihitung. Definisinya ada di konstanta di bawah.
  *
- * File ikon kartu (opsional, SVG satu warna di assets/images/icons/):
- *   admin-stat-orders.svg, admin-stat-products.svg, admin-stat-customers.svg,
- *   admin-stat-revenue.svg  (bila belum ada, dipakai ikon admin yang sudah tersedia)
+ * Ikon memakai includes/icons.php (SVG inline).
  */
 
 require_once __DIR__ . '/../includes/admin_check.php';
@@ -24,15 +22,14 @@ require_once __DIR__ . '/../includes/helpers.php';
 // Definisi "pembelian terkonfirmasi" (satu sumber untuk kartu Pelanggan dan Pendapatan)
 const DASH_ORDER_STATUS_PAID    = 'paid';
 const DASH_PAYMENT_STATUS_OK    = 'accepted';
-const DASH_PAYMENT_METHOD       = 'QRIS';
+const DASH_PAYMENT_METHODS      = "'QRIS','MIDTRANS'";   // metode yang dihitung (tetap, bukan input pengguna)
 const DASH_RECENT_LIMIT         = 5;
 
 $confirmedWhere = "o.status = :order_status
     AND EXISTS (SELECT 1 FROM payments p
-                 WHERE p.order_id = o.id AND p.method = :method AND p.status = :payment_status)";
+                 WHERE p.order_id = o.id AND p.method IN (" . DASH_PAYMENT_METHODS . ") AND p.status = :payment_status)";
 $confirmedParams = [
     'order_status'   => DASH_ORDER_STATUS_PAID,
-    'method'         => DASH_PAYMENT_METHOD,
     'payment_status' => DASH_PAYMENT_STATUS_OK,
 ];
 
@@ -82,95 +79,90 @@ try {
     $recentError = true;
 }
 
+// [teks, kelas badge] untuk status pesanan
 $statusLabels = [
-    'pending_payment'      => ['Menunggu Pembayaran', false],
-    'waiting_verification' => ['Menunggu Verifikasi', false],
-    'paid'                 => ['Dibayar', false],
-    'payment_rejected'     => ['Pembayaran Ditolak', true],
-    'cancelled'            => ['Dibatalkan', true],
+    'pending_payment'      => ['Menunggu Pembayaran', 'badge--wait'],
+    'waiting_verification' => ['Menunggu Verifikasi', 'badge--info'],
+    'paid'                 => ['Dibayar', 'badge--ok'],
+    'payment_rejected'     => ['Pembayaran Ditolak', 'badge--danger'],
+    'cancelled'            => ['Dibatalkan', 'badge--off'],
 ];
 
-$number = static fn($v): string => $v === null || $v === false ? '-' : number_format((int) $v, 0, ',', '.');
+$number    = static fn($v): string => $v === null || $v === false ? '-' : number_format((int) $v, 0, ',', '.');
 $moneyText = ($totalRevenue === null || $totalRevenue === false) ? '-' : rupiah($totalRevenue);
-$moneyClass = strlen($moneyText) > 14 ? ' dash-card__value--long' : ' dash-card__value--money';
 
-$pageTitle     = "Dashboard - Admin Bian's Cake";
-$adminActive   = 'dashboard';
-$adminVariant  = 'dashboard';
-$adminExtraCss = ['admin-dashboard.css'];
+$pageTitle   = "Dashboard - Admin Bian's Cake";
+$adminActive = 'dashboard';
 
 require __DIR__ . '/../includes/admin_header.php';
 
-/** Ikon kartu: file khusus bila ada, kalau tidak ikon admin yang sudah tersedia. */
-$statIcon = static function (array $files) use ($icon): string {
-    foreach ($files as $file) {
-        $html = $icon($file);
-        if ($html !== '') {
-            return $html;
-        }
-    }
-    return '';
-};
-
 $cards = [
-    ['label' => 'Total Pesanan',    'value' => $number($totalOrders),    'class' => '',          'icons' => ['admin-stat-orders.svg', 'admin-orders.svg']],
-    ['label' => 'Total Produk',     'value' => $number($totalProducts),  'class' => '',          'icons' => ['admin-stat-products.svg', 'admin-products.svg']],
-    ['label' => 'Total Pelanggan',  'value' => $number($totalCustomers), 'class' => '',          'icons' => ['admin-stat-customers.svg', 'admin-user.svg']],
-    ['label' => 'Total Pendapatan', 'value' => $moneyText,               'class' => $moneyClass, 'icons' => ['admin-stat-revenue.svg']],
+    ['label' => 'Total pendapatan', 'value' => $moneyText,               'icon' => 'wallet',    'note' => 'Dari pesanan yang sudah dibayar', 'main' => true],
+    ['label' => 'Total pesanan',    'value' => $number($totalOrders),    'icon' => 'clipboard', 'note' => 'Semua status',                     'main' => false],
+    ['label' => 'Pelanggan',        'value' => $number($totalCustomers), 'icon' => 'users',     'note' => 'Yang sudah membeli',                'main' => false],
+    ['label' => 'Produk',           'value' => $number($totalProducts),  'icon' => 'package',   'note' => 'Tersedia dan nonaktif',             'main' => false],
 ];
 ?>
-                <header class="dash-head">
-                    <h1 class="dash-title">Selamat Datang, Admin!</h1>
-                    <p class="dash-subtitle">Kelola pesanan, produk, dan pelanggan dengan mudah.</p>
-                </header>
-
-                <div class="dash-stats">
-<?php foreach ($cards as $card): ?>
-                    <article class="dash-card">
-                        <span class="dash-card__icon"><?= $statIcon($card['icons']) ?></span>
-                        <h2 class="dash-card__label"><?= e($card['label']) ?></h2>
-                        <p class="dash-card__value<?= $card['class'] ?>"><?= e($card['value']) ?></p>
-                    </article>
-<?php endforeach; ?>
+            <header class="adm-head">
+                <div>
+                    <h1 class="adm-title">Dashboard</h1>
+                    <p class="adm-subtitle">Ringkasan seluruh pesanan, pelanggan, dan produk Bian’s Cake.</p>
                 </div>
+                <div class="adm-head__actions">
+                    <a class="btn btn--soft" href="orders/index.php"><?= icon('clipboard') ?> Kelola pesanan</a>
+                    <a class="btn" href="products/create.php"><?= icon('plus') ?> Tambah produk</a>
+                </div>
+            </header>
 
-                <h2 class="dash-section">Pesanan Terbaru</h2>
+            <div class="stats">
+<?php foreach ($cards as $card): ?>
+                <article class="stat<?= $card['main'] ? ' stat--main' : '' ?>">
+                    <span class="stat__icon"><?= icon($card['icon']) ?></span>
+                    <h2 class="stat__label"><?= e($card['label']) ?></h2>
+                    <p class="stat__value"><?= e($card['value']) ?></p>
+                    <p class="stat__note"><?= e($card['note']) ?></p>
+                </article>
+<?php endforeach; ?>
+            </div>
 
-                <div class="adm-table-wrap dash-table-wrap">
+            <section class="adm-card" aria-labelledby="recent-title">
+                <div class="adm-card__head">
+                    <h2 class="adm-card__title" id="recent-title">Pesanan terbaru</h2>
+                    <a class="adm-link" href="orders/index.php">Lihat semua</a>
+                </div>
+                <div class="adm-table-wrap">
                     <table class="adm-table">
-                        <colgroup>
-                            <col style="width:12%"><col style="width:22%"><col style="width:26%"><col style="width:24%"><col style="width:16%">
-                        </colgroup>
                         <thead>
                             <tr>
-                                <th scope="col">No</th>
-                                <th scope="col">Kode Pesanan</th>
-                                <th scope="col">Nama Pelanggan</th>
+                                <th scope="col">Kode</th>
+                                <th scope="col">Pelanggan</th>
                                 <th scope="col">Tanggal</th>
                                 <th scope="col">Status</th>
+                                <th scope="col"><span class="sr-only">Aksi</span></th>
                             </tr>
                         </thead>
                         <tbody>
 <?php if ($recentError): ?>
                             <tr><td colspan="5" class="adm-empty">Data pesanan belum dapat dimuat.</td></tr>
 <?php elseif (empty($recentOrders)): ?>
-                            <tr><td colspan="5" class="adm-empty">Belum ada pesanan.</td></tr>
+                            <tr><td colspan="5" class="adm-empty">Belum ada pesanan. Pesanan dari website akan muncul di sini.</td></tr>
 <?php else: ?>
-<?php foreach ($recentOrders as $i => $order): ?>
+<?php foreach ($recentOrders as $order): ?>
 <?php
-    [$statusText, $statusOff] = $statusLabels[$order['status']] ?? [(string) $order['status'], false];
+    [$statusText, $statusClass] = $statusLabels[$order['status']] ?? [(string) $order['status'], 'badge--off'];
     $timestamp = $order['date'] !== null ? strtotime((string) $order['date']) : false;
 ?>
                             <tr>
-                                <td data-label="No"><?= $i + 1 ?></td>
-                                <td data-label="Kode Pesanan">#<?= (int) $order['id'] ?></td>
-                                <td data-label="Nama Pelanggan" class="adm-name"><?= e($order['customer'] ?? '-') ?></td>
+                                <td data-label="Kode" class="adm-code">#<?= (int) $order['id'] ?></td>
+                                <td data-label="Pelanggan" class="adm-name"><?= e($order['customer'] ?? '-') ?></td>
                                 <td data-label="Tanggal"><?= $timestamp !== false ? e(date('d-m-Y H:i', $timestamp)) : '-' ?></td>
-                                <td data-label="Status"><span class="adm-badge<?= $statusOff ? ' is-off' : '' ?>"><?= e($statusText) ?></span></td>
+                                <td data-label="Status"><span class="badge <?= $statusClass ?>"><?= e($statusText) ?></span></td>
+                                <td data-label="Aksi" class="adm-cell-action"><a class="btn btn--sm btn--ghost" href="orders/detail.php?id=<?= (int) $order['id'] ?>">Detail</a></td>
                             </tr>
 <?php endforeach; ?>
 <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
+            </section>
 <?php require __DIR__ . '/../includes/admin_footer.php'; ?>

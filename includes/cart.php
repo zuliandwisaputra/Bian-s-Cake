@@ -3,7 +3,7 @@
  * Fungsi keranjang belanja (disimpan di session, tanpa tabel database).
  * Struktur: $_SESSION['cart'] = [ product_id => jumlah ]
  *
- * Membutuhkan session yang sudah berjalan (includes/public_session.php atau auth_check.php).
+ * Membutuhkan session yang sudah berjalan (includes/public_session.php).
  * Dipakai oleh customer/cart_add.php, cart_update.php, cart_checkout.php, dan cart.php.
  * Harga SELALU diambil dari database (lihat cart_lines), bukan dari input pengguna.
  */
@@ -74,10 +74,10 @@ function cart_count(): int
     return (int) array_sum(cart_items());
 }
 
-/** Format uang sesuai desain keranjang, mis. "RP.230.000". */
+/** Format uang dari sen, sama dengan rupiah(): mis. "Rp. 230.000". */
 function cart_money(int $cents): string
 {
-    return 'RP.' . number_format($cents / 100, 0, ',', '.');
+    return 'Rp. ' . number_format($cents / 100, 0, ',', '.');
 }
 
 /**

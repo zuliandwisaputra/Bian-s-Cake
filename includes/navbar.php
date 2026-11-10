@@ -1,25 +1,21 @@
 <?php
 /**
- * Navbar customer (lingkaran dekorasi + bar navigasi).
- * Sesuai desain: Home, Kontak, kolom pencarian, tombol Masuk (tamu) atau
- * Keluar (sudah login), ikon keranjang (dengan badge jumlah barang), ikon profil.
+ * Navbar customer (lengket di atas saat digulir): logo, Home, Kontak, kolom pencarian,
+ * Masuk/Keluar, keranjang (dengan jumlah barang), dan tautan akun.
  * Ikon keranjang disembunyikan untuk akun admin (admin tidak memakai keranjang).
+ * Membuka <main id="main">; ditutup oleh includes/footer.php.
  *
  * Variabel opsional:
- *   $navActive   ('home' | 'kontak') menu yang sedang aktif
+ *   $navActive   ('home' | 'kontak' | 'orders') menu yang sedang aktif
  *   $searchQuery (string) isi kolom pencarian
  *   $navCategory (string) kategori aktif, diteruskan ke form pencarian
- * Membutuhkan session aktif ($_SESSION) dan $baseUrl
- * (dari includes/public_session.php atau auth_check.php).
+ * Membutuhkan session aktif ($_SESSION) dan $baseUrl (dari includes/public_session.php).
  *
- * File gambar yang dipakai (letakkan sendiri, lihat daftar di README tahap ini):
- *   assets/images/logo/logo-bians-cake.png   logo navbar (jika belum ada: teks)
- *   assets/images/icons/search.svg           ikon kaca pembesar di kolom cari
- *   assets/images/icons/user.svg             ikon profil di kanan navbar
- *   assets/images/icons/cart.svg             ikon keranjang (hitam)
+ * Logo (opsional): assets/images/logo/logo-bians-cake.png. Jika belum ada, logo tampil sebagai teks.
  */
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/icons.php';
 require_once __DIR__ . '/cart.php';
 
 $navActive   = $navActive ?? '';
@@ -33,20 +29,27 @@ $isAdmin     = ($_SESSION['role'] ?? '') === 'admin';
 $cartCount = $isAdmin ? 0 : cart_count();
 $cartBadge = $cartCount > 99 ? '99+' : (string) $cartCount;
 
-$logoImg   = asset_image('logo/logo-bians-cake.png');
-$searchImg = asset_image('icons/search.svg');
-$userImg   = asset_image('icons/user.svg');
-$cartImg   = asset_image('icons/cart.svg');
-?>
-    <!-- Lingkaran dekorasi atas (murni CSS) -->
-    <div class="scallop" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
+$logoImg = asset_image('logo/logo-bians-cake.png');
 
-    <nav class="site-nav" aria-label="Navigasi utama">
-        <div class="site-nav__inner">
-            <a class="site-nav__logo" href="<?= $base ?>/customer/index.php">
+// Tautan akun: tamu -> login, customer -> Pesanan Saya, admin -> dashboard admin
+if (!$isLoggedIn) {
+    $accountHref  = $base . '/auth/login.php';
+    $accountLabel = 'Masuk ke akun';
+} elseif ($isAdmin) {
+    $accountHref  = $base . '/admin/index.php';
+    $accountLabel = 'Dashboard admin';
+} else {
+    $accountHref  = $base . '/customer/orders.php';
+    $accountLabel = 'Pesanan saya';
+}
+$navLink = static function (string $key, string $href, string $label) use ($navActive): string {
+    $on = $navActive === $key;
+    return '<a class="nav__link' . ($on ? ' is-active' : '') . '" href="' . $href . '"' . ($on ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';
+};
+?>
+    <header class="site-header">
+        <div class="container nav">
+            <a class="brand" href="<?= $base ?>/customer/index.php" aria-label="Bian’s Cake, ke beranda">
 <?php if ($logoImg !== ''): ?>
                 <img src="<?= $logoImg ?>" alt="Bian’s Cake">
 <?php else: ?>
@@ -54,47 +57,43 @@ $cartImg   = asset_image('icons/cart.svg');
 <?php endif; ?>
             </a>
 
-            <div class="site-nav__links">
-                <a class="site-nav__link<?= $navActive === 'home' ? ' is-active' : '' ?>" href="<?= $base ?>/customer/index.php"<?= $navActive === 'home' ? ' aria-current="page"' : '' ?>>Home</a>
-                <a class="site-nav__link<?= $navActive === 'kontak' ? ' is-active' : '' ?>" href="<?= $base ?>/customer/contact.php"<?= $navActive === 'kontak' ? ' aria-current="page"' : '' ?>>Kontak</a>
-            </div>
+            <nav class="nav__links" aria-label="Navigasi utama">
+                <?= $navLink('home', $base . '/customer/index.php', 'Menu') ?>
+                <?= $navLink('kontak', $base . '/customer/contact.php', 'Kontak') ?>
+<?php if ($isLoggedIn && !$isAdmin): ?>
+                <?= $navLink('orders', $base . '/customer/orders.php', 'Pesanan') ?>
+<?php endif; ?>
+            </nav>
 
-            <form class="site-nav__search" method="get" action="<?= $base ?>/customer/index.php" role="search">
+            <form class="nav__search" method="get" action="<?= $base ?>/customer/index.php" role="search">
 <?php if ($navCategory !== ''): ?>
                 <input type="hidden" name="kategori" value="<?= e($navCategory) ?>">
 <?php endif; ?>
-                <label class="sr-only" for="nav-search">Cari nama produk</label>
-                <button class="site-nav__search-btn" type="submit" aria-label="Cari">
-<?php if ($searchImg !== ''): ?>
-                    <img src="<?= $searchImg ?>" alt="">
-<?php endif; ?>
-                </button>
-                <input type="text" id="nav-search" name="q" value="<?= e($searchQuery) ?>" placeholder="Cari nama produk" maxlength="100" autocomplete="off">
+                <label class="sr-only" for="nav-search">Cari nama kue</label>
+                <input type="search" id="nav-search" name="q" value="<?= e($searchQuery) ?>" placeholder="Cari kue…" maxlength="100" autocomplete="off">
+                <button type="submit" aria-label="Cari"><?= icon('search') ?></button>
             </form>
 
-            <div class="site-nav__actions">
+            <div class="nav__actions">
 <?php if ($isLoggedIn): ?>
-                <a class="site-nav__btn" href="<?= $base ?>/auth/logout.php">Keluar</a>
+                <a class="nav__text-btn" href="<?= $base ?>/auth/logout.php">Keluar</a>
 <?php else: ?>
-                <a class="site-nav__btn" href="<?= $base ?>/auth/login.php">Masuk</a>
+                <a class="btn btn--sm" href="<?= $base ?>/auth/login.php">Masuk</a>
 <?php endif; ?>
 <?php if (!$isAdmin): ?>
-                <a class="site-nav__cart" href="<?= $base ?>/customer/cart.php" aria-label="Keranjang belanja, <?= $cartCount > 0 ? $cartCount . ' barang' : 'kosong' ?>">
-<?php if ($cartImg !== ''): ?>
-                    <img src="<?= $cartImg ?>" alt="">
-<?php else: ?>
-                    <span class="site-nav__cart-text">Keranjang</span>
-<?php endif; ?>
+                <a class="nav__icon" href="<?= $base ?>/customer/cart.php" aria-label="Keranjang, <?= $cartCount > 0 ? $cartCount . ' barang' : 'kosong' ?>" title="Keranjang">
+                    <?= icon('bag') ?>
 <?php if ($cartCount > 0): ?>
-                    <span class="site-nav__badge" aria-hidden="true"><?= e($cartBadge) ?></span>
+                    <span class="nav__badge" aria-hidden="true"><?= e($cartBadge) ?></span>
 <?php endif; ?>
                 </a>
 <?php endif; ?>
-                <span class="site-nav__avatar" title="<?= e($_SESSION['name'] ?? '') ?>">
-<?php if ($userImg !== ''): ?>
-                    <img src="<?= $userImg ?>" alt="">
+<?php if ($isLoggedIn): ?>
+                <a class="nav__icon<?= $navActive === 'orders' ? ' is-active' : '' ?>" href="<?= $accountHref ?>" aria-label="<?= e($accountLabel) ?> (<?= e($_SESSION['name'] ?? '') ?>)" title="<?= e($accountLabel) ?>"><?= icon('user') ?></a>
 <?php endif; ?>
-                </span>
             </div>
         </div>
-    </nav>
+        <div class="piping" aria-hidden="true"></div>
+    </header>
+
+    <main id="main" class="site-main">

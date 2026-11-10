@@ -8,10 +8,7 @@
  *
  * Nomor diatur di config/whatsapp.php.
  *
- * File gambar yang dipakai (letakkan sendiri):
- *   assets/images/icons/whatsapp.svg      logo WhatsApp pada tombol (opsional)
- *   assets/images/icons/arrow-back.svg    panah putih pada tombol Kembali
- *   assets/images/products/<foto produk>  jika halaman dibuka dengan ?id=
+ * File gambar: assets/images/products/<foto produk> (jika halaman dibuka dengan ?id=).
  */
 
 require_once __DIR__ . '/../includes/public_session.php';
@@ -43,77 +40,53 @@ $message = $product
 $waUrl     = whatsapp_url($message);
 $backUrl   = $product ? 'product_detail.php?id=' . (int) $product['id'] : 'index.php';
 $photo     = ($product && !empty($product['image'])) ? asset_image('products/' . basename($product['image'])) : '';
-$waImg     = asset_image('icons/whatsapp.svg');
-$backImg   = asset_image('icons/arrow-back.svg');
 
 // ---------- Layout ----------
 $pageTitle = "Tanya via WhatsApp - Bian's Cake";
-$pageCss   = ['customer.css', 'subpage.css'];
 
 require __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/navbar_logo.php';
+require __DIR__ . '/../includes/navbar.php';
 ?>
 
-    <div class="sub-topbar">
-        <a class="sub-back" href="<?= e($backUrl) ?>">
-            <span class="sub-back__pill">
-                <span>Kembali</span>
-                <span class="sub-back__icon" aria-hidden="true">
-<?php if ($backImg !== ''): ?>
-                    <img src="<?= $backImg ?>" alt="">
-<?php else: ?>
-                    &larr;
-<?php endif; ?>
-                </span>
-            </span>
-        </a>
-        <h1 class="sub-title">Tanya via WhatsApp</h1>
-    </div>
+        <div class="container page-head">
+            <a class="back-link" href="<?= e($backUrl) ?>"><?= icon('arrow-left', 'ico--sm') ?> Kembali</a>
+            <h1 class="page-title">Tanya via WhatsApp</h1>
+            <p class="page-lead">Tanyakan seputar kue, desain kustom, atau cara memesan. Pesan di bawah sudah kami siapkan, kamu tinggal kirim.</p>
+        </div>
 
-    <section class="sub-panel" aria-label="Tanya via WhatsApp">
-        <div class="sub-card wa-card">
-
-            <h2 class="wa-card__heading">Punya Pertanyaan?</h2>
-            <p class="wa-card__lead">Tanyakan seputar produk dan website Bian’s Cake langsung melalui WhatsApp.</p>
-
+        <div class="container">
+            <section class="card wa-card" aria-label="Tanya via WhatsApp">
 <?php if ($product): ?>
-            <div class="wa-product">
-                <div class="wa-product__photo">
+                <div class="wa-product">
+                    <span class="wa-product__photo">
 <?php if ($photo !== ''): ?>
-                    <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>">
+                        <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>">
+<?php else: ?>
+                        <?= icon('cake', 'ico--lg') ?>
 <?php endif; ?>
+                    </span>
+                    <div>
+                        <p class="wa-product__label">Pertanyaan tentang</p>
+                        <p class="wa-product__name"><?= e($product['name']) ?></p>
+                        <span class="price-tag"><?= e(rupiah($product['price'])) ?></span>
+                    </div>
                 </div>
-                <div class="wa-product__info">
-                    <p class="wa-product__label">Pertanyaan tentang</p>
-                    <p class="wa-product__name"><?= e($product['name']) ?></p>
-                    <p class="wa-product__price"><?= e(rupiah($product['price'])) ?></p>
-                </div>
-            </div>
 <?php endif; ?>
 
 <?php if ($waUrl !== ''): ?>
-            <div class="wa-message">
-                <p class="wa-message__label">Pesan yang akan dikirim:</p>
-                <p class="wa-message__text"><?= e($message) ?></p>
-            </div>
+                <div class="wa-bubble">
+                    <p class="wa-bubble__label">Pesan yang akan dikirim</p>
+                    <p class="wa-bubble__text"><?= e($message) ?></p>
+                </div>
 
-            <a class="wa-button" href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer">
-<?php if ($waImg !== ''): ?>
-                <img src="<?= $waImg ?>" alt="">
-<?php endif; ?>
-                Chat via WhatsApp
-            </a>
-            <p class="wa-number">Nomor WhatsApp: <?= e(whatsapp_display()) ?></p>
+                <a class="btn btn--lg btn--wa btn--block" href="<?= e($waUrl) ?>" target="_blank" rel="noopener noreferrer"><?= icon('chat') ?> Buka WhatsApp</a>
+                <p class="wa-number">Nomor WhatsApp Bian’s Cake: <strong><?= e(whatsapp_display()) ?></strong></p>
 <?php else: ?>
-            <p class="wa-unavailable">Nomor WhatsApp belum diatur.</p>
+                <p class="alert alert--info"><?= icon('alert') ?><span>Nomor WhatsApp toko belum diatur. Hubungi kami lewat halaman <a href="contact.php">Kontak</a>.</span></p>
 <?php endif; ?>
 
-            <p class="wa-note">
-                WhatsApp hanya untuk bertanya tentang produk dan website.
-                Untuk memesan dan membayar, gunakan tombol <strong>Beli Sekarang</strong> di website.
-            </p>
-
+                <p class="wa-note">Untuk memesan dan membayar, gunakan tombol <strong>Beli Sekarang</strong> di halaman kue agar pesananmu tercatat.</p>
+            </section>
         </div>
-    </section>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

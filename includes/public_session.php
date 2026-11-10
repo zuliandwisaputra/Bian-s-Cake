@@ -5,12 +5,12 @@
  *   require_once __DIR__ . '/../includes/public_session.php';
  *
  * - Menyalakan session agar navbar tahu apakah pengunjung sudah login.
- * - Menghitung $baseUrl (mis. "/Bian's Cake"), sama seperti auth_check.php.
+ * - Menghitung $baseUrl (mis. "/Bian's Cake").
  * - TIDAK mengalihkan siapa pun dan TIDAK mengubah session maupun role.
  *   Tamu, customer, dan admin semuanya boleh membuka halaman ini.
  *
- * Halaman yang membutuhkan login tetap memakai includes/auth_check.php
- * (customer) atau includes/admin_check.php (admin).
+ * Pengecekan login dilakukan per halaman: order_guard() di includes/order_guard.php
+ * (pemesanan customer) atau includes/admin_check.php (admin).
  */
 
 if (session_status() === PHP_SESSION_NONE) {
