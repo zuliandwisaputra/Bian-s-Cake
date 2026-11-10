@@ -16,6 +16,7 @@ require_once __DIR__ . '/../includes/public_session.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/whatsapp.php';
 
 // ---------- Kategori ----------
 const DEFAULT_CATEGORY = 'birthday_cake';
@@ -82,6 +83,9 @@ require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/navbar.php';
 
 $heroImg = asset_image('banner/hero-home.jpg');
+
+// Tombol "Kue Kustom": langsung ke WhatsApp toko (nomor di config/whatsapp.php)
+$customCakeUrl = whatsapp_url("Halo Bian's Cake, saya ingin memesan kue kustom. Boleh saya konsultasikan desain, ukuran, tanggal, dan harganya?");
 $cartImg = asset_image('icons/cart.svg');
 ?>
 
@@ -115,7 +119,9 @@ $cartImg = asset_image('icons/cart.svg');
             <div class="hero__panel">
                 <p class="hero__script">Baked with Poetic Simplicity</p>
                 <p class="hero__text">Menghadirkan Kehangatan di Setiap Momen. <br>Dari gurih-manisnya kue basah favorit hingga <br>desain kue ulang tahun impianmu.</p>
-                <a class="hero__cta" href="<?= e($baseUrl) ?>/customer/chat.php">Kue Kustom</a>
+<?php if ($customCakeUrl !== ''): ?>
+                <a class="hero__cta" href="<?= e($customCakeUrl) ?>" target="_blank" rel="noopener noreferrer">Kue Kustom</a>
+<?php endif; ?>
             </div>
         </div>
     </section>
