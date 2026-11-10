@@ -61,72 +61,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Lupa Password - Bian's Cake</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Gelasio:wght@700&family=Mukta:wght@600;700&family=Pinyon+Script&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/auth.css">
-    <link rel="stylesheet" href="../assets/css/auth-reset.css">
-</head>
-<body class="auth-page register-page">
-
-    <!-- Lingkaran dekorasi atas -->
-    <div class="scallop" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-
-    <header class="auth-topbar">
-        <a class="btn-back" href="login.php">
-            <span>Kembali</span>
-            <svg viewBox="0 0 48 48" aria-hidden="true">
-                <circle cx="24" cy="24" r="24" fill="#000"/>
-                <path fill="#fff" stroke="#fff" stroke-width=".8" transform="translate(24 24) scale(1.15) translate(-12 -12)" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
-            </svg>
-        </a>
-        <h1 class="auth-title auth-title--wide">Lupa Password</h1>
-    </header>
-
-    <main class="auth-card auth-card--reset">
-
+<?php
+require_once __DIR__ . '/../includes/auth_layout.php';
+auth_layout_start("Lupa Password - Bian's Cake", ['back' => 'login.php', 'back_label' => 'Kembali ke halaman masuk']);
+?>
+            <h1 class="auth__title">Lupa password</h1>
 <?php if ($done): ?>
-        <div class="auth-done">
-            <p class="auth-alert" role="status">Jika email tersebut terdaftar, link untuk mengatur ulang password sudah dikirim. Link berlaku <?= (int) PR_TTL_MINUTES ?> menit. Periksa juga folder spam.</p>
-            <a class="btn-link" href="login.php">Kembali ke Login</a>
-        </div>
+            <p class="alert alert--ok" role="status"><?= icon('mail') ?><span>Jika email tersebut terdaftar, link untuk membuat password baru sudah dikirim. Link berlaku <?= (int) PR_TTL_MINUTES ?> menit. Periksa juga folder spam.</span></p>
+            <a class="btn btn--lg btn--block" href="login.php">Kembali ke halaman masuk</a>
 <?php else: ?>
-        <p class="auth-lead"><?= pr_mode() === 'direct' ? 'Masukkan email akunmu untuk membuat password baru.' : 'Masukkan email akunmu. Kami akan mengirim link untuk membuat password baru.' ?></p>
+            <p class="auth__lead"><?= pr_mode() === 'direct' ? 'Masukkan email akunmu untuk membuat password baru.' : 'Masukkan email akunmu. Kami kirim link untuk membuat password baru.' ?></p>
 
 <?php if ($error !== ''): ?>
-        <p class="auth-alert" role="alert"><?= e($error) ?></p>
+            <p class="alert alert--error" role="alert"><?= icon('alert') ?><span><?= e($error) ?></span></p>
 <?php endif; ?>
 
-        <form class="auth-form" method="post" action="forgot_password.php" novalidate>
-            <?= csrf_field() ?>
-            <div class="field">
-                <label class="sr-only" for="email">Email</label>
-                <span class="field-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path fill="#000" d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-                </span>
-                <input type="email" id="email" name="email" value="<?= e($email) ?>" placeholder="Email" maxlength="150" autocomplete="email" required autofocus>
-            </div>
-
-            <button type="submit" class="btn-submit"><?= pr_mode() === 'direct' ? 'Lanjut' : 'Kirim Link' ?></button>
-        </form>
+            <form class="auth__form" method="post" action="forgot_password.php" novalidate>
+                <?= csrf_field() ?>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" value="<?= e($email) ?>" placeholder="nama@email.com" maxlength="150" autocomplete="email" required autofocus>
+                </div>
+                <button type="submit" class="btn btn--lg btn--block"><?= pr_mode() === 'direct' ? 'Lanjut' : 'Kirim link' ?></button>
+            </form>
 <?php endif; ?>
-
-        <div class="auth-tagline">
-            <p class="script">Baked with Poetic Simplicity</p>
-            <p class="desc">Sentuhan klasik kue basah dan cantiknya kue ulang tahun, <br>dibuat khusus untukmu</p>
-        </div>
-
-    </main>
-
-</body>
-</html>
+<?php auth_layout_end(); ?>

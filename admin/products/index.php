@@ -61,62 +61,56 @@ try {
 $flash       = admin_flash_pull();
 $pageTitle   = "Kelola Produk - Admin Bian's Cake";
 $adminActive = 'products';
-$adminExtraCss = ['admin-products.css'];
 
 require __DIR__ . '/../../includes/admin_header.php';
 ?>
-                <header class="adm-head">
+            <header class="adm-head">
+                <div>
                     <h1 class="adm-title">Kelola Produk</h1>
-                    <p class="adm-subtitle">Kelola produk kue yang tersedia di Bian’s Cake</p>
-                </header>
+                    <p class="adm-subtitle">Tambah, ubah, atau nonaktifkan kue yang tampil di menu.</p>
+                </div>
+                <div class="adm-head__actions">
+                    <a class="btn" href="create.php"><?= icon('plus') ?> Tambah produk</a>
+                </div>
+            </header>
 
 <?php if ($flash): ?>
-                <p class="adm-alert is-<?= $flash['type'] === 'success' ? 'success' : 'error' ?>" role="status"><?= e($flash['message']) ?></p>
+            <p class="alert <?= $flash['type'] === 'success' ? 'alert--ok' : 'alert--error' ?> adm-flash" role="status"><?= icon($flash['type'] === 'success' ? 'check-circle' : 'alert') ?><span><?= e($flash['message']) ?></span></p>
 <?php endif; ?>
 
+            <section class="adm-card">
                 <div class="adm-toolbar">
+                    <nav class="adm-tabs" aria-label="Filter kategori">
+<?php foreach (['' => 'Semua'] + PRODUCT_CATEGORIES as $key => $label): ?>
+                        <a class="adm-tabs__item<?= $category === $key ? ' is-active' : '' ?>" href="<?= e(admin_list_url($q, $key)) ?>"<?= $category === $key ? ' aria-current="true"' : '' ?>><?= e($label) ?> <span class="adm-tabs__count"><?= (int) ($counts[$key] ?? 0) ?></span></a>
+<?php endforeach; ?>
+                    </nav>
                     <form class="adm-search" method="get" action="index.php" role="search">
-                        <button type="submit" aria-label="Cari"><?= $icon('admin-search.svg') ?></button>
                         <label class="sr-only" for="q">Cari nama produk</label>
-                        <input type="text" id="q" name="q" value="<?= e($q) ?>" placeholder="Cari nama produk..." maxlength="100" autocomplete="off">
+                        <input type="search" id="q" name="q" value="<?= e($q) ?>" placeholder="Cari nama produk…" maxlength="100" autocomplete="off">
 <?php if ($category !== ''): ?>
                         <input type="hidden" name="kategori" value="<?= e($category) ?>">
 <?php endif; ?>
+                        <button type="submit" aria-label="Cari"><?= icon('search') ?></button>
                     </form>
-                    <a class="adm-add" href="create.php">
-                        <?= $icon('admin-plus.svg', 'ai--plus') ?>
-                        <span>Tambah</span>
-                    </a>
                 </div>
-
-                <nav class="adm-cats" aria-label="Filter kategori">
-<?php foreach (['' => 'Semua'] + PRODUCT_CATEGORIES as $key => $label): ?>
-                    <a class="adm-cat<?= $category === $key ? ' is-active' : '' ?>" href="<?= e(admin_list_url($q, $key)) ?>"<?= $category === $key ? ' aria-current="true"' : '' ?>><?= e($label) ?> <span><?= (int) ($counts[$key] ?? 0) ?></span></a>
-<?php endforeach; ?>
-                </nav>
 
                 <div class="adm-table-wrap">
                     <table class="adm-table">
-                        <colgroup>
-                            <col style="width:6%"><col style="width:12%"><col style="width:22%"><col style="width:13%">
-                            <col style="width:13%"><col style="width:12%"><col style="width:22%">
-                        </colgroup>
                         <thead>
                             <tr>
-                                <th scope="col">No</th>
-                                <th scope="col">Gambar</th>
-                                <th scope="col">Nama Produk</th>
+                                <th scope="col">Produk</th>
                                 <th scope="col">Kategori</th>
                                 <th scope="col">Harga</th>
                                 <th scope="col">Status</th>
-                                <th scope="col">Aksi</th>
+                                <th scope="col"><span class="sr-only">Aksi</span></th>
                             </tr>
                         </thead>
                         <tbody>
 <?php if ($loadError): ?>
-                            <tr><td colspan="7" class="adm-empty">Daftar produk belum dapat dimuat. Silakan coba lagi nanti.</td></tr>
+                            <tr><td colspan="5" class="adm-empty">Daftar produk belum dapat dimuat. Muat ulang halaman ini sebentar lagi.</td></tr>
 <?php elseif (empty($products)): ?>
-                            <tr><td colspan="7" class="adm-empty"><?= ($q !== '' || $category !== '') ? 'Produk tidak ditemukan.' : 'Belum ada produk. Klik Tambah untuk membuat produk pertama.' ?></td></tr>
+                            <tr><td colspan="5" class="adm-empty"><?= ($q !== '' || $category !== '') ? 'Tidak ada produk yang cocok dengan pencarian atau filter ini.' : 'Belum ada produk. Tekan "Tambah produk" untuk membuat produk pertama.' ?></td></tr>
 <?php else: ?>
 <?php foreach ($products as $i => $product): ?>
 <?php
@@ -125,23 +119,24 @@ require __DIR__ . '/../../includes/admin_header.php';
     $confirm  = 'Hapus produk "' . $product['name'] . '"? Jika produk sudah punya riwayat pesanan, produk hanya dinonaktifkan dan tidak dihapus.';
 ?>
                             <tr class="<?= $isActive ? '' : 'is-off' ?>">
-                                <td data-label="No"><?= $i + 1 ?></td>
-                                <td data-label="Gambar">
-                                    <div class="adm-thumb">
+                                <td data-label="Produk">
+                                    <div class="adm-product">
+                                        <span class="adm-thumb">
 <?php if ($photo !== ''): ?>
-                                        <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>" loading="lazy">
+                                            <img src="<?= $photo ?>" alt="" loading="lazy">
+<?php else: ?>
+                                            <?= icon('image') ?>
 <?php endif; ?>
+                                        </span>
+                                        <span class="adm-name"><?= e($product['name']) ?></span>
                                     </div>
                                 </td>
-                                <td data-label="Nama Produk" class="adm-name"><?= e($product['name']) ?></td>
-                                <td data-label="Kategori"><span class="adm-cat-badge is-<?= $product['category'] === 'birthday_cake' ? 'birthday' : 'basah' ?>"><?= e(PRODUCT_CATEGORIES[$product['category']] ?? '-') ?></span></td>
-                                <td data-label="Harga"><?= e(rupiah($product['price'])) ?></td>
-                                <td data-label="Status">
-                                    <span class="adm-badge<?= $isActive ? '' : ' is-off' ?>"><?= $isActive ? 'Tersedia' : 'Nonaktif' ?></span>
-                                </td>
-                                <td data-label="Aksi">
+                                <td data-label="Kategori"><span class="badge badge--plain<?= $product['category'] === 'kue_basah' ? ' badge--wait' : '' ?>"><?= e(PRODUCT_CATEGORIES[$product['category']] ?? '-') ?></span></td>
+                                <td data-label="Harga" class="adm-money"><?= e(rupiah($product['price'])) ?></td>
+                                <td data-label="Status"><span class="badge <?= $isActive ? 'badge--ok' : 'badge--off' ?>"><?= $isActive ? 'Tersedia' : 'Nonaktif' ?></span></td>
+                                <td data-label="Aksi" class="adm-cell-action">
                                     <div class="adm-actions">
-                                        <a class="adm-btn adm-btn--light" href="edit.php?id=<?= (int) $product['id'] ?>">Edit</a>
+                                        <a class="btn btn--sm btn--ghost" href="edit.php?id=<?= (int) $product['id'] ?>"><?= icon('pencil', 'ico--sm') ?> Edit</a>
 
                                         <form method="post" action="status.php">
                                             <?= csrf_field() ?>
@@ -149,7 +144,7 @@ require __DIR__ . '/../../includes/admin_header.php';
                                             <input type="hidden" name="action" value="<?= $isActive ? 'deactivate' : 'activate' ?>">
                                             <input type="hidden" name="q" value="<?= e($q) ?>">
                                             <input type="hidden" name="kategori" value="<?= e($category) ?>">
-                                            <button class="adm-btn adm-btn--light" type="submit"><?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?></button>
+                                            <button class="btn btn--sm btn--ghost" type="submit"><?= icon($isActive ? 'eye-off' : 'eye', 'ico--sm') ?> <?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?></button>
                                         </form>
 
                                         <form method="post" action="delete.php" data-confirm="<?= e($confirm) ?>">
@@ -157,7 +152,7 @@ require __DIR__ . '/../../includes/admin_header.php';
                                             <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
                                             <input type="hidden" name="q" value="<?= e($q) ?>">
                                             <input type="hidden" name="kategori" value="<?= e($category) ?>">
-                                            <button class="adm-btn adm-btn--dark" type="submit">Hapus</button>
+                                            <button class="btn btn--sm btn--danger" type="submit" aria-label="Hapus <?= e($product['name']) ?>" title="Hapus"><?= icon('trash', 'ico--sm') ?></button>
                                         </form>
                                     </div>
                                 </td>
@@ -167,4 +162,5 @@ require __DIR__ . '/../../includes/admin_header.php';
                         </tbody>
                     </table>
                 </div>
+            </section>
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

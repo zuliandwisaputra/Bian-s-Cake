@@ -9,6 +9,7 @@
 
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/csrf.php';
+require_once __DIR__ . '/icons.php';
 
 const PRODUCT_CATEGORIES = [
     'birthday_cake' => 'Birthday Cake',
@@ -290,74 +291,81 @@ function admin_clean_category($raw): string
 function product_form(array $values, array $errors, array $opts): void
 {
     $currentImage = !empty($opts['current_image']) ? asset_image('products/' . basename($opts['current_image'])) : '';
-    $field = static fn(string $k): string => isset($errors[$k]) ? '<p class="adm-error" role="alert">' . e($errors[$k]) . '</p>' : '';
+    $field = static fn(string $k): string => isset($errors[$k]) ? '<p class="field-error" id="err-' . $k . '">' . icon('alert', 'ico--sm') . e($errors[$k]) . '</p>' : '';
+    $inv   = static fn(string $k): string => isset($errors[$k]) ? ' aria-invalid="true" aria-describedby="err-' . $k . '"' : '';
     ?>
     <form class="adm-form" method="post" action="<?= e($opts['action']) ?>" enctype="multipart/form-data" novalidate data-product-form>
         <?= csrf_field() ?>
 
 <?php if (!empty($errors['general'])): ?>
-        <p class="adm-alert is-error" role="alert"><?= e($errors['general']) ?></p>
+        <p class="alert alert--error adm-form__full" role="alert"><?= icon('alert') ?><span><?= e($errors['general']) ?></span></p>
 <?php endif; ?>
 
-        <div class="adm-field">
-            <label for="name">Nama Produk</label>
-            <input type="text" id="name" name="name" value="<?= e($values['name']) ?>" maxlength="150" required<?= isset($errors['name']) ? ' aria-invalid="true"' : '' ?>>
-            <?= $field('name') ?>
-        </div>
+        <section class="adm-card adm-form__main" aria-label="Data produk">
+            <div class="field">
+                <label for="name">Nama produk</label>
+                <input type="text" id="name" name="name" value="<?= e($values['name']) ?>" maxlength="150" required<?= $inv('name') ?>>
+                <?= $field('name') ?>
+            </div>
 
-        <div class="adm-field">
-            <label for="category">Kategori</label>
-            <select id="category" name="category" required<?= isset($errors['category']) ? ' aria-invalid="true"' : '' ?>>
+            <div class="adm-form__row">
+                <div class="field">
+                    <label for="category">Kategori</label>
+                    <select id="category" name="category" required<?= $inv('category') ?>>
 <?php foreach (PRODUCT_CATEGORIES as $key => $label): ?>
-                <option value="<?= e($key) ?>"<?= $values['category'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
+                        <option value="<?= e($key) ?>"<?= $values['category'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
 <?php endforeach; ?>
-            </select>
-            <?= $field('category') ?>
-        </div>
+                    </select>
+                    <?= $field('category') ?>
+                </div>
 
-        <div class="adm-field">
-            <label for="price">Harga (Rp)</label>
-            <input type="text" id="price" name="price" value="<?= e($values['price_raw']) ?>" inputmode="numeric" autocomplete="off" placeholder="300000" required<?= isset($errors['price']) ? ' aria-invalid="true"' : '' ?>>
-            <?= $field('price') ?>
-        </div>
+                <div class="field">
+                    <label for="price">Harga (Rp)</label>
+                    <input type="text" id="price" name="price" value="<?= e($values['price_raw']) ?>" inputmode="numeric" autocomplete="off" placeholder="300000" required<?= $inv('price') ?>>
+                    <?= $field('price') ?>
+                </div>
+            </div>
 
-        <div class="adm-field">
-            <label for="description">Deskripsi</label>
-            <textarea id="description" name="description" rows="9" maxlength="<?= PRODUCT_MAX_DESCRIPTION ?>"<?= isset($errors['description']) ? ' aria-invalid="true"' : '' ?>><?= e($values['description']) ?></textarea>
-            <p class="adm-hint">Pisahkan paragraf dengan baris kosong. Untuk blok spesifikasi di halaman detail, mulai dengan baris <strong>Detail Spesifikasi Produk:</strong>.</p>
-            <?= $field('description') ?>
-        </div>
+            <div class="field">
+                <label for="description">Deskripsi</label>
+                <textarea id="description" name="description" rows="9" maxlength="<?= PRODUCT_MAX_DESCRIPTION ?>"<?= $inv('description') ?>><?= e($values['description']) ?></textarea>
+                <p class="field-hint">Pisahkan paragraf dengan baris kosong. Untuk blok spesifikasi di halaman detail, mulai dengan baris <strong>Detail Spesifikasi Produk:</strong></p>
+                <?= $field('description') ?>
+            </div>
 
-        <div class="adm-field">
-            <label for="photo">Foto Produk</label>
+            <fieldset class="field adm-status">
+                <legend class="field-label">Status</legend>
+<?php foreach (PRODUCT_STATUSES as $key => $label): ?>
+                <label class="adm-radio">
+                    <input type="radio" name="status" value="<?= e($key) ?>"<?= $values['status'] === $key ? ' checked' : '' ?>>
+                    <span><?= e($label) ?></span>
+                </label>
+<?php endforeach; ?>
+                <?= $field('status') ?>
+            </fieldset>
+        </section>
+
+        <section class="adm-card adm-form__side" aria-label="Foto produk">
+            <p class="field-label">Foto produk</p>
 <?php if ($currentImage !== ''): ?>
             <div class="adm-preview" data-preview>
                 <img src="<?= $currentImage ?>" alt="Foto saat ini" data-preview-img>
             </div>
-            <p class="adm-hint">Foto saat ini. Pilih file baru hanya jika ingin menggantinya.</p>
 <?php else: ?>
             <div class="adm-preview is-empty" data-preview>
                 <img src="" alt="Pratinjau foto" data-preview-img hidden>
+                <span class="adm-preview__empty"><?= icon('image', 'ico--lg') ?>Belum ada foto</span>
             </div>
 <?php endif; ?>
-            <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" data-max-bytes="<?= PRODUCT_MAX_UPLOAD_BYTES ?>"<?= isset($errors['photo']) ? ' aria-invalid="true"' : '' ?>>
-            <p class="adm-hint">JPG, PNG, atau WebP. Maksimal 2 MB. Rasio 3:4 paling pas.</p>
+            <label class="sr-only" for="photo"><?= $currentImage !== '' ? 'Ganti foto' : 'Pilih foto' ?></label>
+            <input class="adm-upload" type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" data-max-bytes="<?= PRODUCT_MAX_UPLOAD_BYTES ?>"<?= $inv('photo') ?>>
+            <p class="field-hint">JPG, PNG, atau WebP. Maksimal 2 MB. Rasio 4:5 (potret) paling pas.<?= $currentImage !== '' ? ' Biarkan kosong untuk memakai foto saat ini.' : '' ?></p>
             <?= $field('photo') ?>
-        </div>
+        </section>
 
-        <div class="adm-field">
-            <label for="status">Status</label>
-            <select id="status" name="status" required<?= isset($errors['status']) ? ' aria-invalid="true"' : '' ?>>
-<?php foreach (PRODUCT_STATUSES as $key => $label): ?>
-                <option value="<?= e($key) ?>"<?= $values['status'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
-<?php endforeach; ?>
-            </select>
-            <?= $field('status') ?>
-        </div>
-
-        <div class="adm-form__buttons">
-            <button class="adm-submit" type="submit"><?= e($opts['submit']) ?></button>
-            <a class="adm-cancel" href="index.php">Batal</a>
+        <div class="adm-form__buttons adm-form__full">
+            <a class="btn btn--ghost" href="index.php">Batal</a>
+            <button class="btn" type="submit"><?= e($opts['submit']) ?></button>
         </div>
     </form>
 <?php

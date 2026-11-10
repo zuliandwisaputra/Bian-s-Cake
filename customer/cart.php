@@ -4,9 +4,7 @@
  * Publik: tamu boleh mengisi keranjang; login baru diminta saat menekan "Bayar".
  * Isi keranjang ada di session (includes/cart.php); harga selalu dari database.
  *
- * File gambar yang dipakai (letakkan sendiri):
- *   assets/images/products/<foto produk>   gambar tiap baris
- *   assets/images/icons/trash.svg          ikon tempat sampah pada "Hapus Semua" (opsional)
+ * File gambar: assets/images/products/<foto produk> (gambar tiap baris).
  */
 
 require_once __DIR__ . '/../includes/public_session.php';
@@ -34,141 +32,117 @@ unset($_SESSION['flash']);
 $lines       = $data['lines'];
 $canCheckout = !$isAdmin && !$loadError && !empty($lines) && !$data['has_unavailable'] && $data['total_cents'] > 0;
 
-// Ikon tempat sampah (bertinta CSS); dilewati jika file belum ada
-$trashFile = dirname(__DIR__) . '/assets/images/icons/trash.svg';
-$trashIcon = '';
-if (is_file($trashFile)) {
-    $baseEnc   = implode('/', array_map('rawurlencode', explode('/', (string) ($baseUrl ?? ''))));
-    $trashIcon = '<span class="cart-ai" style="--ai:url(' . $baseEnc . '/assets/images/icons/trash.svg)" aria-hidden="true"></span>';
-}
-
 $pageTitle = "Keranjang Belanja - Bian's Cake";
-$pageCss   = ['customer.css', 'cart.css'];
 $navActive = '';
 
 require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/navbar.php';
 
-$jsFile = dirname(__DIR__) . '/assets/js/cart.js';
-$jsHref = $assets . '/js/cart.js?v=' . (is_file($jsFile) ? filemtime($jsFile) : 0);
+$jsFile    = dirname(__DIR__) . '/assets/js/cart.js';
+$jsHref    = $assets . '/js/cart.js?v=' . (is_file($jsFile) ? filemtime($jsFile) : 0);
+$itemCount = 0;
+foreach ($lines as $line) {
+    $itemCount += (int) $line['qty'];
+}
 ?>
 
-    <div class="cart-top">
-        <h1 class="cart-title">Keranjang Belanja</h1>
-    </div>
+        <div class="container page-head">
+            <h1 class="page-title">Keranjang belanja</h1>
+<?php if (!$isAdmin && !$loadError && !empty($lines)): ?>
+            <p class="page-lead"><?= $itemCount ?> barang di keranjangmu. Harga selalu mengikuti harga terbaru di toko.</p>
+<?php endif; ?>
+        </div>
 
-    <section class="cart-panel" aria-label="Isi keranjang">
-
+        <div class="container">
 <?php if ($flash): ?>
-        <p class="cart-flash is-<?= ($flash['type'] ?? '') === 'success' ? 'success' : 'error' ?>" role="status"><?= e($flash['message'] ?? '') ?></p>
+            <p class="alert <?= ($flash['type'] ?? '') === 'success' ? 'alert--ok' : 'alert--error' ?> page-flash" role="status"><?= icon(($flash['type'] ?? '') === 'success' ? 'check-circle' : 'alert') ?><span><?= e($flash['message'] ?? '') ?></span></p>
 <?php endif; ?>
-
 <?php if ($data['removed'] > 0): ?>
-        <p class="cart-flash is-error" role="status"><?= (int) $data['removed'] ?> produk sudah tidak tersedia di toko dan dihapus dari keranjang.</p>
+            <p class="alert alert--info page-flash" role="status"><?= icon('alert') ?><span><?= (int) $data['removed'] ?> produk sudah tidak dijual di toko dan dihapus dari keranjang.</span></p>
 <?php endif; ?>
 
+<?php if ($isAdmin || $loadError || empty($lines)): ?>
+            <div class="card message-card">
+                <?= icon('bag', 'ico--lg') ?>
 <?php if ($isAdmin): ?>
-        <div class="cart-empty">
-            <p class="cart-empty__text">Akun admin tidak dapat menggunakan keranjang.</p>
-            <a class="cart-pill cart-pill--link" href="index.php">Lihat Katalog</a>
-        </div>
+                <h2 class="message-card__title">Keranjang tidak tersedia untuk admin</h2>
+                <p>Akun admin tidak dapat berbelanja. Masuk dengan akun pelanggan untuk mencoba pemesanan.</p>
 <?php elseif ($loadError): ?>
-        <div class="cart-empty">
-            <p class="cart-empty__text">Keranjang belum dapat dimuat. Silakan coba lagi nanti.</p>
-            <a class="cart-pill cart-pill--link" href="index.php">Kembali Berbelanja</a>
-        </div>
-<?php elseif (empty($lines)): ?>
-        <div class="cart-empty">
-            <p class="cart-empty__text">Keranjang masih kosong.</p>
-            <a class="cart-pill cart-pill--link" href="index.php">Mulai Belanja</a>
-        </div>
+                <h2 class="message-card__title">Keranjang belum dapat dimuat</h2>
+                <p>Muat ulang halaman ini sebentar lagi.</p>
 <?php else: ?>
-        <div class="cart-card">
-            <div class="cart-card__bar">
-                <form method="post" action="cart_update.php" data-confirm="Kosongkan seluruh isi keranjang?">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="clear">
-                    <button class="cart-clear" type="submit"><?= $trashIcon ?><span>Hapus Semua</span></button>
-                </form>
+                <h2 class="message-card__title">Keranjangmu masih kosong</h2>
+                <p>Pilih kue dari menu, lalu tekan ikon keranjang untuk menyimpannya di sini.</p>
+<?php endif; ?>
+                <a class="btn" href="index.php#menu">Lihat menu</a>
             </div>
+<?php else: ?>
+            <div class="cart-layout">
+                <section class="card cart-list" aria-labelledby="cart-list-title">
+                    <div class="cart-list__head">
+                        <h2 class="cart-list__title" id="cart-list-title">Isi keranjang</h2>
+                        <form method="post" action="cart_update.php" data-confirm="Kosongkan seluruh isi keranjang?">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="clear">
+                            <button class="link-btn link-btn--danger" type="submit"><?= icon('trash', 'ico--sm') ?> Kosongkan</button>
+                        </form>
+                    </div>
 
-            <table class="cart-table">
-                <colgroup>
-                    <col style="width:41%"><col style="width:22%"><col style="width:18%"><col style="width:19%">
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th scope="col">Produk</th>
-                        <th scope="col">Harga</th>
-                        <th scope="col">Pcs</th>
-                        <th scope="col">Total</th>
-                    </tr>
-                </thead>
-                <tbody>
+                    <ul class="cart-items">
 <?php foreach ($lines as $line): ?>
 <?php $photo = $line['image'] !== '' ? asset_image('products/' . basename($line['image'])) : ''; ?>
-                    <tr class="cart-row<?= $line['available'] ? '' : ' is-off' ?>">
-                        <td data-label="Produk">
-                            <div class="cart-product">
-                                <div class="cart-thumb">
+                        <li class="cart-item<?= $line['available'] ? '' : ' is-off' ?>">
+                            <a class="cart-item__thumb" href="product_detail.php?id=<?= (int) $line['id'] ?>" tabindex="-1" aria-hidden="true">
 <?php if ($photo !== ''): ?>
-                                    <img src="<?= $photo ?>" alt="<?= e($line['name']) ?>" loading="lazy">
+                                <img src="<?= $photo ?>" alt="" loading="lazy">
+<?php else: ?>
+                                <?= icon('cake') ?>
 <?php endif; ?>
-                                </div>
-                                <div class="cart-name">
-                                    <?= e($line['name']) ?>
+                            </a>
+                            <div class="cart-item__info">
+                                <a class="cart-item__name" href="product_detail.php?id=<?= (int) $line['id'] ?>"><?= e($line['name']) ?></a>
+                                <p class="cart-item__unit"><?= e(cart_money($line['unit_cents'])) ?> / pcs</p>
 <?php if (!$line['available']): ?>
-                                    <span class="cart-off">Tidak tersedia. Hapus agar bisa melanjutkan.</span>
+                                <p class="cart-item__off"><?= icon('alert', 'ico--sm') ?> Tidak tersedia. Hapus agar bisa lanjut memesan.</p>
 <?php endif; ?>
-                                </div>
                             </div>
-                        </td>
-                        <td class="cart-money" data-label="Harga"><?= e(cart_money($line['unit_cents'])) ?></td>
-                        <td data-label="Pcs">
-                            <form class="cart-qty-form" method="post" action="cart_update.php">
+                            <form class="qty" method="post" action="cart_update.php">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="product_id" value="<?= (int) $line['id'] ?>">
-                                <div class="cart-qty">
-                                    <button type="submit" name="action" value="decrease" aria-label="Kurangi jumlah <?= e($line['name']) ?>"<?= $line['qty'] <= 1 ? ' disabled' : '' ?>>&minus;</button>
-                                    <span class="cart-qty__num" aria-label="Jumlah"><?= (int) $line['qty'] ?></span>
-                                    <button type="submit" name="action" value="increase" aria-label="Tambah jumlah <?= e($line['name']) ?>"<?= (!$line['available'] || $line['qty'] >= CART_MAX_QTY) ? ' disabled' : '' ?>>+</button>
-                                </div>
+                                <button type="submit" name="action" value="decrease" aria-label="Kurangi jumlah <?= e($line['name']) ?>"<?= $line['qty'] <= 1 ? ' disabled' : '' ?>><?= icon('minus', 'ico--sm') ?></button>
+                                <span class="qty__num" aria-label="Jumlah <?= e($line['name']) ?>"><?= (int) $line['qty'] ?></span>
+                                <button type="submit" name="action" value="increase" aria-label="Tambah jumlah <?= e($line['name']) ?>"<?= (!$line['available'] || $line['qty'] >= CART_MAX_QTY) ? ' disabled' : '' ?>><?= icon('plus', 'ico--sm') ?></button>
                             </form>
-                            <form method="post" action="cart_update.php">
+                            <p class="cart-item__total"><?= $line['available'] ? e(cart_money($line['subtotal_cents'])) : '-' ?></p>
+                            <form class="cart-item__remove" method="post" action="cart_update.php">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="product_id" value="<?= (int) $line['id'] ?>">
                                 <input type="hidden" name="action" value="remove">
-                                <button class="cart-remove" type="submit" aria-label="Hapus <?= e($line['name']) ?> dari keranjang">Hapus</button>
+                                <button class="icon-btn" type="submit" aria-label="Hapus <?= e($line['name']) ?> dari keranjang" title="Hapus"><?= icon('trash') ?></button>
                             </form>
-                        </td>
-                        <td class="cart-money cart-money--total" data-label="Total"><?= $line['available'] ? e(cart_money($line['subtotal_cents'])) : '-' ?></td>
-                    </tr>
+                        </li>
 <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
+                    </ul>
+                </section>
 
-        <div class="cart-summary">
-            <p class="cart-summary__total">
-                <span>Total Belanja</span>
-                <strong><?= e(cart_money($data['total_cents'])) ?></strong>
-            </p>
-
-            <a class="cart-pill cart-pill--link" href="index.php">Kembali Berbelanja</a>
-
-            <form method="post" action="cart_checkout.php">
-                <?= csrf_field() ?>
-                <button class="cart-pill" type="submit"<?= $canCheckout ? '' : ' disabled' ?>>Bayar</button>
-            </form>
+                <aside class="card cart-summary" aria-labelledby="cart-summary-title">
+                    <h2 class="cart-summary__title" id="cart-summary-title">Ringkasan</h2>
+                    <p class="cart-summary__row"><span>Total belanja</span><strong><?= e(cart_money($data['total_cents'])) ?></strong></p>
+                    <p class="cart-summary__hint">Tanggal, pengiriman, dan pembayaran dipilih di langkah berikutnya.</p>
+                    <form method="post" action="cart_checkout.php">
+                        <?= csrf_field() ?>
+                        <button class="btn btn--lg btn--block" type="submit"<?= $canCheckout ? '' : ' disabled' ?>>Lanjut ke pemesanan</button>
+                    </form>
 <?php if ($data['has_unavailable']): ?>
-            <p class="cart-summary__note">Hapus produk yang tidak tersedia untuk melanjutkan ke pembayaran.</p>
+                    <p class="cart-summary__note"><?= icon('alert', 'ico--sm') ?> Hapus produk yang tidak tersedia untuk melanjutkan.</p>
 <?php elseif (empty($_SESSION['user_id'])): ?>
-            <p class="cart-summary__note">Anda akan diminta masuk terlebih dahulu sebelum membayar.</p>
+                    <p class="cart-summary__note"><?= icon('lock', 'ico--sm') ?> Kamu akan diminta masuk atau daftar sebelum memesan.</p>
+<?php endif; ?>
+                    <a class="btn btn--ghost btn--block" href="index.php#menu">Tambah kue lain</a>
+                </aside>
+            </div>
 <?php endif; ?>
         </div>
-<?php endif; ?>
-
-    </section>
 
     <script src="<?= $jsHref ?>"></script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

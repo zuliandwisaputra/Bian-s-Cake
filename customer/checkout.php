@@ -18,9 +18,7 @@
  *   3. Bayar Sekarang    membuat pesanan lalu membuka pembayaran Midtrans (customer/pay_create.php)
  * Form langkah 1-2 dikirim ke customer/checkout_save.php.
  *
- * File gambar yang dipakai (letakkan sendiri):
- *   assets/images/products/<foto produk>   foto produk
- *   assets/images/icons/arrow-back.svg     panah putih pada tombol Kembali
+ * File gambar: assets/images/products/<foto produk>.
  */
 
 require_once __DIR__ . '/../includes/public_session.php';
@@ -150,7 +148,6 @@ if ($state === 'ok') {
 
 // ---------- 3. Data tampilan ----------
 $backUrl = ($mode === 'product' && $productId !== false) ? 'product_detail.php?id=' . (int) $productId : 'cart.php';
-$backImg = asset_image('icons/arrow-back.svg');
 $title   = $mode === 'product' ? 'Beli Sekarang' : 'Pemesanan';
 
 $photo = '';
@@ -160,121 +157,111 @@ if ($state === 'ok' && $mode === 'product') {
     $photo = !empty($product['image']) ? asset_image('products/' . basename($product['image'])) : '';
 
     $parts = preg_split('/Detail Spesifikasi Produk:/i', str_replace(["\r\n", "\r"], "\n", (string) $product['description']), 2);
-    $desc  = mb_strimwidth(trim(preg_replace('/\s+/u', ' ', (string) $parts[0])), 0, 260, '…');
+    $desc  = mb_strimwidth(trim(preg_replace('/\s+/u', ' ', (string) $parts[0])), 0, 160, '…');
 
     $unitCents  = (int) round(((float) $product['price']) * 100);
     $totalCents = $unitCents * $qty;
 }
 
 $pageTitle = ($state === 'ok' && $mode === 'product' ? $product['name'] . ' - ' : '') . "Pemesanan - Bian's Cake";
-$pageCss   = ['customer.css', 'subpage.css', 'checkout.css', 'checkout-flow.css'];
-$showSiteFooter = false;   // halaman pemesanan (wajib login): tanpa footer publik
+$pageCss   = [];
+$showSiteFooter = false;   // halaman pemesanan (wajib login): footer ringkas
 
 require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/navbar_logo.php';
 ?>
 
-    <div class="sub-topbar">
-        <a class="sub-back" href="<?= e($backUrl) ?>">
-            <span class="sub-back__pill">
-                <span>Kembali</span>
-                <span class="sub-back__icon" aria-hidden="true">
-<?php if ($backImg !== ''): ?>
-                    <img src="<?= $backImg ?>" alt="">
-<?php else: ?>
-                    &larr;
-<?php endif; ?>
-                </span>
-            </span>
-        </a>
-        <h1 class="sub-title"><?= e($title) ?></h1>
-    </div>
-
-    <section class="sub-panel" aria-label="Pemesanan">
-<?php if ($state !== 'ok'): ?>
-        <div class="sub-card sub-card--message">
-            <p class="sub-message">
-<?php if ($state === 'invalid'): ?>
-                Alamat produk tidak valid.
-<?php elseif ($state === 'notfound'): ?>
-                Produk tidak ditemukan.
-<?php elseif ($state === 'unavailable'): ?>
-                Maaf, <?= e($product['name']) ?> sedang tidak tersedia dan tidak dapat dipesan.
-<?php else: ?>
-                Halaman pemesanan belum dapat dimuat. Silakan coba lagi nanti.
-<?php endif; ?>
-            </p>
-            <a class="sub-link-btn" href="index.php">Lihat Katalog</a>
+        <div class="container page-head">
+            <a class="back-link" href="<?= e($backUrl) ?>"><?= icon('arrow-left', 'ico--sm') ?> <?= $mode === 'product' ? 'Kembali ke detail kue' : 'Kembali ke keranjang' ?></a>
+            <h1 class="page-title"><?= e($title) ?></h1>
         </div>
 
-<?php elseif ($mode === 'product'): ?>
-        <article class="sub-card co-card">
-            <div class="co-grid">
-                <div class="co-photo">
+        <div class="container">
+<?php if ($state !== 'ok'): ?>
+            <div class="card message-card">
+                <?= icon('cake', 'ico--lg') ?>
+<?php if ($state === 'invalid'): ?>
+                <h2 class="message-card__title">Alamat produk tidak valid</h2>
+                <p>Pilih kue dari menu untuk mulai memesan.</p>
+<?php elseif ($state === 'notfound'): ?>
+                <h2 class="message-card__title">Produk tidak ditemukan</h2>
+                <p>Kue ini mungkin sudah tidak dijual. Lihat pilihan lainnya di menu.</p>
+<?php elseif ($state === 'unavailable'): ?>
+                <h2 class="message-card__title"><?= e($product['name']) ?> sedang tidak tersedia</h2>
+                <p>Kue ini belum bisa dipesan. Pilih kue lain atau tanyakan jadwalnya lewat WhatsApp.</p>
+<?php else: ?>
+                <h2 class="message-card__title">Halaman pemesanan belum dapat dimuat</h2>
+                <p>Muat ulang halaman ini sebentar lagi.</p>
+<?php endif; ?>
+                <a class="btn" href="index.php#menu">Lihat menu</a>
+            </div>
+<?php else: ?>
+            <div class="co-layout">
+                <aside class="card co-summary" aria-labelledby="co-summary-title">
+                    <h2 class="co-summary__title" id="co-summary-title">Pesananmu</h2>
+<?php if ($mode === 'product'): ?>
+                    <div class="co-item">
+                        <span class="co-item__photo">
 <?php if ($photo !== ''): ?>
-                    <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>">
+                            <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>">
+<?php else: ?>
+                            <?= icon('cake', 'ico--lg') ?>
 <?php endif; ?>
-                </div>
-
-                <div class="co-info">
-                    <span class="co-category"><?= e($categoryLabels[$product['category']] ?? '') ?></span>
-                    <h2 class="co-name"><?= e($product['name']) ?></h2>
-                    <p class="co-price"><?= e(rupiah($product['price'])) ?></p>
+                        </span>
+                        <div class="co-item__info">
+                            <span class="badge badge--plain"><?= e($categoryLabels[$product['category']] ?? '') ?></span>
+                            <p class="co-item__name"><?= e($product['name']) ?></p>
+                            <p class="co-item__price"><?= e(rupiah($product['price'])) ?> / pcs</p>
+                        </div>
+                    </div>
 <?php if ($desc !== ''): ?>
-                    <p class="co-desc"><?= e($desc) ?></p>
+                    <p class="co-item__desc"><?= e($desc) ?></p>
 <?php endif; ?>
-
                     <div class="co-qty-row">
-                        <div class="co-qty" role="group" aria-label="Jumlah">
+                        <span class="co-qty-row__label">Jumlah</span>
+                        <div class="qty" role="group" aria-label="Jumlah">
 <?php if ($qty > 1): ?>
-                            <a class="co-qty__btn" href="checkout.php?product_id=<?= (int) $product['id'] ?>&amp;qty=<?= $qty - 1 ?>" aria-label="Kurangi jumlah">&minus;</a>
+                            <a href="checkout.php?product_id=<?= (int) $product['id'] ?>&amp;qty=<?= $qty - 1 ?>" aria-label="Kurangi jumlah"><?= icon('minus', 'ico--sm') ?></a>
 <?php else: ?>
-                            <span class="co-qty__btn is-off" aria-hidden="true">&minus;</span>
+                            <span class="is-off" aria-hidden="true"><?= icon('minus', 'ico--sm') ?></span>
 <?php endif; ?>
-                            <span class="co-qty__num" aria-label="Jumlah"><?= $qty ?></span>
+                            <span class="qty__num" aria-label="Jumlah"><?= $qty ?></span>
 <?php if ($qty < ORDER_MAX_QTY): ?>
-                            <a class="co-qty__btn" href="checkout.php?product_id=<?= (int) $product['id'] ?>&amp;qty=<?= $qty + 1 ?>" aria-label="Tambah jumlah">+</a>
+                            <a href="checkout.php?product_id=<?= (int) $product['id'] ?>&amp;qty=<?= $qty + 1 ?>" aria-label="Tambah jumlah"><?= icon('plus', 'ico--sm') ?></a>
 <?php else: ?>
-                            <span class="co-qty__btn is-off" aria-hidden="true">+</span>
+                            <span class="is-off" aria-hidden="true"><?= icon('plus', 'ico--sm') ?></span>
 <?php endif; ?>
                         </div>
-                        <p class="co-total">Total <strong><?= e(rupiah($totalCents / 100)) ?></strong></p>
                     </div>
-
-                    <?php co_render_steps($coView); ?>
-                </div>
-            </div>
-        </article>
-
+                    <p class="co-total"><span>Total</span><strong><?= e(rupiah($totalCents / 100)) ?></strong></p>
 <?php else: ?>
-        <article class="sub-card co-card co-card--cart">
-            <h2 class="co-heading">Ringkasan Pesanan</h2>
-
-            <ul class="co-lines">
+                    <ul class="co-lines">
 <?php foreach ($cartData['lines'] as $line): ?>
 <?php $linePhoto = $line['image'] !== '' ? asset_image('products/' . basename($line['image'])) : ''; ?>
-                <li class="co-line">
-                    <div class="co-line__thumb">
+                        <li class="co-line">
+                            <span class="co-line__thumb">
 <?php if ($linePhoto !== ''): ?>
-                        <img src="<?= $linePhoto ?>" alt="<?= e($line['name']) ?>" loading="lazy">
+                                <img src="<?= $linePhoto ?>" alt="" loading="lazy">
+<?php else: ?>
+                                <?= icon('cake') ?>
 <?php endif; ?>
-                    </div>
-                    <div class="co-line__name"><?= e($line['name']) ?></div>
-                    <div class="co-line__qty"><?= (int) $line['qty'] ?> &times; <?= e(cart_money($line['unit_cents'])) ?></div>
-                    <div class="co-line__sub"><?= e(cart_money($line['subtotal_cents'])) ?></div>
-                </li>
+                            </span>
+                            <span class="co-line__name"><?= e($line['name']) ?><small><?= (int) $line['qty'] ?> &times; <?= e(cart_money($line['unit_cents'])) ?></small></span>
+                            <span class="co-line__sub"><?= e(cart_money($line['subtotal_cents'])) ?></span>
+                        </li>
 <?php endforeach; ?>
-            </ul>
-
-            <p class="co-total co-total--cart">Total <strong><?= e(cart_money($cartData['total_cents'])) ?></strong></p>
-
-            <?php co_render_steps($coView); ?>
-        </article>
+                    </ul>
+                    <p class="co-total"><span>Total</span><strong><?= e(cart_money($cartData['total_cents'])) ?></strong></p>
 <?php endif; ?>
-<?php if ($state === 'ok'): ?>
-<?php co_render_panel($coView); ?>
+                </aside>
+
+                <div class="co-main">
+                    <?php co_render_steps($coView); ?>
+                    <?php co_render_panel($coView); ?>
+                </div>
+            </div>
 <?php endif; ?>
-    </section>
+        </div>
 
 <?php if ($state === 'ok'): ?>
     <script src="<?= e($baseUrl) ?>/assets/js/checkout-flow.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/checkout-flow.js') ?>"></script>

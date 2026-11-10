@@ -69,5 +69,5 @@ if ($returnTo === 'detail' && $productId !== false) {
 }
 
 $query = array_filter(['kategori' => $category, 'q' => $q], static fn($v) => $v !== '');
-header('Location: index.php' . ($query ? '?' . http_build_query($query) : ''));
+header('Location: index.php' . ($query ? '?' . http_build_query($query) : '') . '#menu');
 exit;

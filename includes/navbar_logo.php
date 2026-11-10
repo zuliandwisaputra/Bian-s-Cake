@@ -1,32 +1,30 @@
 <?php
 /**
- * Navbar sederhana (hanya logo) untuk halaman Detail Produk dan WhatsApp,
- * sesuai desain Figma "Detail Produk". Memakai gaya .site-nav dari customer.css.
+ * Navbar ringkas untuk halaman pemesanan dan pembayaran (checkout.php, payment.php):
+ * hanya logo dan tanda pembayaran aman, supaya pelanggan fokus menyelesaikan pesanan.
+ * Membuka <main id="main">; ditutup oleh includes/footer.php.
  *
  * Membutuhkan $baseUrl (dari includes/public_session.php).
- * File gambar (opsional): assets/images/logo/logo-bians-cake.png
- *   (jika belum ada, logo tampil sebagai teks)
  */
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/icons.php';
 
 $base    = e($baseUrl ?? '');
 $logoImg = asset_image('logo/logo-bians-cake.png');
 ?>
-    <!-- Lingkaran dekorasi atas (murni CSS) -->
-    <div class="scallop" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-
-    <nav class="site-nav" aria-label="Navigasi utama">
-        <div class="site-nav__inner">
-            <a class="site-nav__logo" href="<?= $base ?>/customer/index.php">
+    <header class="site-header site-header--focus">
+        <div class="container nav nav--focus">
+            <a class="brand" href="<?= $base ?>/customer/index.php" aria-label="Bian’s Cake, ke beranda">
 <?php if ($logoImg !== ''): ?>
                 <img src="<?= $logoImg ?>" alt="Bian’s Cake">
 <?php else: ?>
                 Bian’s Cake
 <?php endif; ?>
             </a>
+            <p class="nav__secure"><?= icon('shield', 'ico--sm') ?> Pembayaran aman lewat Midtrans</p>
         </div>
-    </nav>
+        <div class="piping" aria-hidden="true"></div>
+    </header>
+
+    <main id="main" class="site-main">

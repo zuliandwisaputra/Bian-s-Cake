@@ -1,14 +1,16 @@
 <?php
 /**
  * Tampilan langkah checkout (dipakai customer/checkout.php).
- *   co_render_steps($v)  tiga tombol langkah di kartu pesanan
- *   co_render_panel($v)  panel isi langkah yang sedang dibuka (tanggal / pengiriman / bayar)
+ *   co_render_steps($v)  penunjuk langkah 1-3 (tanggal, pengiriman, bayar)
+ *   co_render_panel($v)  panel isi langkah yang sedang dibuka
  *
  * $v (disiapkan checkout.php): mode, product_id, qty, needs_date, date_ok, delivery_ok, step,
  *   max_step, schema_ready, pay_ready, draft, errors, lines, total, store
+ * Form dikirim ke customer/checkout_save.php (langkah 1-2) dan customer/pay_create.php (langkah 3).
  */
 
 require_once __DIR__ . '/checkout_data.php';
+require_once __DIR__ . '/icons.php';
 
 /** URL checkout untuk langkah tertentu (relatif terhadap folder customer/). */
 function co_url(array $v, ?int $step = null): string
@@ -32,195 +34,202 @@ function co_context_fields(array $v): string
     return $html;
 }
 
+/** Pesan galat satu kolom (atau string kosong). */
+function co_field_error(array $err, string $key): string
+{
+    return !empty($err[$key]) ? '<p class="field-error" id="err-' . e($key) . '">' . icon('alert', 'ico--sm') . e($err[$key]) . '</p>' : '';
+}
+
 function co_render_steps(array $v): void
 {
     $items = [
-        1 => ['Atur Tanggal', $v['needs_date']],
-        2 => ['Opsi Pengiriman', true],
-        3 => ['Bayar Sekarang', true],
+        1 => [$v['needs_date'] ? 'Tanggal' : 'Tanggal (tidak perlu)', $v['needs_date']],
+        2 => ['Pengiriman', true],
+        3 => ['Bayar', true],
     ];
     ?>
-<div class="co-steps">
+    <ol class="stepper" aria-label="Langkah pemesanan">
 <?php foreach ($items as $n => [$label, $applies]): ?>
 <?php
-        $classes = 'co-step' . ($n === 3 ? ' co-step--wide' : '');
         $done    = ($n === 1 && $v['needs_date'] && $v['date_ok']) || ($n === 2 && $v['delivery_ok']);
         $open    = $applies && $n <= $v['max_step'] && $v['schema_ready'];
-        if ($n === $v['step'] && $applies) { $classes .= ' is-current'; }
-        if ($done) { $classes .= ' is-done'; }
-        if (!$applies) { $classes .= ' is-na'; }
+        $current = $n === $v['step'] && $applies;
+        $classes = 'stepper__item' . ($current ? ' is-current' : '') . ($done ? ' is-done' : '') . (!$applies ? ' is-na' : '') . (!$open ? ' is-locked' : '');
+        $mark    = $done && !$current ? icon('check', 'ico--sm') : (string) $n;
 ?>
+        <li class="<?= $classes ?>">
 <?php if ($open): ?>
-    <a class="<?= $classes ?>" href="<?= e(co_url($v, $n)) ?>"<?= $n === $v['step'] ? ' aria-current="step"' : '' ?>><b><?= $n ?>.</b> <?= e($label) ?><?= $done ? ' <span class="co-step__ok" aria-hidden="true">&#10003;</span>' : '' ?></a>
+            <a href="<?= e(co_url($v, $n)) ?>#langkah"<?= $current ? ' aria-current="step"' : '' ?>><span class="stepper__num"><?= $mark ?></span><span class="stepper__label"><?= e($label) ?></span></a>
 <?php else: ?>
-    <span class="<?= $classes ?> is-locked" aria-disabled="true"><b><?= $n ?>.</b> <?= e($label) ?></span>
+            <span aria-disabled="true"><span class="stepper__num"><?= $mark ?></span><span class="stepper__label"><?= e($label) ?></span></span>
 <?php endif; ?>
+        </li>
 <?php endforeach; ?>
-</div>
-<?php if (!$v['needs_date']): ?>
-<p class="co-note">Kue Basah tidak perlu mengatur tanggal. Langsung pilih opsi pengiriman.</p>
-<?php endif; ?>
+    </ol>
 <?php
 }
 
 function co_render_panel(array $v): void
 {
-    $d   = $v['draft'];
-    $err = $v['errors'];
+    $d    = $v['draft'];
+    $err  = $v['errors'];
     $step = $v['step'];
     ?>
-    <section class="sub-card co-panel" id="langkah" aria-label="Langkah pemesanan">
+    <section class="card co-panel" id="langkah" aria-label="Langkah pemesanan">
 <?php if (!$v['schema_ready']): ?>
-        <h2 class="co-panel__title">Pemesanan belum siap</h2>
-        <p class="co-panel__lead">Pemesanan sedang tidak dapat diproses karena pengaturan toko belum lengkap. Silakan coba lagi nanti atau hubungi toko.</p>
+        <h2 class="co-panel__title">Pemesanan belum bisa diproses</h2>
+        <p class="co-panel__lead">Pengaturan toko belum lengkap, jadi pesanan belum dapat dibuat. Hubungi toko lewat WhatsApp untuk memesan.</p>
 
 <?php elseif ($step === 1): ?>
-        <h2 class="co-panel__title">1. Atur Tanggal</h2>
-        <p class="co-panel__lead">Birthday Cake dibuat sesuai pesanan, jadi perlu dijadwalkan. Pilih tanggal pengambilan atau pengantaran (dihitung dari hari ini, <?= e(co_format_date(co_today()->format('Y-m-d'))) ?>).</p>
+        <h2 class="co-panel__title">Kapan kuenya diambil atau diantar?</h2>
+        <p class="co-panel__lead">Birthday cake dibuat sesuai pesanan. Pilih tanggal, dihitung dari hari ini (<?= e(co_format_date(co_today()->format('Y-m-d'))) ?>).</p>
 <?php if (!empty($err['date'])): ?>
-        <p class="co-error" role="alert"><?= e($err['date']) ?></p>
+        <p class="alert alert--error" role="alert"><?= icon('alert') ?><span><?= e($err['date']) ?></span></p>
 <?php endif; ?>
         <form method="post" action="checkout_save.php" class="co-form">
             <?= co_context_fields($v) ?>
             <input type="hidden" name="step" value="date">
-            <div class="co-choices">
+            <fieldset class="choices">
+                <legend class="sr-only">Pilih tanggal</legend>
 <?php $selected = co_draft_date(); foreach (co_date_choices() as $ymd => $days): ?>
-                <label class="co-choice">
+                <label class="choice">
                     <input type="radio" name="date" value="<?= e($ymd) ?>" required<?= $selected === $ymd ? ' checked' : '' ?>>
-                    <span class="co-choice__box">
-                        <b><?= (int) $days ?> hari lagi</b>
-                        <em><?= e(co_format_date($ymd)) ?></em>
+                    <span class="choice__box">
+                        <?= icon('calendar') ?>
+                        <span><b><?= e(co_format_date($ymd)) ?></b><em><?= (int) $days ?> hari lagi</em></span>
                     </span>
                 </label>
 <?php endforeach; ?>
-            </div>
-            <button class="co-btn" type="submit">Simpan &amp; Lanjut</button>
+            </fieldset>
+            <button class="btn btn--lg" type="submit">Simpan dan lanjut</button>
         </form>
 
 <?php elseif ($step === 2): ?>
 <?php
         $method = $d['method'] ?? '';
         $val = static fn(string $k, string $default = ''): string => e((string) ($d[$k] ?? $default));
+        $inv = static fn(string $k): string => !empty($err[$k]) ? ' aria-invalid="true" aria-describedby="err-' . $k . '"' : '';
 ?>
-        <h2 class="co-panel__title">2. Opsi Pengiriman</h2>
-        <p class="co-panel__lead">Kami hanya melayani pengantaran di dalam Kabupaten Indramayu.</p>
+        <h2 class="co-panel__title">Diantar atau ambil sendiri?</h2>
+        <p class="co-panel__lead">Pengantaran hanya untuk wilayah Kabupaten Indramayu.</p>
 <?php if ($v['needs_date'] && $v['date_ok']): ?>
-        <p class="co-panel__info">Tanggal: <strong><?= e(co_format_date(co_draft_date())) ?></strong> &middot; <a href="<?= e(co_url($v, 1)) ?>">Ubah</a></p>
-<?php endif; ?>
-<?php if (!empty($err['method'])): ?>
-        <p class="co-error" role="alert"><?= e($err['method']) ?></p>
+        <p class="co-panel__info"><?= icon('calendar', 'ico--sm') ?> Tanggal: <strong><?= e(co_format_date(co_draft_date())) ?></strong> <a href="<?= e(co_url($v, 1)) ?>#langkah">Ubah</a></p>
 <?php endif; ?>
         <form method="post" action="checkout_save.php" class="co-form" id="co-delivery-form" novalidate>
             <?= co_context_fields($v) ?>
             <input type="hidden" name="step" value="delivery">
 
-            <div class="co-choices">
-                <label class="co-choice">
+            <fieldset class="choices">
+                <legend class="sr-only">Cara pengiriman</legend>
+                <label class="choice">
                     <input type="radio" name="method" value="delivery" required<?= $method === 'delivery' ? ' checked' : '' ?>>
-                    <span class="co-choice__box"><b>Diantar</b><em>Diantar ke alamatmu di Kab. Indramayu</em></span>
+                    <span class="choice__box"><?= icon('truck') ?><span><b>Diantar</b><em>Ke alamatmu di Kab. Indramayu</em></span></span>
                 </label>
-                <label class="co-choice">
+                <label class="choice">
                     <input type="radio" name="method" value="pickup" required<?= $method === 'pickup' ? ' checked' : '' ?>>
-                    <span class="co-choice__box"><b>Ambil Sendiri</b><em>Ambil langsung di toko</em></span>
+                    <span class="choice__box"><?= icon('store') ?><span><b>Ambil sendiri</b><em>Langsung di toko Bian’s Cake</em></span></span>
                 </label>
-            </div>
+            </fieldset>
+            <?= co_field_error($err, 'method') ?>
 
             <div class="co-store" data-show-for="pickup">
-                <h3>Lokasi Pengambilan</h3>
-                <p class="co-store__name">Bian&rsquo;s Cake</p>
-                <p><?= e($v['store']['address'] !== '' ? $v['store']['address'] : 'Alamat toko belum diisi.') ?></p>
+                <?= icon('pin') ?>
+                <div>
+                    <p class="co-store__name">Ambil di Bian’s Cake</p>
+                    <p><?= e($v['store']['address'] !== '' ? $v['store']['address'] : 'Alamat toko belum diisi.') ?></p>
 <?php if ($v['store']['map_url'] !== ''): ?>
-                <p><a class="co-link" href="<?= e($v['store']['map_url']) ?>" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a></p>
+                    <a href="<?= e($v['store']['map_url']) ?>" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a>
 <?php endif; ?>
-            </div>
-
-            <div class="co-fields">
-                <div class="co-field">
-                    <label for="co-name"><span data-show-for="delivery">Nama Penerima</span><span data-show-for="pickup">Nama Pengambil</span></label>
-                    <input type="text" id="co-name" name="name" maxlength="100" autocomplete="name" value="<?= $val('name', (string) ($_SESSION['name'] ?? '')) ?>"<?= !empty($err['name']) ? ' aria-invalid="true"' : '' ?>>
-<?php if (!empty($err['name'])): ?><p class="co-error"><?= e($err['name']) ?></p><?php endif; ?>
-                </div>
-                <div class="co-field">
-                    <label for="co-phone">Nomor HP</label>
-                    <input type="tel" id="co-phone" name="phone" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="081234567890" value="<?= $val('phone') ?>"<?= !empty($err['phone']) ? ' aria-invalid="true"' : '' ?>>
-<?php if (!empty($err['phone'])): ?><p class="co-error"><?= e($err['phone']) ?></p><?php endif; ?>
                 </div>
             </div>
 
-            <div class="co-fields" data-show-for="delivery">
-                <div class="co-field">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="co-name"><span data-show-for="delivery">Nama penerima</span><span data-show-for="pickup">Nama pengambil</span><span class="co-nojs">Nama penerima / pengambil</span></label>
+                    <input type="text" id="co-name" name="name" maxlength="100" autocomplete="name" value="<?= $val('name', (string) ($_SESSION['name'] ?? '')) ?>"<?= $inv('name') ?>>
+                    <?= co_field_error($err, 'name') ?>
+                </div>
+                <div class="field">
+                    <label for="co-phone">Nomor HP (WhatsApp)</label>
+                    <input type="tel" id="co-phone" name="phone" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="081234567890" value="<?= $val('phone') ?>"<?= $inv('phone') ?>>
+                    <?= co_field_error($err, 'phone') ?>
+                </div>
+            </div>
+
+            <div class="form-grid" data-show-for="delivery">
+                <div class="field">
                     <label for="co-city">Kota / Kabupaten</label>
                     <input type="text" id="co-city" value="Kabupaten Indramayu" readonly tabindex="-1">
                 </div>
-                <div class="co-field">
+                <div class="field">
                     <label for="co-district">Kecamatan</label>
-                    <select id="co-district" name="district"<?= !empty($err['district']) ? ' aria-invalid="true"' : '' ?>>
-                        <option value="">-- Pilih kecamatan --</option>
+                    <select id="co-district" name="district"<?= $inv('district') ?>>
+                        <option value="">Pilih kecamatan</option>
 <?php foreach (CO_DISTRICTS as $district): ?>
                         <option value="<?= e($district) ?>"<?= ($d['district'] ?? '') === $district ? ' selected' : '' ?>><?= e($district) ?></option>
 <?php endforeach; ?>
                     </select>
-<?php if (!empty($err['district'])): ?><p class="co-error"><?= e($err['district']) ?></p><?php endif; ?>
+                    <?= co_field_error($err, 'district') ?>
                 </div>
-                <div class="co-field">
+                <div class="field">
                     <label for="co-village">Desa</label>
-                    <input type="text" id="co-village" name="village" maxlength="100" value="<?= $val('village') ?>"<?= !empty($err['village']) ? ' aria-invalid="true"' : '' ?>>
-<?php if (!empty($err['village'])): ?><p class="co-error"><?= e($err['village']) ?></p><?php endif; ?>
+                    <input type="text" id="co-village" name="village" maxlength="100" value="<?= $val('village') ?>"<?= $inv('village') ?>>
+                    <?= co_field_error($err, 'village') ?>
                 </div>
-                <div class="co-field">
+                <div class="field">
                     <label for="co-rt">RT</label>
-                    <input type="text" id="co-rt" name="rt" maxlength="3" inputmode="numeric" placeholder="03" value="<?= $val('rt') ?>"<?= !empty($err['rt']) ? ' aria-invalid="true"' : '' ?>>
-<?php if (!empty($err['rt'])): ?><p class="co-error"><?= e($err['rt']) ?></p><?php endif; ?>
+                    <input type="text" id="co-rt" name="rt" maxlength="3" inputmode="numeric" placeholder="03" value="<?= $val('rt') ?>"<?= $inv('rt') ?>>
+                    <?= co_field_error($err, 'rt') ?>
                 </div>
-                <div class="co-field co-field--full">
-                    <label for="co-address">Alamat Lengkap / Patokan</label>
-                    <textarea id="co-address" name="address" rows="3" maxlength="255" placeholder="Nama jalan, nomor rumah, patokan"<?= !empty($err['address']) ? ' aria-invalid="true"' : '' ?>><?= $val('address') ?></textarea>
-<?php if (!empty($err['address'])): ?><p class="co-error"><?= e($err['address']) ?></p><?php endif; ?>
+                <div class="field form-grid__full">
+                    <label for="co-address">Alamat lengkap / patokan</label>
+                    <textarea id="co-address" name="address" rows="3" maxlength="255" placeholder="Nama jalan, nomor rumah, patokan"<?= $inv('address') ?>><?= $val('address') ?></textarea>
+                    <?= co_field_error($err, 'address') ?>
                 </div>
             </div>
 
-            <button class="co-btn" type="submit">Simpan &amp; Lanjut</button>
+            <button class="btn btn--lg" type="submit">Simpan dan lanjut</button>
         </form>
 
 <?php else: ?>
 <?php
         $isDelivery = ($d['method'] ?? '') === 'delivery';
 ?>
-        <h2 class="co-panel__title">3. Bayar Sekarang</h2>
-        <p class="co-panel__lead">Periksa kembali pesananmu sebelum membayar.</p>
+        <h2 class="co-panel__title">Periksa lalu bayar</h2>
+        <p class="co-panel__lead">Pastikan data di bawah sudah benar sebelum membayar.</p>
 
-        <dl class="co-summary">
+        <dl class="review">
 <?php if ($v['needs_date']): ?>
-            <div><dt>Tanggal</dt><dd><?= e(co_format_date(co_draft_date())) ?> <a href="<?= e(co_url($v, 1)) ?>">Ubah</a></dd></div>
+            <div><dt><?= icon('calendar', 'ico--sm') ?> Tanggal</dt><dd><?= e(co_format_date(co_draft_date())) ?> <a href="<?= e(co_url($v, 1)) ?>#langkah">Ubah</a></dd></div>
 <?php endif; ?>
-            <div><dt>Pengiriman</dt><dd><?= $isDelivery ? 'Diantar' : 'Ambil sendiri di toko' ?> <a href="<?= e(co_url($v, 2)) ?>">Ubah</a></dd></div>
-            <div><dt><?= $isDelivery ? 'Penerima' : 'Pengambil' ?></dt><dd><?= e((string) ($d['name'] ?? '')) ?> &middot; <?= e((string) ($d['phone'] ?? '')) ?></dd></div>
+            <div><dt><?= icon($isDelivery ? 'truck' : 'store', 'ico--sm') ?> Pengiriman</dt><dd><?= $isDelivery ? 'Diantar' : 'Ambil sendiri di toko' ?> <a href="<?= e(co_url($v, 2)) ?>#langkah">Ubah</a></dd></div>
+            <div><dt><?= icon('user', 'ico--sm') ?> <?= $isDelivery ? 'Penerima' : 'Pengambil' ?></dt><dd><?= e((string) ($d['name'] ?? '')) ?>, <?= e((string) ($d['phone'] ?? '')) ?></dd></div>
 <?php if ($isDelivery): ?>
-            <div><dt>Alamat</dt><dd><?= e(trim(($d['address'] ?? '') . ', RT ' . ($d['rt'] ?? '') . ', Desa ' . ($d['village'] ?? '') . ', Kec. ' . ($d['district'] ?? '') . ', Kab. Indramayu')) ?></dd></div>
+            <div><dt><?= icon('pin', 'ico--sm') ?> Alamat</dt><dd><?= e(trim(($d['address'] ?? '') . ', RT ' . ($d['rt'] ?? '') . ', Desa ' . ($d['village'] ?? '') . ', Kec. ' . ($d['district'] ?? '') . ', Kab. Indramayu')) ?></dd></div>
 <?php else: ?>
-            <div><dt>Lokasi</dt><dd><?= e($v['store']['address']) ?></dd></div>
+            <div><dt><?= icon('pin', 'ico--sm') ?> Lokasi</dt><dd><?= e($v['store']['address']) ?></dd></div>
 <?php endif; ?>
         </dl>
 
-        <ul class="co-lines co-lines--summary">
+        <ul class="review-lines">
 <?php foreach ($v['lines'] as $line): ?>
             <li><span><?= e($line['name']) ?> <small>&times; <?= (int) $line['qty'] ?></small></span><span><?= e(rupiah($line['subtotal'])) ?></span></li>
 <?php endforeach; ?>
         </ul>
-        <p class="co-grand">Total Pembayaran <strong><?= e(rupiah($v['total'])) ?></strong></p>
+        <p class="co-total co-total--grand"><span>Total pembayaran</span><strong><?= e(rupiah($v['total'])) ?></strong></p>
 
 <?php if (!empty($err['pay'])): ?>
-        <p class="co-error" role="alert"><?= e($err['pay']) ?></p>
+        <p class="alert alert--error" role="alert"><?= icon('alert') ?><span><?= e($err['pay']) ?></span></p>
 <?php endif; ?>
 <?php if (!$v['pay_ready']): ?>
-        <p class="co-error" role="alert">Pembayaran online belum dapat digunakan saat ini. Silakan hubungi toko.</p>
-        <button class="co-btn" type="button" disabled>Bayar Sekarang</button>
+        <p class="alert alert--info" role="alert"><?= icon('alert') ?><span>Pembayaran online belum dapat digunakan saat ini. Hubungi toko lewat WhatsApp untuk memesan.</span></p>
+        <button class="btn btn--lg btn--block" type="button" disabled>Bayar Sekarang</button>
 <?php else: ?>
         <form method="post" action="pay_create.php" class="co-form" data-once>
             <?= co_context_fields($v) ?>
-            <button class="co-btn" type="submit">Bayar Sekarang</button>
+            <button class="btn btn--lg btn--block" type="submit"><?= icon('lock') ?> Bayar Sekarang</button>
         </form>
-        <p class="co-panel__hint">Pembayaran diproses aman oleh Midtrans (QRIS, e-wallet, transfer bank, dan lainnya).</p>
+        <p class="co-panel__hint"><?= icon('shield', 'ico--sm') ?> Diproses aman oleh Midtrans: QRIS, e-wallet, transfer bank, dan lainnya.</p>
 <?php endif; ?>
 <?php endif; ?>
     </section>
