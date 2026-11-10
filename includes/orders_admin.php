@@ -157,11 +157,35 @@ function orders_list(PDO $pdo, string $q, int $page, bool $hasFulfillment): arra
     return ['rows' => $stmt->fetchAll(), 'total' => $total, 'pages' => $pages, 'page' => $page];
 }
 
+/** Apakah kolom pengiriman/Midtrans (migration_checkout_midtrans.sql) sudah ada? */
+function orders_has_checkout(PDO $pdo): bool
+{
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+    try {
+        $stmt = $pdo->query(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS
+              WHERE TABLE_SCHEMA = DATABASE()
+                AND ((TABLE_NAME = 'orders' AND COLUMN_NAME IN ('delivery_method','scheduled_date','recipient_name','contact_phone','delivery_district','delivery_village','delivery_rt','delivery_address'))
+                  OR (TABLE_NAME = 'payments' AND COLUMN_NAME IN ('payment_type','gateway_status')))"
+        );
+        $cached = ((int) $stmt->fetchColumn()) === 10;
+    } catch (PDOException $e) {
+        error_log('Gagal memeriksa kolom checkout: ' . $e->getMessage());
+        $cached = false;
+    }
+
+    return $cached;
+}
+
 function orders_find(PDO $pdo, int $id, bool $hasFulfillment): ?array
 {
     $stmt = $pdo->prepare(
         'SELECT o.id, o.user_id, o.date, o.status, o.total, u.name AS customer, u.email AS customer_email'
         . ($hasFulfillment ? ', o.fulfillment_status' : '')
+        . (orders_has_checkout($pdo) ? ', o.delivery_method, o.scheduled_date, o.recipient_name, o.contact_phone, o.delivery_district, o.delivery_village, o.delivery_rt, o.delivery_address' : '')
         . ' FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = :id LIMIT 1'
     );
     $stmt->execute(['id' => $id]);
@@ -186,7 +210,7 @@ function orders_items(PDO $pdo, int $id): array
 
 function orders_payments(PDO $pdo, int $id): array
 {
-    $stmt = $pdo->prepare('SELECT id, method, status, date FROM payments WHERE order_id = :id ORDER BY date DESC, id DESC');
+    $stmt = $pdo->prepare('SELECT id, method, status, date' . (orders_has_checkout($pdo) ? ', payment_type, gateway_status' : '') . ' FROM payments WHERE order_id = :id ORDER BY date DESC, id DESC');
     $stmt->execute(['id' => $id]);
 
     return $stmt->fetchAll();

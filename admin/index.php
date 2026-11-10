@@ -24,15 +24,14 @@ require_once __DIR__ . '/../includes/helpers.php';
 // Definisi "pembelian terkonfirmasi" (satu sumber untuk kartu Pelanggan dan Pendapatan)
 const DASH_ORDER_STATUS_PAID    = 'paid';
 const DASH_PAYMENT_STATUS_OK    = 'accepted';
-const DASH_PAYMENT_METHOD       = 'QRIS';
+const DASH_PAYMENT_METHODS      = "'QRIS','MIDTRANS'";   // metode yang dihitung (tetap, bukan input pengguna)
 const DASH_RECENT_LIMIT         = 5;
 
 $confirmedWhere = "o.status = :order_status
     AND EXISTS (SELECT 1 FROM payments p
-                 WHERE p.order_id = o.id AND p.method = :method AND p.status = :payment_status)";
+                 WHERE p.order_id = o.id AND p.method IN (" . DASH_PAYMENT_METHODS . ") AND p.status = :payment_status)";
 $confirmedParams = [
     'order_status'   => DASH_ORDER_STATUS_PAID,
-    'method'         => DASH_PAYMENT_METHOD,
     'payment_status' => DASH_PAYMENT_STATUS_OK,
 ];
 

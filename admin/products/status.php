@@ -15,7 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $q         = admin_clean_query($_POST['q'] ?? '');
-$redirect  = 'Location: ' . admin_list_url($q);
+$category  = admin_clean_category($_POST['kategori'] ?? '');
+$redirect  = 'Location: ' . admin_list_url($q, $category);
 $productId = is_string($_POST['product_id'] ?? null)
     ? filter_var($_POST['product_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
     : false;

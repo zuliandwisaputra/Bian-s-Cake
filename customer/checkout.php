@@ -12,8 +12,11 @@
  * URL: customer/checkout.php?product_id=<id>&qty=<jumlah 1-99>   (Beli Sekarang)
  *      customer/checkout.php?from=cart                           (dari keranjang)
  *
- * Pengaturan tanggal, opsi pengiriman, dan pembayaran belum tersedia pada tahap ini
- * (membutuhkan penyimpanan pesanan dan QRIS), sehingga tombol langkah 1-3 ditampilkan nonaktif.
+ * Langkah pemesanan (tersimpan sementara di session, divalidasi di server):
+ *   1. Atur Tanggal      hanya jika ada Birthday Cake (pilihan 3 atau 7 hari dari hari ini)
+ *   2. Opsi Pengiriman   diantar (hanya Kab. Indramayu) atau ambil sendiri di toko
+ *   3. Bayar Sekarang    membuat pesanan lalu membuka pembayaran Midtrans (customer/pay_create.php)
+ * Form langkah 1-2 dikirim ke customer/checkout_save.php.
  *
  * File gambar yang dipakai (letakkan sendiri):
  *   assets/images/products/<foto produk>   foto produk
@@ -25,6 +28,9 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/cart.php';
 require_once __DIR__ . '/../includes/order_guard.php';
+require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/checkout_panel.php';
+require_once __DIR__ . '/../includes/midtrans.php';
 
 $categoryLabels = [
     'birthday_cake' => 'Birthday Cake',
@@ -100,6 +106,48 @@ if ($state === 'ok') {
         : ['mode' => 'cart']);
 }
 
+// ---------- 2b. Langkah pemesanan (tanggal, pengiriman, bayar) ----------
+$coView = null;
+if ($state === 'ok') {
+    try {
+        $co = co_order_lines($pdo, $mode === 'product'
+            ? ['mode' => 'product', 'product_id' => (int) $productId, 'qty' => $qty]
+            : ['mode' => 'cart']);
+        $schemaReady = co_schema_ready($pdo);
+    } catch (PDOException $e) {
+        error_log('Gagal menyiapkan langkah pemesanan: ' . $e->getMessage());
+        $state = 'error';
+        http_response_code(500);
+    }
+}
+
+if ($state === 'ok') {
+    $needsDate  = $co['needs_date'];
+    $dateOk     = !$needsDate || co_draft_date() !== null;
+    $deliveryOk = co_delivery_ready();
+    $maxStep    = !$dateOk ? 1 : (!$deliveryOk ? 2 : 3);
+
+    $reqStep = (isset($_GET['step']) && is_string($_GET['step'])) ? filter_var($_GET['step'], FILTER_VALIDATE_INT) : false;
+    $step    = ($reqStep !== false && $reqStep >= 1 && $reqStep <= $maxStep) ? $reqStep : $maxStep;
+    if (!$needsDate && $step === 1) {
+        $step = 2;
+    }
+
+    // Galat/isian form dari checkout_save.php (sekali tampil)
+    $coErrors = is_array($_SESSION['co_errors'] ?? null) ? $_SESSION['co_errors'] : [];
+    $coOld    = is_array($_SESSION['co_old'] ?? null) ? $_SESSION['co_old'] : [];
+    unset($_SESSION['co_errors'], $_SESSION['co_old']);
+
+    $coView = [
+        'mode' => $mode, 'product_id' => (int) $productId, 'qty' => $qty,
+        'needs_date' => $needsDate, 'date_ok' => $dateOk, 'delivery_ok' => $deliveryOk,
+        'step' => $step, 'max_step' => $maxStep, 'schema_ready' => $schemaReady,
+        'pay_ready' => midtrans_ready(),
+        'draft' => array_merge(co_draft(), $coOld), 'errors' => $coErrors,
+        'lines' => $co['lines'], 'total' => $co['total'], 'store' => co_store_location(),
+    ];
+}
+
 // ---------- 3. Data tampilan ----------
 $backUrl = ($mode === 'product' && $productId !== false) ? 'product_detail.php?id=' . (int) $productId : 'cart.php';
 $backImg = asset_image('icons/arrow-back.svg');
@@ -119,7 +167,7 @@ if ($state === 'ok' && $mode === 'product') {
 }
 
 $pageTitle = ($state === 'ok' && $mode === 'product' ? $product['name'] . ' - ' : '') . "Pemesanan - Bian's Cake";
-$pageCss   = ['customer.css', 'subpage.css', 'checkout.css'];
+$pageCss   = ['customer.css', 'subpage.css', 'checkout.css', 'checkout-flow.css'];
 $showSiteFooter = false;   // halaman pemesanan (wajib login): tanpa footer publik
 
 require __DIR__ . '/../includes/header.php';
@@ -193,12 +241,7 @@ require __DIR__ . '/../includes/navbar_logo.php';
                         <p class="co-total">Total <strong><?= e(rupiah($totalCents / 100)) ?></strong></p>
                     </div>
 
-                    <div class="co-steps">
-                        <button class="co-step" type="button" disabled><b>1.</b> Atur Tanggal</button>
-                        <button class="co-step" type="button" disabled><b>2.</b> Opsi Pengiriman</button>
-                        <button class="co-step co-step--wide" type="button" disabled><b>3.</b> Bayar Sekarang</button>
-                    </div>
-                    <p class="co-note">Pengaturan tanggal, opsi pengiriman, dan pembayaran akan tersedia pada tahap berikutnya.</p>
+                    <?php co_render_steps($coView); ?>
                 </div>
             </div>
         </article>
@@ -225,14 +268,16 @@ require __DIR__ . '/../includes/navbar_logo.php';
 
             <p class="co-total co-total--cart">Total <strong><?= e(cart_money($cartData['total_cents'])) ?></strong></p>
 
-            <div class="co-steps">
-                <button class="co-step" type="button" disabled><b>1.</b> Atur Tanggal</button>
-                <button class="co-step" type="button" disabled><b>2.</b> Opsi Pengiriman</button>
-                <button class="co-step co-step--wide" type="button" disabled><b>3.</b> Bayar Sekarang</button>
-            </div>
-            <p class="co-note">Pengaturan tanggal, opsi pengiriman, dan pembayaran akan tersedia pada tahap berikutnya.</p>
+            <?php co_render_steps($coView); ?>
         </article>
 <?php endif; ?>
+<?php if ($state === 'ok'): ?>
+<?php co_render_panel($coView); ?>
+<?php endif; ?>
     </section>
+
+<?php if ($state === 'ok'): ?>
+    <script src="<?= e($baseUrl) ?>/assets/js/checkout-flow.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/checkout-flow.js') ?>"></script>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

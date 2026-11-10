@@ -93,6 +93,23 @@ require __DIR__ . '/../../includes/admin_header.php';
                     </dl>
                 </section>
 
+<?php if (!empty($order['delivery_method'])): ?>
+                <section class="adm-card orders-card" aria-label="Pengiriman">
+                    <h2 class="orders-card__title">Pengiriman</h2>
+                    <dl class="orders-dl">
+                        <div><dt>Metode</dt><dd><?= $order['delivery_method'] === 'delivery' ? 'Diantar' : 'Ambil sendiri di toko' ?></dd></div>
+<?php if (!empty($order['scheduled_date'])): ?>
+                        <div><dt>Tanggal <?= $order['delivery_method'] === 'delivery' ? 'Antar' : 'Ambil' ?></dt><dd><?= e(date('d-m-Y', strtotime((string) $order['scheduled_date']))) ?></dd></div>
+<?php endif; ?>
+                        <div><dt><?= $order['delivery_method'] === 'delivery' ? 'Nama Penerima' : 'Nama Pengambil' ?></dt><dd><?= e((string) $order['recipient_name']) ?></dd></div>
+                        <div><dt>No. HP</dt><dd><?= e((string) $order['contact_phone']) ?></dd></div>
+<?php if ($order['delivery_method'] === 'delivery'): ?>
+                        <div><dt>Alamat</dt><dd><?= e(trim($order['delivery_address'] . ', RT ' . $order['delivery_rt'] . ', Desa ' . $order['delivery_village'] . ', Kec. ' . $order['delivery_district'] . ', Kab. Indramayu')) ?></dd></div>
+<?php endif; ?>
+                    </dl>
+                </section>
+<?php endif; ?>
+
                 <section class="adm-card orders-card" aria-label="Data pelanggan">
                     <h2 class="orders-card__title">Pelanggan</h2>
                     <dl class="orders-dl">
@@ -156,7 +173,7 @@ require __DIR__ . '/../../includes/admin_header.php';
 <?php foreach ($payments as $payment): ?>
 <?php $payOff = $payment['status'] === 'rejected'; ?>
                                 <tr>
-                                    <td data-label="Metode"><?= e($payment['method']) ?></td>
+                                    <td data-label="Metode"><?= e($payment['method']) ?><?php if (!empty($payment['payment_type'])): ?> <small>(<?= e(str_replace('_', ' ', (string) $payment['payment_type'])) ?>)</small><?php endif; ?></td>
                                     <td data-label="Status Pembayaran"><span class="adm-badge<?= $payOff ? ' is-off' : '' ?>"><?= e(PAYMENT_STATUS_LABELS[$payment['status']] ?? (string) $payment['status']) ?></span></td>
                                     <td data-label="Tanggal"><?= e(orders_format_date($payment['date'])) ?></td>
                                 </tr>
@@ -165,7 +182,7 @@ require __DIR__ . '/../../includes/admin_header.php';
                         </table>
                     </div>
 <?php endif; ?>
-                    <p class="orders-note">Status pembayaran hanya berubah lewat tindakan admin di bawah. Kembalinya customer dari halaman pembayaran tidak mengubah status.</p>
+                    <p class="orders-note">Pembayaran Midtrans diperbarui otomatis dari data resmi Midtrans (bukan dari browser pelanggan). Tindakan admin di bawah dipakai untuk pembayaran manual/lama.</p>
                 </section>
 
                 <section class="adm-card orders-card" aria-label="Tindakan">

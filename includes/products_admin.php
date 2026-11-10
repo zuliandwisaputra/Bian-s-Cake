@@ -263,9 +263,22 @@ function admin_clean_query($value): string
 }
 
 /** Alamat daftar produk, mempertahankan kata pencarian. */
-function admin_list_url(string $q = ''): string
+function admin_list_url(string $q = '', string $category = ''): string
 {
-    return 'index.php' . ($q !== '' ? '?q=' . rawurlencode($q) : '');
+    $parts = [];
+    if ($q !== '') {
+        $parts[] = 'q=' . rawurlencode($q);
+    }
+    if (isset(PRODUCT_CATEGORIES[$category])) {
+        $parts[] = 'kategori=' . rawurlencode($category);
+    }
+    return 'index.php' . ($parts ? '?' . implode('&', $parts) : '');
+}
+
+/** Kategori dari parameter (kosong jika bukan salah satu kategori yang dikenal). */
+function admin_clean_category($raw): string
+{
+    return (is_string($raw) && isset(PRODUCT_CATEGORIES[$raw])) ? $raw : '';
 }
 
 /**
