@@ -139,7 +139,7 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
                             <div><dt><?= $order['delivery_method'] === 'delivery' ? 'Nama penerima' : 'Nama pengambil' ?></dt><dd><?= e((string) $order['recipient_name']) ?></dd></div>
                             <div><dt>No. HP</dt><dd><?= e((string) $order['contact_phone']) ?></dd></div>
 <?php if ($order['delivery_method'] === 'delivery'): ?>
-                            <div><dt>Alamat</dt><dd><?= e(trim($order['delivery_address'] . ', RT ' . $order['delivery_rt'] . ', Desa ' . $order['delivery_village'] . ', Kec. ' . $order['delivery_district'] . ', Kab. Indramayu')) ?></dd></div>
+                            <div><dt>Alamat</dt><dd><?= e(delivery_address_text($order['delivery_address'], $order['delivery_rt'], $order['delivery_rw'] ?? '', $order['delivery_village'], $order['delivery_district'])) ?></dd></div>
 <?php endif; ?>
                         </dl>
                     </section>

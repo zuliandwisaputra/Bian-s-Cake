@@ -1815,6 +1815,14 @@ a.social-card:hover {
     grid-column: 1 / -1;
 }
 
+/* RT dan RW berdampingan dalam satu kolom (juga di HP) */
+.form-grid__pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    align-items: start;
+}
+
 /* Blok yang bergantung pada pilihan Diantar / Ambil sendiri (assets/js/checkout-flow.js) */
 label [data-show-for] { display: none; }
 .js [data-show-for] { display: none; }

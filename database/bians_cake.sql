@@ -11,6 +11,7 @@
 --     migration_add_password_resets.sql          (tabel password_resets)
 --     migration_add_orders_fulfillment_status.sql (kolom orders.fulfillment_status)
 --     migration_checkout_midtrans.sql            (kolom pengiriman + Midtrans)
+--     migration_add_delivery_rw.sql              (kolom RW alamat pengiriman)
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS `bians_cake`
@@ -68,6 +69,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `delivery_district`  VARCHAR(60) NULL,                 -- kecamatan (Kab. Indramayu)
   `delivery_village`   VARCHAR(100) NULL,                -- desa
   `delivery_rt`        VARCHAR(10) NULL,
+  `delivery_rw`        VARCHAR(10) NULL,
   `delivery_address`   VARCHAR(255) NULL,                -- jalan / patokan
   PRIMARY KEY (`id`),
   KEY `idx_orders_user` (`user_id`),

@@ -153,7 +153,7 @@ require __DIR__ . '/../includes/navbar_logo.php';
                     <div><dt><?= icon($order['delivery_method'] === 'delivery' ? 'truck' : 'store', 'ico--sm') ?> Pengiriman</dt><dd><?= $order['delivery_method'] === 'delivery' ? 'Diantar' : 'Ambil sendiri di toko' ?></dd></div>
                     <div><dt><?= icon('user', 'ico--sm') ?> <?= $order['delivery_method'] === 'delivery' ? 'Penerima' : 'Pengambil' ?></dt><dd><?= e((string) $order['recipient_name']) ?>, <?= e((string) $order['contact_phone']) ?></dd></div>
 <?php if ($order['delivery_method'] === 'delivery'): ?>
-                    <div><dt><?= icon('pin', 'ico--sm') ?> Alamat</dt><dd><?= e(trim($order['delivery_address'] . ', RT ' . $order['delivery_rt'] . ', Desa ' . $order['delivery_village'] . ', Kec. ' . $order['delivery_district'] . ', Kab. Indramayu')) ?></dd></div>
+                    <div><dt><?= icon('pin', 'ico--sm') ?> Alamat</dt><dd><?= e(delivery_address_text($order['delivery_address'], $order['delivery_rt'], $order['delivery_rw'] ?? '', $order['delivery_village'], $order['delivery_district'])) ?></dd></div>
 <?php else: $store = co_store_location(); ?>
                     <div><dt><?= icon('pin', 'ico--sm') ?> Lokasi</dt><dd><?= e($store['address']) ?><?php if ($store['map_url'] !== ''): ?> <a href="<?= e($store['map_url']) ?>" target="_blank" rel="noopener noreferrer">Google Maps</a><?php endif; ?></dd></div>
 <?php endif; ?>

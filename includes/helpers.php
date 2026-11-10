@@ -46,3 +46,27 @@ if (!function_exists('asset_image')) {
         return e(($baseUrl ?? '') . '/assets/images/' . $encoded);
     }
 }
+
+if (!function_exists('delivery_address_text')) {
+    /**
+     * Alamat pengiriman satu baris, mis.
+     * "Jl. Raya No. 1, RT 03/RW 05, Desa Balongan, Kec. Balongan, Kab. Indramayu".
+     * RW boleh kosong (pesanan lama sebelum kolom RW ada).
+     */
+    function delivery_address_text($address, $rt, $rw, $village, $district): string
+    {
+        $rt = trim((string) $rt);
+        $rw = trim((string) $rw);
+        $rtRw = $rt !== '' ? 'RT ' . $rt . ($rw !== '' ? '/RW ' . $rw : '') : ($rw !== '' ? 'RW ' . $rw : '');
+
+        $parts = array_filter([
+            trim((string) $address),
+            $rtRw,
+            trim((string) $village) !== '' ? 'Desa ' . trim((string) $village) : '',
+            trim((string) $district) !== '' ? 'Kec. ' . trim((string) $district) : '',
+            'Kab. Indramayu',
+        ], static fn($v): bool => $v !== '');
+
+        return implode(', ', $parts);
+    }
+}

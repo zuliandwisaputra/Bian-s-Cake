@@ -176,10 +176,17 @@ function co_render_panel(array $v): void
                     <input type="text" id="co-village" name="village" maxlength="100" value="<?= $val('village') ?>"<?= $inv('village') ?>>
                     <?= co_field_error($err, 'village') ?>
                 </div>
-                <div class="field">
-                    <label for="co-rt">RT</label>
-                    <input type="text" id="co-rt" name="rt" maxlength="3" inputmode="numeric" placeholder="03" value="<?= $val('rt') ?>"<?= $inv('rt') ?>>
-                    <?= co_field_error($err, 'rt') ?>
+                <div class="form-grid__pair">
+                    <div class="field">
+                        <label for="co-rt">RT</label>
+                        <input type="text" id="co-rt" name="rt" maxlength="3" inputmode="numeric" placeholder="03" value="<?= $val('rt') ?>"<?= $inv('rt') ?>>
+                        <?= co_field_error($err, 'rt') ?>
+                    </div>
+                    <div class="field">
+                        <label for="co-rw">RW</label>
+                        <input type="text" id="co-rw" name="rw" maxlength="3" inputmode="numeric" placeholder="05" value="<?= $val('rw') ?>"<?= $inv('rw') ?>>
+                        <?= co_field_error($err, 'rw') ?>
+                    </div>
                 </div>
                 <div class="field form-grid__full">
                     <label for="co-address">Alamat lengkap / patokan</label>
@@ -205,7 +212,7 @@ function co_render_panel(array $v): void
             <div><dt><?= icon($isDelivery ? 'truck' : 'store', 'ico--sm') ?> Pengiriman</dt><dd><?= $isDelivery ? 'Diantar' : 'Ambil sendiri di toko' ?> <a href="<?= e(co_url($v, 2)) ?>#langkah">Ubah</a></dd></div>
             <div><dt><?= icon('user', 'ico--sm') ?> <?= $isDelivery ? 'Penerima' : 'Pengambil' ?></dt><dd><?= e((string) ($d['name'] ?? '')) ?>, <?= e((string) ($d['phone'] ?? '')) ?></dd></div>
 <?php if ($isDelivery): ?>
-            <div><dt><?= icon('pin', 'ico--sm') ?> Alamat</dt><dd><?= e(trim(($d['address'] ?? '') . ', RT ' . ($d['rt'] ?? '') . ', Desa ' . ($d['village'] ?? '') . ', Kec. ' . ($d['district'] ?? '') . ', Kab. Indramayu')) ?></dd></div>
+            <div><dt><?= icon('pin', 'ico--sm') ?> Alamat</dt><dd><?= e(delivery_address_text($d['address'] ?? '', $d['rt'] ?? '', $d['rw'] ?? '', $d['village'] ?? '', $d['district'] ?? '')) ?></dd></div>
 <?php else: ?>
             <div><dt><?= icon('pin', 'ico--sm') ?> Lokasi</dt><dd><?= e($v['store']['address']) ?></dd></div>
 <?php endif; ?>

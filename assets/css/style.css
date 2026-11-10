@@ -404,7 +404,8 @@ button {
 }
 
 .field [aria-invalid="true"] {
-    border-color: var(--danger);
+    border-color: var(--danger) !important;
+    background-color: #FFFBFA !important;
 }
 
 .field input[readonly] {
