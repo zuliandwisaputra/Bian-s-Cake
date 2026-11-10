@@ -1,0 +1,84 @@
+/* ==========================================================
+   Bian's Cake - style.css
+   Styling global untuk halaman customer
+   (warna diambil dari screenshot Figma "Halaman Bolu")
+   ========================================================== */
+
+:root {
+    --pink: #F48BB3;           /* lingkaran, pill judul, search, tombol Keluar */
+    --pink-strong: #ED3A7E;    /* logo "Bian's Cake" */
+    --pink-light: #FAC1D7;     /* tombol "Beli Sekarang" */
+    --pink-peach: #FCDAD5;     /* tombol "Kue Kustom" */
+    --pink-pale: #FBDAE6;      /* ikon kategori tidak aktif */
+    --cream: #FFF7C9;          /* lingkaran krem */
+    --cream-soft: #FFFBE3;     /* panel teks hero */
+    --beige: #F5F2E9;          /* latar area produk */
+    --plum: #4A1D2F;
+
+    --font-serif: 'Gelasio', Georgia, 'Times New Roman', serif;
+    --font-script: 'Pinyon Script', 'Brush Script MT', cursive;
+
+    /* 1 "u" = 1/1231 lebar halaman (skala desain Figma), maksimal 1.2px */
+    --u: min(calc(100cqw / 1231), 1.2px);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #fff;
+    color: #000;
+    font-family: var(--font-serif);
+}
+
+/* Pembungkus halaman: dasar perhitungan satuan "u" (cqw) */
+.page {
+    container-type: inline-size;
+    overflow-x: hidden;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---------- Lingkaran dekorasi di bagian atas ---------- */
+.scallop {
+    --d: clamp(110px, 18.05vw, 260px);   /* diameter lingkaran */
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    height: calc(var(--d) * .5615);
+    overflow: hidden;
+}
+
+.scallop span {
+    flex: 0 0 var(--d);
+    width: var(--d);
+    height: var(--d);
+    margin-top: calc(var(--d) * -.4385);
+    margin-left: calc(var(--d) * -.077);
+    border-radius: 50%;
+    background: var(--cream);
+}
+
+.scallop span:nth-child(even) {
+    background: var(--pink);
+}

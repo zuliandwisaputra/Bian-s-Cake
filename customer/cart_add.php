@@ -1,0 +1,73 @@
+<?php
+/**
+ * Tambah produk ke keranjang (dari ikon cart di katalog dan halaman detail produk).
+ * - Tamu boleh mengisi keranjang (session); login baru diminta saat checkout.
+ * - Hanya POST dengan token CSRF yang sah.
+ * - Akun admin tidak dapat menggunakan keranjang.
+ * - Produk harus ada dan berstatus 'active'.
+ * Keranjang disimpan di session (includes/cart.php). Setelah itu pengguna dikembalikan
+ * ke halaman asal (katalog atau detail produk) dengan pesan konfirmasi.
+ */
+
+require_once __DIR__ . '/../includes/public_session.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/cart.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Location: index.php');
+    exit;
+}
+
+$returnTo  = (($_POST['return'] ?? '') === 'detail') ? 'detail' : 'catalog';
+$productId = is_string($_POST['product_id'] ?? null)
+    ? filter_var($_POST['product_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+    : false;
+
+$q = $_POST['q'] ?? '';
+$q = is_string($q) ? mb_substr(trim($q), 0, 100) : '';
+
+$category = '';
+$flash    = ['type' => 'error', 'message' => 'Produk tidak ditemukan.'];
+
+if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+    $flash = ['type' => 'error', 'message' => 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.'];
+} elseif (($_SESSION['role'] ?? '') === 'admin') {
+    $flash = ['type' => 'error', 'message' => 'Akun admin tidak dapat menggunakan keranjang.'];
+} elseif ($productId !== false) {
+    try {
+        $stmt = $pdo->prepare('SELECT id, name, status, category FROM products WHERE id = :id LIMIT 1');
+        $stmt->execute(['id' => $productId]);
+        $product = $stmt->fetch();
+
+        if ($product) {
+            $category = $product['category'];
+
+            if ($product['status'] !== 'active') {
+                $flash = ['type' => 'error', 'message' => $product['name'] . ' sedang tidak tersedia.'];
+            } else {
+                cart_add((int) $product['id'], 1);
+                $flash = [
+                    'type'    => 'success',
+                    'message' => $product['name'] . ' ditambahkan ke keranjang (total ' . cart_count() . ' barang).',
+                    'link'    => ['url' => 'cart.php', 'label' => 'Lihat Keranjang'],
+                ];
+            }
+        }
+    } catch (PDOException $e) {
+        error_log('Gagal menambah ke keranjang: ' . $e->getMessage());
+        $flash = ['type' => 'error', 'message' => 'Terjadi kesalahan. Silakan coba lagi.'];
+    }
+}
+
+$_SESSION['flash'] = $flash;
+
+if ($returnTo === 'detail' && $productId !== false) {
+    header('Location: product_detail.php?id=' . (int) $productId);
+    exit;
+}
+
+$query = array_filter(['kategori' => $category, 'q' => $q], static fn($v) => $v !== '');
+header('Location: index.php' . ($query ? '?' . http_build_query($query) : ''));
+exit;

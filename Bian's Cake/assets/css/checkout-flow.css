@@ -1,0 +1,155 @@
+/* ==========================================================
+   Bian's Cake - checkout-flow.css
+   Langkah pemesanan (tanggal, pengiriman, bayar) dan halaman pembayaran.
+   Dimuat setelah checkout.css. Warna mengikuti tema (pink + krem).
+   ========================================================== */
+
+/* ---------- Tombol langkah ---------- */
+.co-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(14 * var(--k));
+    margin-top: calc(18 * var(--k));
+}
+
+.co-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 calc(28 * var(--k));
+    border-radius: 999px;
+    background: #fff;
+    color: var(--pink);
+    font: 700 max(14px, calc(20 * var(--k)))/1 var(--font-serif);
+    text-decoration: none;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, .15);
+}
+
+.co-step--wide { flex: 1 1 100%; }
+.co-step.is-current { outline: 3px solid rgba(255, 255, 255, .85); outline-offset: 2px; background: var(--cream, #fff); }
+.co-step.is-done .co-step__ok { color: #2e7d32; }
+.co-step.is-locked { opacity: .55; cursor: not-allowed; }
+.co-step.is-na { display: none; }
+a.co-step:hover { filter: brightness(.96); }
+a.co-step:focus-visible, .co-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.co-note { margin: 10px 0 0; font-size: max(13px, calc(16 * var(--k))); opacity: .95; }
+
+/* ---------- Panel ---------- */
+.co-panel {
+    margin-top: calc(26 * var(--k));
+    padding: calc(30 * var(--k)) calc(40 * var(--k)) calc(36 * var(--k));
+    box-sizing: border-box;
+    background: var(--pink);
+}
+
+.co-panel__title { margin: 0 0 8px; font: 700 max(20px, calc(32 * var(--k)))/1.2 var(--font-serif); text-shadow: 0 2px 2px rgba(0, 0, 0, .2); }
+.co-panel__lead, .co-panel__info, .co-panel__hint { margin: 0 0 14px; font-size: max(14px, calc(18 * var(--k))); line-height: 1.5; }
+.co-panel__hint { margin: 12px 0 0; font-size: 13px; opacity: .9; }
+.co-panel a, .co-link { color: #fff; text-decoration: underline; }
+
+.co-error {
+    margin: 6px 0 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fff;
+    color: #b3261e;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.co-form { display: block; }
+
+/* ---------- Pilihan (radio kartu) ---------- */
+.co-choices { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 18px; }
+.co-choice { position: relative; flex: 1 1 220px; cursor: pointer; }
+.co-choice input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.co-choice__box {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 14px 18px;
+    border: 3px solid transparent;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .92);
+    color: var(--pink-strong, #c2185b);
+    min-height: 64px;
+    box-sizing: border-box;
+}
+.co-choice__box b { font-size: 17px; }
+.co-choice__box em { font-style: normal; font-size: 14px; color: #5b3a45; }
+.co-choice input:checked + .co-choice__box { border-color: #4a2330; background: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, .6); }
+.co-choice input:focus-visible + .co-choice__box { outline: 3px solid #4a2330; outline-offset: 2px; }
+
+/* ---------- Isian ---------- */
+.co-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-bottom: 16px; }
+.co-field--full { grid-column: 1 / -1; }
+.co-field label { display: block; margin-bottom: 6px; font-weight: 700; font-size: 15px; }
+.co-field input, .co-field select, .co-field textarea {
+    width: 100%; box-sizing: border-box;
+    padding: 11px 14px;
+    border: 2px solid transparent; border-radius: 10px;
+    background: #fff; color: #3b2230;
+    font: 500 16px/1.4 var(--font-sans, Arial, sans-serif);
+}
+.co-field input[readonly] { background: #f3e3e8; color: #6b4a55; }
+.co-field [aria-invalid="true"] { border-color: #b3261e; }
+.co-field textarea { resize: vertical; min-height: 84px; }
+.co-field .co-error { margin-bottom: 0; }
+
+/* Blok yang tampil sesuai pilihan (diatur oleh checkout-flow.js; tanpa JS semua tampil) */
+.js [data-show-for] { display: none; }
+.js [data-show-for].is-on { display: block; }
+.js .co-fields[data-show-for].is-on { display: grid; }
+.js label span[data-show-for].is-on { display: inline; }
+
+.co-store { margin: 0 0 16px; padding: 14px 18px; border-radius: 14px; background: rgba(255, 255, 255, .92); color: #3b2230; }
+.co-store h3 { margin: 0 0 6px; font-size: 16px; color: var(--pink-strong, #c2185b); }
+.co-store p { margin: 4px 0; font-size: 15px; }
+.co-store .co-link { color: var(--pink-strong, #c2185b); font-weight: 700; }
+
+/* ---------- Ringkasan ---------- */
+.co-summary { margin: 0 0 14px; display: grid; gap: 8px; }
+.co-summary div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; font-size: 16px; }
+.co-summary dt { font-weight: 700; }
+.co-summary dd { margin: 0; overflow-wrap: anywhere; }
+.co-lines { list-style: none; margin: 0 0 12px; padding: 12px 16px; border-radius: 12px; background: rgba(255, 255, 255, .92); color: #3b2230; }
+.co-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 15px; }
+.co-lines small { opacity: .75; }
+.co-grand { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 18px; font-weight: 700; }
+.co-grand strong { font-size: 24px; }
+
+/* ---------- Tombol ---------- */
+.co-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 220px; min-height: 48px; padding: 0 28px;
+    border: 0; border-radius: 999px;
+    background: #fff; color: var(--pink-strong, #c2185b);
+    font: 700 18px/1 var(--font-serif);
+    cursor: pointer; text-decoration: none;
+    box-shadow: 0 3px 4px rgba(0, 0, 0, .2);
+}
+.co-btn:hover:not(:disabled) { filter: brightness(.95); }
+.co-btn:disabled, .co-btn.is-busy { opacity: .6; cursor: not-allowed; }
+.co-btn--ghost { background: transparent; color: #fff; border: 2px solid #fff; box-shadow: none; }
+
+/* ---------- Halaman pembayaran ---------- */
+.pay-card { padding: calc(36 * var(--k)) calc(44 * var(--k)); box-sizing: border-box; }
+.pay-status { display: inline-block; padding: 6px 16px; border-radius: 999px; background: #fff; color: var(--pink-strong, #c2185b); font-weight: 700; font-size: 15px; margin: 0 0 14px; }
+.pay-status.is-paid { color: #2e7d32; }
+.pay-status.is-closed { color: #5b3a45; background: #e6d5da; }
+.pay-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+
+@media (max-width: 720px) {
+    .co-panel, .pay-card { padding: 20px 16px 24px; }
+    .co-fields { grid-template-columns: 1fr; }
+    .co-summary div { grid-template-columns: 1fr; gap: 2px; }
+    .co-btn { width: 100%; }
+    .co-step { flex: 1 1 100%; }
+    .co-grand { flex-direction: column; align-items: flex-start; }
+}
+#pay-msg:empty { display: none; }
+
+@media (min-width: 721px) {
+    .co-panel, .pay-card { width: calc(1186 * var(--k)); }
+}

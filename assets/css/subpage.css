@@ -1,0 +1,661 @@
+/* ==========================================================
+   Bian's Cake - subpage.css
+   Halaman anak: Detail Produk dan Tanya via WhatsApp
+   (desain Figma "Detail Produk"; dimuat setelah customer.css)
+   Skala: 1 "k" = 1px pada frame Figma selebar 1440px
+   ========================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&display=swap');
+
+:root {
+    --k: calc(var(--u) * .8549);
+    --font-sans: 'Lexend', 'Segoe UI', Arial, sans-serif;
+}
+
+/* ---------- Bar atas: tombol Kembali + judul ---------- */
+.sub-topbar {
+    position: relative;
+    height: calc(186 * var(--k));
+}
+
+.sub-back {
+    position: absolute;
+    left: 0;
+    top: calc(54 * var(--k));
+    display: flex;
+    align-items: center;
+    padding: calc(12 * var(--k)) calc(57 * var(--k)) calc(12 * var(--k)) 0;
+    border-radius: 0 999px 999px 0;
+    background: var(--cream);
+    color: #fff;
+    text-decoration: none;
+}
+
+.sub-back__pill {
+    display: flex;
+    align-items: center;
+    gap: calc(35 * var(--k));
+    height: calc(67 * var(--k));
+    padding: 0 calc(3 * var(--k)) 0 calc(32 * var(--k));
+    border-radius: 0 999px 999px 0;
+    background: var(--pink);
+    font: 600 calc(32 * var(--k))/1 var(--font-sans);
+}
+
+.sub-back__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(48 * var(--k));
+    height: calc(48 * var(--k));
+    border-radius: 50%;
+    background: #000;
+    color: #fff;
+    font: 600 calc(26 * var(--k))/1 var(--font-sans);
+}
+
+.sub-back__icon img {
+    display: block;
+    width: 60%;
+    height: 60%;
+}
+
+.sub-title {
+    position: absolute;
+    left: 50%;
+    top: calc(69 * var(--k));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(452 * var(--k));
+    height: calc(76 * var(--k));
+    margin: 0;
+    padding: 0 calc(36 * var(--k));
+    transform: translateX(-50%);
+    border-radius: calc(14 * var(--k));
+    background: var(--pink);
+    color: #fff;
+    font: 700 calc(46 * var(--k))/1 var(--font-serif);
+    white-space: nowrap;
+    text-shadow: 0 calc(3 * var(--k)) calc(3 * var(--k)) rgba(0, 0, 0, .25);
+}
+
+.sub-back:focus-visible,
+.sub-link-btn:focus-visible,
+.pd a:focus-visible,
+.pd button:focus-visible,
+.wa-button:focus-visible {
+    outline: 3px solid var(--plum);
+    outline-offset: 3px;
+}
+
+/* ---------- Panel beige + kartu pink ---------- */
+.sub-panel {
+    padding: calc(66 * var(--k)) 0 calc(62 * var(--k));
+    border-radius: calc(46 * var(--k)) calc(46 * var(--k)) 0 0;
+    background: var(--beige);
+    min-height: calc(560 * var(--k));
+}
+
+.sub-card {
+    width: calc(1362 * var(--k));
+    margin: 0 auto;
+    border-radius: calc(18 * var(--k));
+    background: var(--pink);
+    color: #fff;
+}
+
+.sub-card--message {
+    padding: calc(60 * var(--k)) calc(40 * var(--k));
+    text-align: center;
+}
+
+.sub-message {
+    margin: 0 0 calc(28 * var(--k));
+    font: 700 max(18px, calc(36 * var(--k)))/1.3 var(--font-serif);
+    text-shadow: 0 calc(3 * var(--k)) calc(3 * var(--k)) rgba(0, 0, 0, .25);
+}
+
+.sub-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(300 * var(--k));
+    height: calc(56 * var(--k));
+    padding: 0 calc(32 * var(--k));
+    border-radius: 999px;
+    background: #fff;
+    color: var(--pink);
+    font: 600 max(15px, calc(26 * var(--k)))/1 var(--font-sans);
+    text-decoration: none;
+}
+
+/* ==========================================================
+   Detail Produk
+   ========================================================== */
+.pd {
+    padding: calc(49 * var(--k)) calc(40 * var(--k)) calc(50 * var(--k));
+}
+
+.pd__top {
+    display: grid;
+    grid-template-columns: calc(297 * var(--k)) minmax(0, 1fr);
+    column-gap: calc(52 * var(--k));
+    align-items: start;
+}
+
+.pd__photo {
+    width: calc(297 * var(--k));
+    height: calc(396 * var(--k));
+    overflow: hidden;
+    border-radius: calc(22 * var(--k));
+    background: rgba(255, 255, 255, .35);
+}
+
+.pd__photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pd__info {
+    margin-top: calc(-13 * var(--k));
+    min-width: 0;
+}
+
+.pd__category {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(176 * var(--k));
+    height: calc(56 * var(--k));
+    margin-left: calc(62 * var(--k));
+    padding: 0 calc(18 * var(--k));
+    border-radius: 999px;
+    background: #fff;
+    color: var(--pink);
+    font: 700 max(13px, calc(20 * var(--k)))/1 var(--font-serif);
+    white-space: nowrap;
+    text-shadow: 0 calc(2 * var(--k)) calc(2 * var(--k)) rgba(0, 0, 0, .15);
+}
+
+.pd__name {
+    margin: calc(14 * var(--k)) 0 0 calc(4 * var(--k));
+    font: 700 max(20px, calc(36 * var(--k)))/1.15 var(--font-serif);
+    text-shadow: 0 calc(3 * var(--k)) calc(3 * var(--k)) rgba(0, 0, 0, .25);
+}
+
+.pd__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(10 * var(--k)) calc(18 * var(--k));
+    margin: calc(10 * var(--k)) 0 0 calc(4 * var(--k));
+}
+
+.pd__price {
+    font: 700 max(16px, calc(28 * var(--k)))/1 var(--font-serif);
+    text-shadow: 0 calc(2 * var(--k)) calc(3 * var(--k)) rgba(0, 0, 0, .25);
+}
+
+.pd__status {
+    display: inline-flex;
+    align-items: center;
+    height: calc(34 * var(--k));
+    padding: 0 calc(16 * var(--k));
+    border-radius: 999px;
+    background: #fff;
+    color: var(--pink);
+    font: 600 max(11px, calc(17 * var(--k)))/1 var(--font-sans);
+}
+
+.pd__status.is-off {
+    background: var(--plum);
+    color: #fff;
+}
+
+.pd__desc {
+    margin-top: calc(18 * var(--k));
+    font: 500 max(14px, calc(29 * var(--k)))/calc(40 * var(--k)) var(--font-sans);
+}
+
+.pd__desc p {
+    margin: 0 0 calc(18 * var(--k));
+}
+
+.pd__spec {
+    margin: calc(26 * var(--k)) 0 0 calc(-12 * var(--k));
+    font: 500 max(14px, calc(29 * var(--k)))/calc(40 * var(--k)) var(--font-sans);
+}
+
+.pd__spec-title {
+    margin: 0;
+    font-weight: 600;
+}
+
+.pd__spec-body {
+    margin: 0;
+    padding-left: calc(20 * var(--k));
+    white-space: pre-line;
+}
+
+.pd__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(24 * var(--k));
+    margin-top: calc(30 * var(--k));
+    padding-right: calc(74 * var(--k));
+}
+
+.pd__buy {
+    display: flex;
+    align-items: center;
+    gap: calc(29 * var(--k));
+    margin-left: auto;
+}
+
+.pd__cart-form {
+    display: flex;
+    margin: 0;
+}
+
+.pd__cart {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(53 * var(--k));
+    height: calc(51 * var(--k));
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.pd__cart img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.pd__buy-btn,
+.pd__wa {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(12 * var(--k));
+    height: calc(56 * var(--k));
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--pink);
+    font: 600 max(14px, calc(26 * var(--k)))/1 var(--font-sans);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pd__buy-btn {
+    width: calc(382 * var(--k));
+}
+
+.pd__wa {
+    padding: 0 calc(32 * var(--k));
+    margin-left: calc(-12 * var(--k));
+}
+
+.pd__wa img {
+    display: block;
+    width: calc(30 * var(--k));
+    height: calc(30 * var(--k));
+}
+
+/* Produk tidak tersedia */
+.pd.is-unavailable .pd__photo img {
+    filter: grayscale(1);
+    opacity: .55;
+}
+
+.pd__cart:disabled {
+    cursor: not-allowed;
+}
+
+.pd__cart:disabled img {
+    filter: grayscale(1) opacity(.4);
+}
+
+.pd__buy-btn:disabled {
+    background: rgba(255, 255, 255, .55);
+    color: #8C8C8C;
+    cursor: not-allowed;
+}
+
+/* ==========================================================
+   Tanya via WhatsApp
+   ========================================================== */
+.wa-card {
+    width: calc(900 * var(--k));
+    padding: calc(52 * var(--k)) calc(60 * var(--k)) calc(56 * var(--k));
+    text-align: center;
+}
+
+.wa-card__heading {
+    margin: 0;
+    font: 700 max(22px, calc(46 * var(--k)))/1.2 var(--font-serif);
+    text-shadow: 0 calc(3 * var(--k)) calc(3 * var(--k)) rgba(0, 0, 0, .25);
+}
+
+.wa-card__lead {
+    max-width: calc(700 * var(--k));
+    margin: calc(14 * var(--k)) auto 0;
+    font: 500 max(14px, calc(27 * var(--k)))/1.5 var(--font-sans);
+}
+
+.wa-product {
+    display: flex;
+    align-items: center;
+    gap: calc(28 * var(--k));
+    width: min(100%, calc(560 * var(--k)));
+    margin: calc(34 * var(--k)) auto 0;
+    padding: calc(14 * var(--k));
+    border-radius: calc(28 * var(--k));
+    background: var(--cream);
+    color: #000;
+    text-align: left;
+}
+
+.wa-product__photo {
+    flex: 0 0 auto;
+    width: calc(120 * var(--k));
+    height: calc(160 * var(--k));
+    overflow: hidden;
+    border-radius: calc(20 * var(--k));
+    background: var(--beige);
+}
+
+.wa-product__photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.wa-product__label {
+    margin: 0;
+    font: 500 max(12px, calc(20 * var(--k)))/1.3 var(--font-sans);
+}
+
+.wa-product__name {
+    margin: calc(4 * var(--k)) 0 0;
+    font: 700 max(18px, calc(36 * var(--k)))/1.15 var(--font-serif);
+}
+
+.wa-product__price {
+    margin: calc(6 * var(--k)) 0 0;
+    font: 700 max(14px, calc(26 * var(--k)))/1.2 var(--font-serif);
+}
+
+.wa-message {
+    width: min(100%, calc(700 * var(--k)));
+    margin: calc(30 * var(--k)) auto 0;
+    padding: calc(18 * var(--k)) calc(28 * var(--k));
+    border-radius: calc(22 * var(--k));
+    background: #fff;
+    color: #000;
+    text-align: left;
+}
+
+.wa-message__label {
+    margin: 0;
+    color: var(--pink);
+    font: 600 max(12px, calc(20 * var(--k)))/1.3 var(--font-sans);
+}
+
+.wa-message__text {
+    margin: calc(6 * var(--k)) 0 0;
+    font: 500 max(14px, calc(26 * var(--k)))/1.45 var(--font-sans);
+    overflow-wrap: anywhere;
+}
+
+.wa-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(14 * var(--k));
+    min-width: calc(382 * var(--k));
+    height: calc(64 * var(--k));
+    margin-top: calc(32 * var(--k));
+    padding: 0 calc(36 * var(--k));
+    border-radius: 999px;
+    background: #fff;
+    color: var(--pink);
+    font: 600 max(16px, calc(28 * var(--k)))/1 var(--font-sans);
+    text-decoration: none;
+    box-shadow: 0 calc(4 * var(--k)) calc(6 * var(--k)) rgba(120, 40, 80, .35);
+}
+
+.wa-button img {
+    display: block;
+    width: calc(34 * var(--k));
+    height: calc(34 * var(--k));
+}
+
+.wa-number {
+    margin: calc(16 * var(--k)) 0 0;
+    font: 600 max(13px, calc(22 * var(--k)))/1.3 var(--font-sans);
+}
+
+.wa-unavailable {
+    margin: calc(32 * var(--k)) 0 0;
+    font: 700 max(16px, calc(28 * var(--k)))/1.3 var(--font-serif);
+}
+
+.wa-note {
+    max-width: calc(700 * var(--k));
+    margin: calc(30 * var(--k)) auto 0;
+    padding: calc(16 * var(--k)) calc(26 * var(--k));
+    border-radius: calc(20 * var(--k));
+    background: var(--cream);
+    color: var(--plum);
+    font: 500 max(13px, calc(22 * var(--k)))/1.5 var(--font-sans);
+}
+
+/* ==========================================================
+   Tablet & mobile
+   ========================================================== */
+@media (max-width: 900px) {
+    .sub-topbar {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        height: auto;
+        padding: 18px 0 20px;
+    }
+
+    .sub-back {
+        position: static;
+        align-self: flex-start;
+        padding: 8px 28px 8px 0;
+    }
+
+    .sub-back__pill {
+        gap: 14px;
+        height: 44px;
+        padding: 0 3px 0 16px;
+        font-size: 20px;
+    }
+
+    .sub-back__icon {
+        width: 34px;
+        height: 34px;
+        font-size: 20px;
+    }
+
+    .sub-title {
+        position: static;
+        min-width: 0;
+        width: min(452px, calc(100% - 32px));
+        height: auto;
+        padding: 12px 18px;
+        transform: none;
+        border-radius: 12px;
+        font-size: max(22px, calc(46 * var(--k)));
+        white-space: normal;
+        text-align: center;
+    }
+
+    .sub-panel {
+        padding: 22px 0 36px;
+        border-radius: 26px 26px 0 0;
+        min-height: 0;
+    }
+
+    .sub-card,
+    .wa-card {
+        width: calc(100% - 28px);
+        border-radius: 16px;
+    }
+
+    .sub-card--message {
+        padding: 36px 18px;
+    }
+
+    .sub-link-btn {
+        min-width: 0;
+        height: 46px;
+        padding: 0 28px;
+    }
+
+    .pd {
+        padding: 18px 16px 24px;
+    }
+
+    .pd__top {
+        grid-template-columns: 1fr;
+        row-gap: 18px;
+    }
+
+    .pd__photo {
+        width: min(280px, 80%);
+        height: auto;
+        aspect-ratio: 3 / 4;
+        margin: 0 auto;
+        border-radius: 18px;
+    }
+
+    .pd__info {
+        margin-top: 0;
+    }
+
+    .pd__category {
+        min-width: 0;
+        height: 40px;
+        margin-left: 0;
+    }
+
+    .pd__name {
+        margin-left: 0;
+    }
+
+    .pd__meta {
+        margin-left: 0;
+    }
+
+    .pd__status {
+        height: 28px;
+    }
+
+    .pd__desc,
+    .pd__spec {
+        line-height: 1.55;
+    }
+
+    .pd__desc p {
+        margin-bottom: 12px;
+    }
+
+    .pd__spec {
+        margin: 18px 0 0;
+    }
+
+    .pd__spec-body {
+        padding-left: 8px;
+    }
+
+    .pd__actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+        margin-top: 22px;
+        padding-right: 0;
+    }
+
+    .pd__buy {
+        margin-left: 0;
+        gap: 14px;
+    }
+
+    .pd__cart {
+        flex: 0 0 auto;
+        width: 44px;
+        height: 42px;
+    }
+
+    .pd__buy-btn {
+        flex: 1 1 auto;
+        width: auto;
+        height: 48px;
+    }
+
+    .pd__wa {
+        height: 48px;
+        margin-left: 0;
+        padding: 0 20px;
+    }
+
+    .pd__wa img {
+        width: 24px;
+        height: 24px;
+    }
+
+    .wa-card {
+        padding: 28px 16px 30px;
+    }
+
+    .wa-product {
+        gap: 14px;
+        padding: 10px;
+        border-radius: 18px;
+    }
+
+    .wa-product__photo {
+        width: 72px;
+        height: 96px;
+        border-radius: 12px;
+    }
+
+    .wa-message {
+        padding: 14px 16px;
+        border-radius: 16px;
+    }
+
+    .wa-button {
+        min-width: 0;
+        width: 100%;
+        height: 52px;
+        padding: 0 20px;
+    }
+
+    .wa-button img {
+        width: 26px;
+        height: 26px;
+    }
+
+    .wa-note {
+        padding: 12px 16px;
+        border-radius: 14px;
+    }
+}
