@@ -4,7 +4,7 @@
  *
  * Dua status yang SENGAJA dipisah:
  *   orders.status              status pesanan/pembayaran (dipakai juga oleh Dashboard)
- *   orders.fulfillment_status  status pengerjaan (kolom dari migration_add_orders_fulfillment_status.sql)
+ *   orders.fulfillment_status  status pengerjaan (lihat database/update_database.sql)
  * Perubahan fulfillment_status tidak pernah mengubah orders.status, sehingga angka
  * pendapatan Dashboard tidak berubah saat pesanan diproses atau selesai.
  *
@@ -157,7 +157,7 @@ function orders_list(PDO $pdo, string $q, int $page, bool $hasFulfillment): arra
     return ['rows' => $stmt->fetchAll(), 'total' => $total, 'pages' => $pages, 'page' => $page];
 }
 
-/** Apakah kolom pengiriman/Midtrans (migration_checkout_midtrans.sql) sudah ada? */
+/** Apakah kolom pengiriman/Midtrans sudah ada (database/update_database.sql sudah dijalankan)? */
 function orders_has_checkout(PDO $pdo): bool
 {
     static $cached = null;

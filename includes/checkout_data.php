@@ -237,7 +237,7 @@ function co_order_lines(PDO $pdo, array $source): array
 
 /**
  * Apakah kolom-kolom checkout/Midtrans sudah ada di database?
- * Butuh migration_checkout_midtrans.sql DAN migration_add_delivery_rw.sql (atau bians_cake.sql terbaru).
+ * Butuh database/update_database.sql (database lama) atau bians_cake.sql terbaru (instalasi baru).
  */
 function co_schema_ready(PDO $pdo): bool
 {

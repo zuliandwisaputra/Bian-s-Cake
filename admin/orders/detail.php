@@ -185,7 +185,7 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
 <?php if (in_array($order['status'], ORDER_STATUS_CLOSED, true)): ?>
                             Pesanan ini sudah ditutup, tidak ada tindakan yang tersedia.
 <?php elseif ($order['status'] === 'paid' && !$hasFul): ?>
-                            Pengerjaan pesanan belum dapat dikelola karena database belum diperbarui (migration_add_orders_fulfillment_status.sql).
+                            Pengerjaan pesanan belum dapat dikelola karena database belum diperbarui. Jalankan database/update_database.sql.
 <?php elseif ($order['status'] === 'paid' && ($order['fulfillment_status'] ?? '') === 'completed'): ?>
                             Pesanan ini sudah selesai.
 <?php elseif ($order['status'] === 'paid'): ?>

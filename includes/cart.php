@@ -1,10 +1,18 @@
 <?php
 /**
- * Fungsi keranjang belanja (disimpan di session, tanpa tabel database).
- * Struktur: $_SESSION['cart'] = [ product_id => jumlah ]
+ * Fungsi keranjang belanja.
+ * Struktur kerja: $_SESSION['cart'] = [ product_id => jumlah ]
+ *
+ * Tamu   : keranjang hanya di session (hilang jika browser ditutup).
+ * Customer login: keranjang JUGA disimpan di tabel cart_items, sehingga tetap ada setelah
+ *          keluar lalu masuk lagi (atau dari perangkat lain).
+ *            - cart_save($pdo)    dipanggil setiap kali isi keranjang berubah
+ *            - cart_restore($pdo) dipanggil saat login: keranjang tersimpan digabung dengan
+ *                                 keranjang tamu (jumlah terbesar yang dipakai)
+ *          Jika tabel cart_items belum ada (database/update_database.sql belum dijalankan),
+ *          keranjang tetap berjalan seperti biasa memakai session saja.
  *
  * Membutuhkan session yang sudah berjalan (includes/public_session.php).
- * Dipakai oleh customer/cart_add.php, cart_update.php, cart_checkout.php, dan cart.php.
  * Harga SELALU diambil dari database (lihat cart_lines), bukan dari input pengguna.
  */
 
@@ -143,7 +151,80 @@ function cart_lines(PDO $pdo): array
 
     if ($result['removed'] > 0) {
         $_SESSION['cart'] = $kept;
+        cart_save($pdo);
     }
 
     return $result;
+}
+
+/** ID customer yang sedang login (keranjangnya disimpan di database), atau null. */
+function cart_user_id(): ?int
+{
+    if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'customer') {
+        return null;
+    }
+
+    return (int) $_SESSION['user_id'];
+}
+
+/**
+ * Simpan isi keranjang session ke tabel cart_items (hanya untuk customer login).
+ * Produk yang sudah dihapus dari toko otomatis dilewati.
+ */
+function cart_save(PDO $pdo): void
+{
+    $userId = cart_user_id();
+    if ($userId === null) {
+        return;
+    }
+
+    try {
+        $pdo->beginTransaction();
+        $pdo->prepare('DELETE FROM cart_items WHERE user_id = :u')->execute(['u' => $userId]);
+
+        $insert = $pdo->prepare(
+            'INSERT INTO cart_items (user_id, product_id, quantity)
+             SELECT :u, id, :q FROM products WHERE id = :p'
+        );
+        foreach (cart_items() as $productId => $qty) {
+            $insert->execute(['u' => $userId, 'p' => $productId, 'q' => $qty]);
+        }
+        $pdo->commit();
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('Keranjang belum tersimpan ke database: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Saat customer login: ambil keranjang tersimpan, gabungkan dengan keranjang tamu di session
+ * (untuk produk yang sama dipakai jumlah terbesar, bukan dijumlahkan), lalu simpan lagi.
+ */
+function cart_restore(PDO $pdo): void
+{
+    $userId = cart_user_id();
+    if ($userId === null) {
+        return;
+    }
+
+    try {
+        $stmt = $pdo->prepare('SELECT product_id, quantity FROM cart_items WHERE user_id = :u');
+        $stmt->execute(['u' => $userId]);
+        $rows = $stmt->fetchAll();
+    } catch (PDOException $e) {
+        error_log('Keranjang tersimpan belum dapat dimuat: ' . $e->getMessage());
+        return;
+    }
+
+    $merged = cart_items();
+    foreach ($rows as $row) {
+        $id  = (int) $row['product_id'];
+        $qty = max(1, min(CART_MAX_QTY, (int) $row['quantity']));
+        $merged[$id] = max($merged[$id] ?? 0, $qty);
+    }
+    $_SESSION['cart'] = $merged;
+
+    cart_save($pdo);
 }

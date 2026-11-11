@@ -12,6 +12,7 @@ session_start();
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/order_guard.php';
+require_once __DIR__ . '/../includes/cart.php';
 
 // Jika sudah login, arahkan sesuai role
 if (!empty($_SESSION['user_id']) && !empty($_SESSION['role'])) {
@@ -42,6 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['user_id'] = (int) $user['id'];
             $_SESSION['name']    = $user['name'];
             $_SESSION['role']    = $user['role'];
+
+            // Keranjang customer yang tersimpan dikembalikan (digabung dengan keranjang tamu)
+            cart_restore($pdo);
 
             // Jika sebelumnya ingin memesan, customer kembali ke halaman pemesanan
             // (alamat dibangun server dari niat pesan di session, bukan dari URL).
