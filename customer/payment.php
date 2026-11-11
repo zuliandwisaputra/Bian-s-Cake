@@ -123,7 +123,7 @@ require __DIR__ . '/../includes/navbar_logo.php';
                 <a class="btn" href="orders.php">Lihat pesanan saya</a>
             </div>
 <?php else: ?>
-            <article class="card pay-card<?= $statusCls ?>">
+            <article class="card pay-card<?= $statusCls ?>" data-order="<?= (int) $order['id'] ?>">
                 <div class="pay-card__head">
                     <span class="pay-card__icon"><?= icon($statusIcon[$order['status']] ?? 'receipt', 'ico--lg') ?></span>
                     <div>

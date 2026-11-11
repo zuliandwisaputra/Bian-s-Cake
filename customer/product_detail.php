@@ -114,6 +114,7 @@ unset($_SESSION['flash']);
 $pageTitle = ($state === 'ok' ? $product['name'] . ' - ' : '') . "Bian's Cake";
 $pageCss   = [];
 $navActive = 'home';
+$navBump   = $flash && ($flash['type'] ?? '') === 'success' && !empty($flash['link']);   // baru menambah ke keranjang
 
 require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/navbar.php';
@@ -154,7 +155,7 @@ $categoryLabel = $state === 'ok' ? ($categoryLabels[$product['category']] ?? '')
             <article class="pd<?= $available ? '' : ' is-unavailable' ?>">
                 <div class="pd__media">
 <?php if ($photo !== ''): ?>
-                    <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>" width="560" height="700">
+                    <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>" width="560" height="700" style="view-transition-name: kue-<?= (int) $product['id'] ?>">
 <?php else: ?>
                     <span class="product__placeholder"><?= icon('cake', 'ico--lg') ?></span>
 <?php endif; ?>

@@ -994,3 +994,23 @@
         grid-template-columns: 1fr auto;
     }
 }
+
+/* ---------- Gerak ---------- */
+.stat {
+    transition: transform .3s var(--ease-out), box-shadow .25s var(--ease);
+}
+
+@media (hover: hover) {
+    .stat:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-2);
+    }
+
+    .admin-nav__item:hover .ico {
+        transform: translateX(2px);
+    }
+}
+
+.admin-nav__item .ico {
+    transition: transform .2s var(--ease);
+}

@@ -76,6 +76,7 @@ $pageTitle   = "Bian's Cake";
 $pageCss     = [];
 $navActive   = 'home';
 $navCategory = $category;
+$navBump     = $flash && ($flash['type'] ?? '') === 'success' && !empty($flash['link']);   // baru menambah ke keranjang
 
 require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/navbar.php';
@@ -164,7 +165,7 @@ $productCount  = count($products);
                     <article class="product<?= $available ? '' : ' is-unavailable' ?>">
                         <a class="product__media" href="<?= $detailUrl ?>" tabindex="-1" aria-hidden="true">
 <?php if ($photo !== ''): ?>
-                            <img src="<?= $photo ?>" alt="" loading="lazy" width="300" height="375">
+                            <img src="<?= $photo ?>" alt="" loading="lazy" width="300" height="375" style="view-transition-name: kue-<?= (int) $product['id'] ?>">
 <?php else: ?>
                             <span class="product__placeholder"><?= icon($categories[$category]['icon'], 'ico--lg') ?></span>
 <?php endif; ?>
