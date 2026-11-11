@@ -188,3 +188,12 @@
         display: none;
     }
 }
+
+/* Gerak: foto dan tagline di panel merek muncul saat halaman dibuka */
+.js-motion .auth__photo {
+    animation: bc-fade-up 1s var(--ease-out) .1s backwards;
+}
+
+.js-motion .auth__tagline {
+    animation: bc-fade-up 1s var(--ease-out) .3s backwards;
+}

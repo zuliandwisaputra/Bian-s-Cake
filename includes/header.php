@@ -41,6 +41,8 @@ $cssHref = static fn(string $file): string => $assetUrl('css', $file);
     <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Yeseva+One&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= $cssHref('style.css') ?>">
     <link rel="stylesheet" href="<?= $cssHref('site.css') ?>">
+    <script>/* Aktifkan animasi kecuali pengguna memilih "kurangi gerakan"; pita krim digambar sekali per kunjungan */(function(d){try{if(!window.matchMedia||!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('js-motion');if(!sessionStorage.getItem('bc-piped')){d.classList.add('piping-draw');sessionStorage.setItem('bc-piped','1');}}}catch(e){}})(document.documentElement);</script>
+    <script src="<?= $assetUrl('js', 'motion.js') ?>" defer></script>
 <?php foreach ($pageCss as $cssFile): ?>
     <link rel="stylesheet" href="<?= $cssHref($cssFile) ?>">
 <?php endforeach; ?>

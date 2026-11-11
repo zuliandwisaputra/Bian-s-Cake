@@ -46,6 +46,8 @@ if (!function_exists('auth_layout_start')) {
     <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Yeseva+One&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= $h(auth_asset('css/style.css')) ?>">
     <link rel="stylesheet" href="<?= $h(auth_asset('css/auth.css')) ?>">
+    <script>/* Aktifkan animasi kecuali pengguna memilih "kurangi gerakan"; pita krim digambar sekali per kunjungan */(function(d){try{if(!window.matchMedia||!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('js-motion');if(!sessionStorage.getItem('bc-piped')){d.classList.add('piping-draw');sessionStorage.setItem('bc-piped','1');}}}catch(e){}})(document.documentElement);</script>
+    <script src="<?= $h(auth_asset('js/motion.js')) ?>" defer></script>
 </head>
 <body class="auth">
 <a class="skip-link" href="#main">Langsung ke formulir</a>

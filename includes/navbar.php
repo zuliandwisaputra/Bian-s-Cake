@@ -9,6 +9,7 @@
  *   $navActive   ('home' | 'kontak' | 'orders') menu yang sedang aktif
  *   $searchQuery (string) isi kolom pencarian
  *   $navCategory (string) kategori aktif, diteruskan ke form pencarian
+ *   $navBump     (bool)   true = badge keranjang memantul (baru saja menambah kue)
  * Membutuhkan session aktif ($_SESSION) dan $baseUrl (dari includes/public_session.php).
  *
  * Logo (opsional): assets/images/logo/logo-bians-cake.png. Jika belum ada, logo tampil sebagai teks.
@@ -84,7 +85,7 @@ $navLink = static function (string $key, string $href, string $label) use ($navA
                 <a class="nav__icon" href="<?= $base ?>/customer/cart.php" aria-label="Keranjang, <?= $cartCount > 0 ? $cartCount . ' barang' : 'kosong' ?>" title="Keranjang">
                     <?= icon('bag') ?>
 <?php if ($cartCount > 0): ?>
-                    <span class="nav__badge" aria-hidden="true"><?= e($cartBadge) ?></span>
+                    <span class="nav__badge<?= !empty($navBump) ? ' nav__badge--bump' : '' ?>" aria-hidden="true"><?= e($cartBadge) ?></span>
 <?php endif; ?>
                 </a>
 <?php endif; ?>
