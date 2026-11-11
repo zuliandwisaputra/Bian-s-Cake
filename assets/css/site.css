@@ -39,9 +39,7 @@
     position: absolute;
     inset: 0 0 14px;
     z-index: -1;
-    background: rgba(255, 255, 255, .94);
-    -webkit-backdrop-filter: saturate(1.4) blur(10px);
-    backdrop-filter: saturate(1.4) blur(10px);
+    background: var(--white);
 }
 
 .nav__links {
