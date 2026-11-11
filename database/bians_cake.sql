@@ -2,16 +2,10 @@
 -- Bian's Cake - Database Schema LENGKAP
 -- MySQL / MariaDB, engine InnoDB, charset utf8mb4
 --
--- INSTALASI BARU: cukup jalankan file ini (HeidiSQL / phpMyAdmin), lalu
---   seed_admin.sql (akun admin) dan, bila perlu, seed_produk.sql (contoh produk).
---   File migration_*.sql TIDAK perlu dijalankan, karena isinya sudah ada di sini.
---
--- DATABASE LAMA (dibuat sebelum file ini diperbarui): jangan jalankan file ini;
---   jalankan migration_*.sql yang belum pernah dijalankan:
---     migration_add_password_resets.sql          (tabel password_resets)
---     migration_add_orders_fulfillment_status.sql (kolom orders.fulfillment_status)
---     migration_checkout_midtrans.sql            (kolom pengiriman + Midtrans)
---     migration_add_delivery_rw.sql              (kolom RW alamat pengiriman)
+-- INSTALASI BARU: jalankan file ini (HeidiSQL / phpMyAdmin), lalu seed_admin.sql
+--   (akun admin pertama; segera ganti passwordnya).
+-- DATABASE YANG SUDAH ADA: JANGAN jalankan file ini; jalankan update_database.sql
+--   (aman diulang, hanya menambah yang belum ada).
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS `bians_cake`
@@ -121,7 +115,23 @@ CREATE TABLE IF NOT EXISTS `payments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
--- password_resets (Lupa Password; token hanya disimpan sebagai hash SHA-256)
+-- cart_items (keranjang customer login; tetap ada setelah keluar lalu masuk lagi)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `cart_items` (
+  `user_id`    INT UNSIGNED NOT NULL,
+  `product_id` INT UNSIGNED NOT NULL,
+  `quantity`   INT UNSIGNED NOT NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`, `product_id`),
+  KEY `idx_cart_product` (`product_id`),
+  CONSTRAINT `fk_cart_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_cart_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- password_resets (hanya dipakai jika Lupa Password memakai mode 'email'; token disimpan sebagai hash SHA-256)
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `password_resets` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,

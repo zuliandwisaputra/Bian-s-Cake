@@ -47,7 +47,7 @@ $badgeFor = static function (string $status): string {
             <p class="alert <?= $flash['type'] === 'success' ? 'alert--ok' : 'alert--error' ?> adm-flash" role="status"><?= icon($flash['type'] === 'success' ? 'check-circle' : 'alert') ?><span><?= e($flash['message']) ?></span></p>
 <?php endif; ?>
 <?php if (!$hasFul): ?>
-            <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Status pengerjaan pesanan belum aktif. Jalankan database/migration_add_orders_fulfillment_status.sql agar pengerjaan pesanan dapat dikelola.</span></p>
+            <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Status pengerjaan pesanan belum aktif. Jalankan database/update_database.sql agar pengerjaan pesanan dapat dikelola.</span></p>
 <?php endif; ?>
 
             <section class="adm-card">

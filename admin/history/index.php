@@ -44,7 +44,7 @@ require __DIR__ . '/../../includes/admin_header.php';
                 </div>
             </header>
 <?php if (!$hasFul): ?>
-            <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Status pengerjaan pesanan belum aktif, sehingga pesanan selesai belum dapat tercatat. Jalankan database/migration_add_orders_fulfillment_status.sql.</span></p>
+            <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Status pengerjaan pesanan belum aktif, sehingga pesanan selesai belum dapat tercatat. Jalankan database/update_database.sql.</span></p>
 <?php endif; ?>
 
             <section class="adm-card">

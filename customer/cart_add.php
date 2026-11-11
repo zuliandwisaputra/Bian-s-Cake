@@ -61,6 +61,7 @@ if (!csrf_verify($_POST['csrf_token'] ?? null)) {
     }
 }
 
+cart_save($pdo);   // customer login: simpan juga ke database
 $_SESSION['flash'] = $flash;
 
 if ($returnTo === 'detail' && $productId !== false) {

@@ -169,6 +169,7 @@ try {
     co_draft_clear();
     if ($fromCart) {
         cart_clear();
+        cart_save($pdo);
     }
 
     header('Location: payment.php?order=' . $orderId . '&pay=1');

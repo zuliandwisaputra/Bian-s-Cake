@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             error_log('Lupa password gagal: ' . $e->getMessage());
             $error = 'Fitur ini belum siap dipakai (kesalahan pada server). Silakan hubungi admin.';
             if (function_exists('mail_fail')) {
-                mail_fail('Lupa password gagal: ' . $e->getMessage() . ' -> pastikan migration database/migration_add_password_resets.sql sudah dijalankan.');
+                mail_fail('Lupa password gagal: ' . $e->getMessage() . ' -> pastikan database/update_database.sql sudah dijalankan.');
             }
         }
     }

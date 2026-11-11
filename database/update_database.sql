@@ -1,0 +1,100 @@
+-- ============================================================
+-- Bian's Cake - PERBARUI database yang sudah ada ke struktur terbaru
+--
+-- Untuk database bians_cake yang SUDAH berisi data (produk, akun, pesanan).
+-- Aman dijalankan berkali-kali: hanya menambah tabel/kolom yang BELUM ada,
+-- data yang sudah ada tidak diubah. (Instalasi baru cukup bians_cake.sql.)
+--
+-- Yang dilakukan:
+--   1. orders   : kolom fulfillment_status, kolom pengiriman (termasuk RT dan RW)
+--   2. payments : metode MIDTRANS + kolom data Midtrans
+--   3. tabel cart_items (keranjang customer tetap ada setelah keluar lalu masuk lagi)
+--   4. tabel password_resets (dipakai jika Lupa Password diubah ke mode 'email')
+--   5. MENGHAPUS tabel chats dan messages (fitur chat tidak dipakai; diganti WhatsApp)
+--
+-- Cara pakai (HeidiSQL): klik database bians_cake -> File -> Load SQL file ->
+-- pilih file ini -> tekan F9. Selesai jika tidak ada pesan error merah.
+-- ============================================================
+USE `bians_cake`;
+
+-- Prosedur bantu sementara: tambah kolom hanya jika belum ada
+DROP PROCEDURE IF EXISTS bc_tambah_kolom;
+DELIMITER $$
+CREATE PROCEDURE bc_tambah_kolom(IN p_tabel VARCHAR(64), IN p_kolom VARCHAR(64), IN p_definisi VARCHAR(255))
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = p_tabel AND COLUMN_NAME = p_kolom
+    ) THEN
+        SET @bc_sql = CONCAT('ALTER TABLE `', p_tabel, '` ADD COLUMN `', p_kolom, '` ', p_definisi);
+        PREPARE bc_st FROM @bc_sql;
+        EXECUTE bc_st;
+        DEALLOCATE PREPARE bc_st;
+    END IF;
+END$$
+DELIMITER ;
+
+-- 1. orders: status pengerjaan + data pengiriman
+CALL bc_tambah_kolom('orders', 'fulfillment_status', "ENUM('not_started','processing','ready','completed') NOT NULL DEFAULT 'not_started' AFTER `status`");
+CALL bc_tambah_kolom('orders', 'delivery_method',   "ENUM('pickup','delivery') NULL AFTER `fulfillment_status`");
+CALL bc_tambah_kolom('orders', 'scheduled_date',    "DATE NULL AFTER `delivery_method`");
+CALL bc_tambah_kolom('orders', 'recipient_name',    "VARCHAR(100) NULL AFTER `scheduled_date`");
+CALL bc_tambah_kolom('orders', 'contact_phone',     "VARCHAR(20) NULL AFTER `recipient_name`");
+CALL bc_tambah_kolom('orders', 'delivery_district', "VARCHAR(60) NULL AFTER `contact_phone`");
+CALL bc_tambah_kolom('orders', 'delivery_village',  "VARCHAR(100) NULL AFTER `delivery_district`");
+CALL bc_tambah_kolom('orders', 'delivery_rt',       "VARCHAR(10) NULL AFTER `delivery_village`");
+CALL bc_tambah_kolom('orders', 'delivery_rw',       "VARCHAR(10) NULL AFTER `delivery_rt`");
+CALL bc_tambah_kolom('orders', 'delivery_address',  "VARCHAR(255) NULL AFTER `delivery_rw`");
+
+-- 2. payments: metode Midtrans + data dari Midtrans
+ALTER TABLE `payments` MODIFY COLUMN `method` ENUM('QRIS','MIDTRANS') NOT NULL DEFAULT 'QRIS';
+CALL bc_tambah_kolom('payments', 'gateway_order_id', "VARCHAR(64) NULL");
+CALL bc_tambah_kolom('payments', 'snap_token',       "VARCHAR(64) NULL AFTER `gateway_order_id`");
+CALL bc_tambah_kolom('payments', 'payment_type',     "VARCHAR(40) NULL AFTER `snap_token`");
+CALL bc_tambah_kolom('payments', 'gateway_status',   "VARCHAR(30) NULL AFTER `payment_type`");
+
+DROP PROCEDURE IF EXISTS bc_tambah_kolom;
+
+-- Index unik gateway_order_id (hanya jika belum ada)
+SET @bc_ada := (SELECT COUNT(*) FROM information_schema.STATISTICS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments' AND INDEX_NAME = 'uq_pay_gateway_order');
+SET @bc_sql := IF(@bc_ada = 0,
+    'ALTER TABLE `payments` ADD UNIQUE KEY `uq_pay_gateway_order` (`gateway_order_id`)',
+    'DO 0');
+PREPARE bc_st FROM @bc_sql;
+EXECUTE bc_st;
+DEALLOCATE PREPARE bc_st;
+
+-- 3. Keranjang customer
+CREATE TABLE IF NOT EXISTS `cart_items` (
+  `user_id`    INT UNSIGNED NOT NULL,
+  `product_id` INT UNSIGNED NOT NULL,
+  `quantity`   INT UNSIGNED NOT NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`, `product_id`),
+  KEY `idx_cart_product` (`product_id`),
+  CONSTRAINT `fk_cart_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_cart_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 4. Lupa Password mode 'email' (tidak dipakai di mode 'direct', tetapi disiapkan)
+CREATE TABLE IF NOT EXISTS `password_resets` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`    INT UNSIGNED NOT NULL,
+  `token_hash` CHAR(64) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `used_at`    DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `ip`         VARCHAR(45) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pr_token` (`token_hash`),
+  KEY `idx_pr_user` (`user_id`),
+  CONSTRAINT `fk_pr_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5. Tabel yang tidak dipakai website (fitur chat tidak pernah dibuat)
+DROP TABLE IF EXISTS `messages`;
+DROP TABLE IF EXISTS `chats`;
