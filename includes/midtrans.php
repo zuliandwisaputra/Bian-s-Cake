@@ -172,6 +172,10 @@ function midtrans_fetch_status(string $gatewayOrderId): array
         midtrans_log('Server Key ditolak Midtrans (401). Periksa config/midtrans.php dan mode sandbox/produksi.');
         return ['ok' => false, 'found' => false, 'data' => null, 'error' => 'Server Key ditolak (401).'];
     }
+    if ($res['code'] === 403 || $inner === '403') {
+        midtrans_log('Server Key tidak punya izin (403) untuk cek status. Di dashboard Midtrans beri izin Core API = Read dan Snap Checkout = Write.');
+        return ['ok' => false, 'found' => false, 'data' => null, 'error' => 'Server Key tidak punya izin (403).'];
+    }
     if ($res['code'] < 200 || $res['code'] >= 300 || !is_array($data) || !isset($data['transaction_status'])) {
         midtrans_log('Cek status ' . $gatewayOrderId . ' balasan tak terduga: HTTP ' . $res['code']);
         return ['ok' => false, 'found' => false, 'data' => null, 'error' => 'Balasan Midtrans tidak dikenali (HTTP ' . $res['code'] . ').'];
