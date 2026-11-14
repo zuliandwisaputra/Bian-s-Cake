@@ -5,7 +5,7 @@
  *
  * Variabel yang bisa diisi sebelum include:
  *   $pageTitle     (string) judul tab browser
- *   $adminActive   (string) menu aktif: 'dashboard', 'orders', 'products', 'history', atau 'midtrans'
+ *   $adminActive   (string) menu aktif: 'dashboard', 'orders', 'products', 'history', 'midtrans', atau 'account'
  *   $adminExtraCss (array, opsional) CSS tambahan di assets/css/
  * Membutuhkan $baseUrl (dari includes/admin_check.php).
  *
@@ -82,6 +82,8 @@ $adminName = trim((string) ($_SESSION['name'] ?? 'Admin'));
         </nav>
 
         <div class="admin-side__foot">
+<?php $isAccount = $adminActive === 'account'; ?>
+            <a class="admin-nav__item<?= $isAccount ? ' is-active' : '' ?>" href="<?= $base ?>/admin/account.php"<?= $isAccount ? ' aria-current="page"' : '' ?>><?= icon('user') ?><span>Akun saya</span></a>
             <a class="admin-nav__item" href="<?= $base ?>/customer/index.php" target="_blank" rel="noopener"><?= icon('store') ?><span>Lihat toko</span></a>
             <a class="admin-nav__item" href="<?= $base ?>/auth/logout.php"><?= icon('logout') ?><span>Keluar</span></a>
         </div>
@@ -89,8 +91,10 @@ $adminName = trim((string) ($_SESSION['name'] ?? 'Admin'));
 
     <div class="admin-main">
         <header class="admin-top">
-            <p class="admin-top__hello">Halo, <strong><?= e($adminName !== '' ? $adminName : 'Admin') ?></strong></p>
-            <span class="admin-top__avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($adminName !== '' ? $adminName : 'A', 0, 1))) ?></span>
+            <a class="admin-top__account" href="<?= $base ?>/admin/account.php" title="Akun saya">
+                <span class="admin-top__hello">Halo, <strong><?= e($adminName !== '' ? $adminName : 'Admin') ?></strong></span>
+                <span class="admin-top__avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($adminName !== '' ? $adminName : 'A', 0, 1))) ?></span>
+            </a>
         </header>
 
         <main class="admin-content" id="main">
