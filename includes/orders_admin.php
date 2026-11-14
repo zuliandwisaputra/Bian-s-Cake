@@ -165,16 +165,31 @@ function orders_has_checkout(PDO $pdo): bool
         return $cached;
     }
     try {
-        $stmt = $pdo->query(
-            "SELECT COUNT(*) FROM information_schema.COLUMNS
-              WHERE TABLE_SCHEMA = DATABASE()
-                AND ((TABLE_NAME = 'orders' AND COLUMN_NAME IN ('delivery_method','scheduled_date','recipient_name','contact_phone','delivery_district','delivery_village','delivery_rt','delivery_rw','delivery_address'))
-                  OR (TABLE_NAME = 'payments' AND COLUMN_NAME IN ('payment_type','gateway_status')))"
-        );
-        $cached = ((int) $stmt->fetchColumn()) === 11;
+        $cached = db_columns_exist($pdo, [
+            'orders'        => ['delivery_method', 'scheduled_date', 'recipient_name', 'contact_phone', 'delivery_district',
+                                'delivery_village', 'delivery_rt', 'delivery_rw', 'delivery_address', 'order_note'],
+            'order_details' => ['cake_message'],
+            'payments'      => ['payment_type', 'gateway_status'],
+        ]);
     } catch (PDOException $e) {
         error_log('Gagal memeriksa kolom checkout: ' . $e->getMessage());
         $cached = false;
+    }
+
+    return $cached;
+}
+
+/** Kolom orders.shipping_fee (ongkos kirim) sudah ada? */
+function orders_has_shipping(PDO $pdo): bool
+{
+    static $cached = null;
+    if ($cached === null) {
+        try {
+            $cached = db_columns_exist($pdo, ['orders' => ['shipping_fee']]);
+        } catch (PDOException $e) {
+            error_log('Gagal memeriksa kolom ongkir: ' . $e->getMessage());
+            $cached = false;
+        }
     }
 
     return $cached;
@@ -185,7 +200,9 @@ function orders_find(PDO $pdo, int $id, bool $hasFulfillment): ?array
     $stmt = $pdo->prepare(
         'SELECT o.id, o.user_id, o.date, o.status, o.total, u.name AS customer, u.email AS customer_email'
         . ($hasFulfillment ? ', o.fulfillment_status' : '')
-        . (orders_has_checkout($pdo) ? ', o.delivery_method, o.scheduled_date, o.recipient_name, o.contact_phone, o.delivery_district, o.delivery_village, o.delivery_rt, o.delivery_rw, o.delivery_address' : '')
+        . (orders_has_tracking($pdo) ? ', o.paid_at, o.processing_at, o.ready_at, o.completed_at' : '')
+        . (orders_has_shipping($pdo) ? ', o.shipping_fee' : '')
+        . (orders_has_checkout($pdo) ? ', o.delivery_method, o.scheduled_date, o.recipient_name, o.contact_phone, o.delivery_district, o.delivery_village, o.delivery_rt, o.delivery_rw, o.delivery_address, o.order_note' : '')
         . ' FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = :id LIMIT 1'
     );
     $stmt->execute(['id' => $id]);
@@ -197,7 +214,8 @@ function orders_find(PDO $pdo, int $id, bool $hasFulfillment): ?array
 function orders_items(PDO $pdo, int $id): array
 {
     $stmt = $pdo->prepare(
-        'SELECT od.id, od.quantity, od.price, p.name, p.category
+        'SELECT od.id, od.quantity, od.price, p.name, p.category'
+        . (orders_has_checkout($pdo) ? ', od.cake_message' : '') . '
            FROM order_details od
            LEFT JOIN products p ON p.id = od.product_id
           WHERE od.order_id = :id
@@ -258,10 +276,17 @@ function orders_available_actions(array $order, array $payments, bool $hasFulfil
         $current = (string) ($order['fulfillment_status'] ?? 'not_started');
         $next    = FULFILLMENT_NEXT[$current] ?? null;
         if ($next !== null) {
+            $label = FULFILLMENT_ACTION_LABELS[$next];
+            $state = FULFILLMENT_LABELS[$next];
+            if ($next === 'ready' && ($order['delivery_method'] ?? '') === 'delivery') {
+                [$label, $state] = ['Tandai Sedang Diantar', 'Sedang Diantar'];
+            } elseif ($next === 'ready' && ($order['delivery_method'] ?? '') === 'pickup') {
+                [$label, $state] = ['Tandai Siap Diambil', 'Siap Diambil'];
+            }
             $actions['advance_fulfillment'] = [
-                'label'   => FULFILLMENT_ACTION_LABELS[$next],
+                'label'   => $label,
                 'style'   => 'light',
-                'confirm' => 'Ubah status pengerjaan menjadi "' . FULFILLMENT_LABELS[$next] . '"?',
+                'confirm' => 'Ubah status pengerjaan menjadi "' . $state . '"? Pembeli akan melihat perubahan ini di halaman pesanannya.',
             ];
         }
     }
@@ -305,7 +330,8 @@ function orders_apply_action(PDO $pdo, int $orderId, string $action, bool $hasFu
             $accept   = $action === 'accept_payment';
             $payment  = $pdo->prepare("UPDATE payments SET status = :new WHERE order_id = :id AND status = 'waiting_verification'");
             $payment->execute(['new' => $accept ? 'accepted' : 'rejected', 'id' => $orderId]);
-            $orderUpd = $pdo->prepare("UPDATE orders SET status = :new WHERE id = :id AND status = 'waiting_verification'");
+            $paidAt   = ($accept && orders_has_tracking($pdo)) ? ', paid_at = COALESCE(paid_at, NOW())' : '';
+            $orderUpd = $pdo->prepare("UPDATE orders SET status = :new" . $paidAt . " WHERE id = :id AND status = 'waiting_verification'");
             $orderUpd->execute(['new' => $accept ? 'paid' : 'payment_rejected', 'id' => $orderId]);
             if ($payment->rowCount() < 1 || $orderUpd->rowCount() !== 1) {
                 throw new RuntimeException('conflict');
@@ -323,7 +349,10 @@ function orders_apply_action(PDO $pdo, int $orderId, string $action, bool $hasFu
         } else { // advance_fulfillment
             $current = (string) ($order['fulfillment_status'] ?? 'not_started');
             $next    = FULFILLMENT_NEXT[$current];
-            $upd     = $pdo->prepare("UPDATE orders SET fulfillment_status = :next WHERE id = :id AND status = 'paid' AND fulfillment_status = :current");
+            // Waktu tiap langkah untuk lacak pesanan (nama kolom dari daftar tetap, bukan input)
+            $timeCol = ['processing' => 'processing_at', 'ready' => 'ready_at', 'completed' => 'completed_at'][$next];
+            $setTime = orders_has_tracking($pdo) ? ', ' . $timeCol . ' = NOW()' : '';
+            $upd     = $pdo->prepare("UPDATE orders SET fulfillment_status = :next" . $setTime . " WHERE id = :id AND status = 'paid' AND fulfillment_status = :current");
             $upd->execute(['next' => $next, 'id' => $orderId, 'current' => $current]);
             if ($upd->rowCount() !== 1) {
                 throw new RuntimeException('conflict');

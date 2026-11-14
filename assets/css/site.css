@@ -2241,3 +2241,73 @@ a.social-card {
 .js-motion .pay-card__icon {
     animation: bc-pop .6s var(--ease-spring) .5s backwards;
 }
+
+/* ==================== Tulisan di kue & catatan ==================== */
+.co-messages {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1.5px dashed var(--strawberry-2);
+    border-radius: var(--radius);
+    background: var(--frosting);
+}
+
+.co-optional {
+    font-weight: 500;
+    color: var(--cocoa-2);
+}
+
+.co-cake-msg {
+    display: block;
+    margin-top: 2px;
+    color: var(--raspberry-deep) !important;
+    font-style: italic;
+}
+
+.co-cake-msg a {
+    font-style: normal;
+}
+
+.review-lines li > span:first-child {
+    min-width: 0;
+}
+
+/* Lacak pesanan di halaman pembeli */
+.pay-track {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius);
+    background: var(--frosting);
+    border: 1px solid var(--line);
+}
+
+.pay-track__title {
+    font-size: var(--fs-lg);
+}
+
+/* Ongkos kirim: baris subtotal + ongkir di atas total */
+.co-total--sub {
+    color: var(--cocoa-2);
+    font-weight: 500;
+}
+
+.co-total--sub > span:last-child {
+    color: var(--cocoa);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.co-total--sub + .co-total {
+    padding-top: var(--space-2);
+    border-top: 0;
+}
+
+.co-total--sub + .co-total:not(.co-total--sub) {
+    padding-top: var(--space-3);
+    border-top: 1px dashed var(--line);
+}
+
+.co-sums {
+    display: grid;
+}

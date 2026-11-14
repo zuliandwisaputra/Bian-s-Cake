@@ -80,6 +80,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res['ok']) {
             $test = ['type' => 'ok', 'title' => 'Tersambung ke Midtrans ' . ($production ? 'Production' : 'Sandbox'),
                      'detail' => 'Server Key diterima. Langkah berikutnya: coba pesan kue sebagai pelanggan lalu bayar.'];
+        } elseif (strpos($res['error'], '403') !== false) {
+            $test = ['type' => 'error', 'title' => 'Server Key belum punya izin yang dibutuhkan',
+                     'detail' => 'Di dashboard Midtrans (Settings -> Access Keys -> Server Keys), ubah izin kunci ini: Snap Checkout = Write dan Core API = Read, lalu tes lagi.'];
         } elseif (strpos($res['error'], '401') !== false) {
             $test = ['type' => 'error', 'title' => 'Server Key ditolak Midtrans',
                      'detail' => 'Kunci salah salin, atau kunci Sandbox/Production tertukar dengan pengaturan is_production. Salin ulang dari dashboard Midtrans: Settings -> Access Keys (pastikan lingkungan yang sama).'];

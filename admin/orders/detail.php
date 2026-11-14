@@ -4,8 +4,8 @@
  * dan tindakan yang diizinkan (terima/tolak pembayaran, batalkan, status pengerjaan).
  * Hanya admin. Semua tindakan dikirim POST ke update_status.php (CSRF + validasi server).
  *
- * Catatan data: skema belum memiliki varian produk, bukti pembayaran, maupun data pengiriman,
- * sehingga bagian itu tidak ditampilkan.
+ * Tombol di kanan atas: "Kabari via WhatsApp" (pesan status terisi otomatis, includes/order_notify.php)
+ * dan "Cetak slip dapur" (print.php).
  */
 
 require_once __DIR__ . '/../../includes/admin_check.php';
@@ -13,6 +13,8 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/products_admin.php';   // admin_flash(), PRODUCT_CATEGORIES
 require_once __DIR__ . '/../../includes/csrf.php';
 require_once __DIR__ . '/../../includes/orders_admin.php';
+require_once __DIR__ . '/../../includes/order_timeline.php';
+require_once __DIR__ . '/../../includes/order_notify.php';
 
 $q      = admin_clean_query($_GET['q'] ?? '');
 $page   = orders_clean_page($_GET['page'] ?? null);
@@ -45,6 +47,7 @@ if ($id === false) {
 }
 
 $flash = admin_flash_pull();
+$waUrl = $state === 'ok' ? order_whatsapp_url($order, $items, $baseUrl) : '';
 $back  = orders_list_url($q, $page);
 
 $pageTitle     = ($state === 'ok' ? 'Pesanan ' . orders_code((int) $order['id']) . ' - ' : '') . "Kelola Pesanan - Admin Bian's Cake";
@@ -66,6 +69,14 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
                     <p class="adm-subtitle">Dipesan <?= e(orders_format_date($order['date'])) ?> oleh <?= e($order['customer'] ?? '-') ?></p>
 <?php endif; ?>
                 </div>
+<?php if ($state === 'ok'): ?>
+                <div class="adm-head__actions">
+<?php if ($waUrl !== ''): ?>
+                    <a class="btn btn--wa" href="<?= e($waUrl) ?>" target="_blank" rel="noopener" title="Buka WhatsApp dengan pesan status pesanan yang sudah terisi"><?= icon('chat') ?> Kabari via WhatsApp</a>
+<?php endif; ?>
+                    <a class="btn btn--ghost" href="print.php?id=<?= (int) $order['id'] ?>" target="_blank" rel="noopener"><?= icon('printer') ?> Cetak slip dapur</a>
+                </div>
+<?php endif; ?>
             </header>
 <?php if ($flash): ?>
             <p class="alert <?= $flash['type'] === 'success' ? 'alert--ok' : 'alert--error' ?> adm-flash" role="status"><?= icon($flash['type'] === 'success' ? 'check-circle' : 'alert') ?><span><?= e($flash['message']) ?></span></p>
@@ -86,6 +97,8 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
     foreach ($items as $item) {
         $sumCents += (int) round(((float) $item['price']) * 100) * (int) $item['quantity'];
     }
+    $shipCents  = (int) round(((float) ($order['shipping_fee'] ?? 0)) * 100);
+    $sumCents  += $shipCents;   // total pesanan = produk + ongkos kirim
     $totalCents = (int) round(((float) $order['total']) * 100);
     $stepText   = ($hasFul && $order['status'] === 'paid') ? (FULFILLMENT_LABELS[$order['fulfillment_status']] ?? '-') : '-';
 ?>
@@ -111,7 +124,7 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
 <?php foreach ($items as $item): ?>
 <?php $lineCents = (int) round(((float) $item['price']) * 100) * (int) $item['quantity']; ?>
                                     <tr>
-                                        <td data-label="Produk" class="adm-name"><?= e($item['name'] ?? '(produk tidak tersedia)') ?></td>
+                                        <td data-label="Produk" class="adm-name"><?= e($item['name'] ?? '(produk tidak tersedia)') ?><?php if (!empty($item['cake_message'])): ?><span class="od-cake-msg">Tulisan: “<?= e((string) $item['cake_message']) ?>”</span><?php endif; ?></td>
                                         <td data-label="Kategori"><?= e(PRODUCT_CATEGORIES[$item['category'] ?? ''] ?? '-') ?></td>
                                         <td data-label="Harga"><?= e(rupiah($item['price'])) ?></td>
                                         <td data-label="Jumlah"><?= (int) $item['quantity'] ?></td>
@@ -121,12 +134,22 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
                                 </tbody>
                             </table>
                         </div>
+<?php if ($shipCents > 0 || ($order['delivery_method'] ?? '') === 'delivery'): ?>
+                        <p class="od-sum od-sum--ship"><span>Ongkos kirim<?= !empty($order['delivery_district']) ? ' (Kec. ' . e((string) $order['delivery_district']) . ')' : '' ?></span><span><?= $shipCents > 0 ? e(rupiah($shipCents / 100)) : 'Gratis' ?></span></p>
+<?php endif; ?>
                         <p class="od-sum"><span>Total rincian</span><strong><?= e(rupiah($sumCents / 100)) ?></strong></p>
 <?php if ($sumCents !== $totalCents): ?>
-                        <p class="alert alert--error" role="alert"><?= icon('alert') ?><span>Total pesanan (<?= e(rupiah($order['total'])) ?>) tidak sama dengan jumlah rincian produk. Periksa data sebelum memproses pesanan.</span></p>
+                        <p class="alert alert--error" role="alert"><?= icon('alert') ?><span>Total pesanan (<?= e(rupiah($order['total'])) ?>) tidak sama dengan jumlah rincian produk dan ongkos kirim. Periksa data sebelum memproses pesanan.</span></p>
 <?php endif; ?>
 <?php endif; ?>
                     </section>
+
+<?php if (!empty($order['order_note'])): ?>
+                    <section class="adm-card od-note" aria-labelledby="od-note">
+                        <h2 class="adm-card__title" id="od-note"><?= icon('pencil') ?> Catatan pembeli</h2>
+                        <p><?= e((string) $order['order_note']) ?></p>
+                    </section>
+<?php endif; ?>
 
 <?php if (!empty($order['delivery_method'])): ?>
                     <section class="adm-card" aria-labelledby="od-ship">
@@ -179,6 +202,10 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
                             <div><dt>Pengerjaan</dt><dd><?= $stepText !== '-' ? '<span class="badge badge--plain">' . e($stepText) . '</span>' : '-' ?></dd></div>
                             <div><dt>Total harga</dt><dd class="od-total"><?= e(rupiah($order['total'])) ?></dd></div>
                         </dl>
+                        <details class="od-track"<?= $order['status'] === 'paid' ? ' open' : '' ?>>
+                            <summary>Riwayat status (dilihat pembeli)</summary>
+                            <?php order_timeline_render(order_timeline($order), 'track--compact'); ?>
+                        </details>
 
 <?php if (empty($actions)): ?>
                         <p class="adm-note">

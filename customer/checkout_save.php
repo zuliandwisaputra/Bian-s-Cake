@@ -59,12 +59,26 @@ if ($step === 'date') {
         $_SESSION['co_errors'] = ['date' => 'Pilih salah satu tanggal yang tersedia.'];
         $goto(1);
     }
-    co_draft_set(['date' => $date]);
+
+    // Tulisan di kue (opsional), hanya untuk birthday cake di pesanan ini
+    try {
+        $co = co_order_lines($pdo, $fromCart ? ['mode' => 'cart'] : ['mode' => 'product', 'product_id' => (int) $productId, 'qty' => $qty]);
+    } catch (PDOException $e) {
+        error_log('Gagal memuat pesanan saat menyimpan tulisan kue: ' . $e->getMessage());
+        $co = ['lines' => []];
+    }
+    [$messages, $msgError] = co_clean_messages($_POST['messages'] ?? null, co_birthday_ids($co['lines']));
+    if ($msgError !== '') {
+        $_SESSION['co_errors'] = ['messages' => $msgError];
+        $goto(1);
+    }
+
+    co_draft_set(['date' => $date, 'messages' => $messages]);
     $goto(2);
 }
 
 if ($step === 'delivery') {
-    [$clean, $errors] = co_validate_delivery($_POST);
+    [$clean, $errors] = co_validate_delivery($_POST, shipping_rates($pdo));
     if ($errors) {
         $_SESSION['co_errors'] = $errors;
         $_SESSION['co_old']    = $clean;   // isian sebelumnya (sudah dibersihkan) agar tidak hilang

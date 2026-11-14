@@ -13,6 +13,8 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/checkout_data.php';
 require_once __DIR__ . '/../includes/midtrans.php';
+require_once __DIR__ . '/../includes/order_timeline.php';
+require_once __DIR__ . '/../includes/shipping.php';
 
 if (empty($_SESSION['user_id'])) {
     header('Location: ../auth/login.php');
@@ -78,7 +80,7 @@ if ($orderId === false) {
                 }
             }
             $stmt = $pdo->prepare(
-                'SELECT pr.name, d.quantity, d.price FROM order_details d JOIN products pr ON pr.id = d.product_id
+                'SELECT pr.name, d.quantity, d.price, d.cake_message FROM order_details d JOIN products pr ON pr.id = d.product_id
                   WHERE d.order_id = :id ORDER BY d.id'
             );
             $stmt->execute(['id' => $orderId]);
@@ -99,7 +101,22 @@ $canPay    = $state === 'ok' && $order['status'] === 'pending_payment' && !empty
 $autoOpen  = $canPay && (($_GET['pay'] ?? '') === '1');
 $statusCls = $state === 'ok' ? ($order['status'] === 'paid' ? ' is-paid' : (in_array($order['status'], ['cancelled', 'payment_rejected'], true) ? ' is-closed' : '')) : '';
 
-$pageTitle = "Pembayaran - Bian's Cake";
+// Judul dan keterangan mengikuti status pengerjaan (lacak pesanan)
+$isPending = $state === 'ok' && $order['status'] === 'pending_payment';
+$headline  = $state === 'ok' ? (PAY_STATUS_TEXT[$order['status']] ?? $order['status']) : '';
+$timeline  = $state === 'ok' ? order_timeline($order) : [];
+if ($state === 'ok' && $order['status'] === 'paid') {
+    $ful = (string) ($order['fulfillment_status'] ?? 'not_started');
+    if ($ful === 'completed') {
+        $headline = 'Pesanan selesai';
+    } elseif ($ful === 'ready') {
+        $headline = ($order['delivery_method'] ?? '') === 'delivery' ? 'Sedang diantar' : (($order['delivery_method'] ?? '') === 'pickup' ? 'Siap diambil di toko' : 'Siap diambil/dikirim');
+    } elseif ($ful === 'processing') {
+        $headline = 'Kue sedang dibuat';
+    }
+}
+
+$pageTitle = ($isPending || $state !== 'ok' ? 'Pembayaran' : 'Detail Pesanan') . " - Bian's Cake";
 $pageCss   = [];
 $showSiteFooter = false;
 
@@ -111,7 +128,7 @@ require __DIR__ . '/../includes/navbar_logo.php';
 
         <div class="container page-head page-head--narrow">
             <a class="back-link" href="orders.php"><?= icon('arrow-left', 'ico--sm') ?> Pesanan saya</a>
-            <h1 class="page-title">Pembayaran</h1>
+            <h1 class="page-title"><?= ($isPending || $state !== 'ok') ? 'Pembayaran' : 'Detail pesanan' ?></h1>
         </div>
 
         <div class="container container--narrow">
@@ -128,12 +145,14 @@ require __DIR__ . '/../includes/navbar_logo.php';
                     <span class="pay-card__icon"><?= icon($statusIcon[$order['status']] ?? 'receipt', 'ico--lg') ?></span>
                     <div>
                         <p class="pay-card__code">Pesanan #<?= (int) $order['id'] ?></p>
-                        <h2 class="pay-card__status" role="status"><?= e(PAY_STATUS_TEXT[$order['status']] ?? $order['status']) ?></h2>
+                        <h2 class="pay-card__status" role="status"><?= e($headline) ?></h2>
                     </div>
                 </div>
 
-<?php if ($order['status'] === 'paid'): ?>
+<?php if ($order['status'] === 'paid' && ($order['fulfillment_status'] ?? 'not_started') === 'not_started'): ?>
                 <p class="pay-card__lead">Terima kasih! Pembayaranmu sudah kami terima<?= !empty($order['payment_type']) ? ' (' . e(str_replace('_', ' ', (string) $order['payment_type'])) . ')' : '' ?>. Pesananmu akan segera kami proses.</p>
+<?php elseif ($order['status'] === 'paid'): ?>
+                <p class="pay-card__lead">Pantau perkembangan pesananmu di bawah. Halaman ini selalu menampilkan status terbaru.</p>
 <?php elseif ($order['status'] === 'pending_payment'): ?>
                 <p class="pay-card__lead">Selesaikan pembayaran dalam <?= (int) max(1, (int) ($cfg['expiry_hours'] ?? 24)) ?> jam. Setelah lewat batas waktu, pesanan dibatalkan otomatis.</p>
 <?php elseif ($order['status'] === 'waiting_verification'): ?>
@@ -144,6 +163,11 @@ require __DIR__ . '/../includes/navbar_logo.php';
 <?php if ($syncMsg !== ''): ?>
                 <p class="alert alert--info" role="alert"><?= icon('alert') ?><span><?= e($syncMsg) ?></span></p>
 <?php endif; ?>
+
+                <section class="pay-track" aria-label="Status pesanan">
+                    <h3 class="pay-track__title">Status pesanan</h3>
+                    <?php order_timeline_render($timeline); ?>
+                </section>
 
                 <dl class="review">
 <?php if (!empty($order['scheduled_date'])): ?>
@@ -158,13 +182,30 @@ require __DIR__ . '/../includes/navbar_logo.php';
                     <div><dt><?= icon('pin', 'ico--sm') ?> Lokasi</dt><dd><?= e($store['address']) ?><?php if ($store['map_url'] !== ''): ?> <a href="<?= e($store['map_url']) ?>" target="_blank" rel="noopener noreferrer">Google Maps</a><?php endif; ?></dd></div>
 <?php endif; ?>
 <?php endif; ?>
+<?php if (!empty($order['order_note'])): ?>
+                    <div><dt><?= icon('pencil', 'ico--sm') ?> Catatan</dt><dd><?= e((string) $order['order_note']) ?></dd></div>
+<?php endif; ?>
                 </dl>
 
                 <ul class="review-lines">
 <?php foreach ($lines as $l): ?>
-                    <li><span><?= e($l['name']) ?> <small>&times; <?= (int) $l['quantity'] ?></small></span><span><?= e(rupiah((float) $l['price'] * (int) $l['quantity'])) ?></span></li>
+                    <li>
+                        <span><?= e($l['name']) ?> <small>&times; <?= (int) $l['quantity'] ?></small>
+<?php if (!empty($l['cake_message'])): ?>
+                            <small class="co-cake-msg">Tulisan: “<?= e((string) $l['cake_message']) ?>”</small>
+<?php endif; ?>
+                        </span>
+                        <span><?= e(rupiah((float) $l['price'] * (int) $l['quantity'])) ?></span>
+                    </li>
 <?php endforeach; ?>
                 </ul>
+<?php $ship = (int) round((float) ($order['shipping_fee'] ?? 0)); ?>
+<?php if (($order['delivery_method'] ?? '') === 'delivery' || $ship > 0): ?>
+                <div class="co-sums">
+                    <p class="co-total co-total--sub"><span>Subtotal produk</span><span><?= e(rupiah((float) $order['total'] - $ship)) ?></span></p>
+                    <p class="co-total co-total--sub"><span>Ongkos kirim<?= !empty($order['delivery_district']) ? ' (Kec. ' . e((string) $order['delivery_district']) . ')' : '' ?></span><span><?= e(shipping_fee_text($ship)) ?></span></p>
+                </div>
+<?php endif; ?>
                 <p class="co-total co-total--grand"><span>Total pembayaran</span><strong><?= e(rupiah($order['total'])) ?></strong></p>
 
 <?php if ($canPay): ?>

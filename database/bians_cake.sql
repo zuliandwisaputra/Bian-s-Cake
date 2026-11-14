@@ -51,11 +51,16 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `id`                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `user_id`            INT UNSIGNED NOT NULL,
   `total`              DECIMAL(12,2) NOT NULL,
+  `shipping_fee`       DECIMAL(12,2) NOT NULL DEFAULT 0, -- ongkos kirim (sudah termasuk di total)
   `date`               DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `status`             ENUM('pending_payment','waiting_verification','paid','payment_rejected','cancelled')
                        NOT NULL DEFAULT 'pending_payment',
   `fulfillment_status` ENUM('not_started','processing','ready','completed')
                        NOT NULL DEFAULT 'not_started',
+  `paid_at`            DATETIME NULL,                    -- waktu pembayaran diterima
+  `processing_at`      DATETIME NULL,                    -- waktu kue mulai dibuat
+  `ready_at`           DATETIME NULL,                    -- waktu siap diambil / diantar
+  `completed_at`       DATETIME NULL,                    -- waktu pesanan selesai
   `delivery_method`    ENUM('pickup','delivery') NULL,   -- ambil sendiri / diantar
   `scheduled_date`     DATE NULL,                        -- tanggal ambil/antar (Birthday Cake)
   `recipient_name`     VARCHAR(100) NULL,                -- nama penerima / pengambil
@@ -65,6 +70,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `delivery_rt`        VARCHAR(10) NULL,
   `delivery_rw`        VARCHAR(10) NULL,
   `delivery_address`   VARCHAR(255) NULL,                -- jalan / patokan
+  `order_note`         VARCHAR(255) NULL,                -- catatan pembeli untuk toko
   PRIMARY KEY (`id`),
   KEY `idx_orders_user` (`user_id`),
   CONSTRAINT `fk_orders_user`
@@ -81,6 +87,7 @@ CREATE TABLE IF NOT EXISTS `order_details` (
   `product_id` INT UNSIGNED NOT NULL,
   `quantity`   INT UNSIGNED NOT NULL,
   `price`      DECIMAL(12,2) NOT NULL,           -- harga saat transaksi
+  `cake_message` VARCHAR(100) NULL,            -- tulisan di kue (birthday cake)
   PRIMARY KEY (`id`),
   KEY `idx_od_order` (`order_id`),
   KEY `idx_od_product` (`product_id`),
@@ -113,6 +120,51 @@ CREATE TABLE IF NOT EXISTS `payments` (
     FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- shipping_rates (ongkos kirim per kecamatan, diatur di Admin -> Ongkos Kirim)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `shipping_rates` (
+  `district`   VARCHAR(60) NOT NULL,                  -- kecamatan (sama dengan CO_DISTRICTS)
+  `fee`        DECIMAL(12,2) NOT NULL DEFAULT 0,      -- ongkos kirim (Rp); 0 = gratis ongkir
+  `is_active`  TINYINT(1) NOT NULL DEFAULT 1,         -- 0 = belum melayani antar ke kecamatan ini
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`district`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tarif awal (CONTOH, ubah di Admin -> Ongkos Kirim). INSERT IGNORE: tarif yang sudah diubah tidak ditimpa.
+INSERT IGNORE INTO `shipping_rates` (`district`, `fee`) VALUES
+  ('Anjatan', 25000),
+  ('Arahan', 15000),
+  ('Balongan', 10000),
+  ('Bangodua', 25000),
+  ('Bongas', 25000),
+  ('Cantigi', 25000),
+  ('Cikedung', 25000),
+  ('Gabuswetan', 25000),
+  ('Gantar', 25000),
+  ('Haurgeulis', 25000),
+  ('Indramayu', 15000),
+  ('Jatibarang', 15000),
+  ('Juntinyuat', 15000),
+  ('Kandanghaur', 25000),
+  ('Karangampel', 15000),
+  ('Kedokan Bunder', 25000),
+  ('Kertasemaya', 25000),
+  ('Krangkeng', 25000),
+  ('Kroya', 25000),
+  ('Lelea', 25000),
+  ('Lohbener', 15000),
+  ('Losarang', 25000),
+  ('Pasekan', 15000),
+  ('Patrol', 25000),
+  ('Sindang', 15000),
+  ('Sliyeg', 15000),
+  ('Sukagumiwang', 25000),
+  ('Sukra', 25000),
+  ('Terisi', 25000),
+  ('Tukdana', 25000),
+  ('Widasari', 25000);
 
 -- ------------------------------------------------------------
 -- cart_items (keranjang customer login; tetap ada setelah keluar lalu masuk lagi)

@@ -70,3 +70,51 @@ if (!function_exists('delivery_address_text')) {
         return implode(', ', $parts);
     }
 }
+
+if (!function_exists('db_columns_exist')) {
+    /**
+     * Apakah SEMUA kolom ini ada di database aktif?  $columns = ['tabel' => ['kolom', ...], ...]
+     * Nama tabel/kolom berasal dari konstanta di kode (bukan input pengguna).
+     */
+    function db_columns_exist(PDO $pdo, array $columns): bool
+    {
+        $total  = 0;
+        $params = [];
+        $parts  = [];
+        foreach ($columns as $table => $cols) {
+            $parts[]  = '(TABLE_NAME = ? AND COLUMN_NAME IN (' . implode(',', array_fill(0, count($cols), '?')) . '))';
+            $params[] = $table;
+            foreach ($cols as $col) {
+                $params[] = $col;
+            }
+            $total += count($cols);
+        }
+        if ($total === 0) {
+            return true;
+        }
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND (' . implode(' OR ', $parts) . ')'
+        );
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn() === $total;
+    }
+}
+
+if (!function_exists('orders_has_tracking')) {
+    /** Kolom waktu status (paid_at, processing_at, ready_at, completed_at) sudah ada? */
+    function orders_has_tracking(PDO $pdo): bool
+    {
+        static $cached = null;
+        if ($cached === null) {
+            try {
+                $cached = db_columns_exist($pdo, ['orders' => ['paid_at', 'processing_at', 'ready_at', 'completed_at']]);
+            } catch (PDOException $e) {
+                error_log('Gagal memeriksa kolom waktu status: ' . $e->getMessage());
+                $cached = false;
+            }
+        }
+        return $cached;
+    }
+}
+

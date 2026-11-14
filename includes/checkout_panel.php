@@ -5,7 +5,8 @@
  *   co_render_panel($v)  panel isi langkah yang sedang dibuka
  *
  * $v (disiapkan checkout.php): mode, product_id, qty, needs_date, date_ok, delivery_ok, step,
- *   max_step, schema_ready, pay_ready, draft, errors, lines, total, store
+ *   max_step, schema_ready, pay_ready, draft, errors, lines, total, store,
+ *   rates (tarif ongkir per kecamatan), shipping (ongkir pesanan ini, null bila belum dipilih)
  * Form dikirim ke customer/checkout_save.php (langkah 1-2) dan customer/pay_create.php (langkah 3).
  */
 
@@ -101,6 +102,23 @@ function co_render_panel(array $v): void
                 </label>
 <?php endforeach; ?>
             </fieldset>
+
+<?php $messages = co_draft_messages(); $cakes = array_values(array_filter($v['lines'], static fn($l) => ($l['category'] ?? '') === 'birthday_cake')); ?>
+<?php if ($cakes): ?>
+            <div class="co-messages">
+                <p class="field-label">Tulisan di kue <span class="co-optional">(opsional)</span></p>
+<?php if (!empty($err['messages'])): ?>
+                <p class="field-error"><?= icon('alert', 'ico--sm') ?><?= e($err['messages']) ?></p>
+<?php endif; ?>
+<?php foreach ($cakes as $cake): ?>
+                <div class="field">
+                    <label for="co-msg-<?= (int) $cake['id'] ?>"><?= e($cake['name']) ?></label>
+                    <input type="text" id="co-msg-<?= (int) $cake['id'] ?>" name="messages[<?= (int) $cake['id'] ?>]" maxlength="<?= CO_MESSAGE_MAX ?>" placeholder="Contoh: Happy Birthday Nadia ke-8" value="<?= e((string) ($messages[(int) $cake['id']] ?? '')) ?>">
+                </div>
+<?php endforeach; ?>
+                <p class="field-hint">Ditulis di atas kue, maksimal <?= CO_MESSAGE_MAX ?> karakter. Kosongkan jika tanpa tulisan.</p>
+            </div>
+<?php endif; ?>
             <button class="btn btn--lg" type="submit">Simpan dan lanjut</button>
         </form>
 
@@ -166,10 +184,14 @@ function co_render_panel(array $v): void
                     <select id="co-district" name="district"<?= $inv('district') ?>>
                         <option value="">Pilih kecamatan</option>
 <?php foreach (CO_DISTRICTS as $district): ?>
-                        <option value="<?= e($district) ?>"<?= ($d['district'] ?? '') === $district ? ' selected' : '' ?>><?= e($district) ?></option>
+<?php $fee = shipping_fee($v['rates'] ?? [], 'delivery', $district); ?>
+                        <option value="<?= e($district) ?>"<?= ($d['district'] ?? '') === $district ? ' selected' : '' ?><?= $fee === null ? ' disabled' : '' ?>><?= e($district) ?> &middot; <?= $fee === null ? 'belum melayani' : 'ongkir ' . e(shipping_fee_text($fee)) ?></option>
 <?php endforeach; ?>
                     </select>
                     <?= co_field_error($err, 'district') ?>
+<?php if (empty($err['district'])): ?>
+                    <p class="field-hint">Ongkos kirim dihitung per kecamatan dan ditambahkan ke total.</p>
+<?php endif; ?>
                 </div>
                 <div class="field">
                     <label for="co-village">Desa</label>
@@ -195,6 +217,12 @@ function co_render_panel(array $v): void
                 </div>
             </div>
 
+            <div class="field">
+                <label for="co-note">Catatan untuk toko <span class="co-optional">(opsional)</span></label>
+                <textarea id="co-note" name="note" rows="2" maxlength="<?= CO_NOTE_MAX ?>" placeholder="Contoh: tolong antar sebelum jam 4 sore, lilin angka 8"<?= $inv('note') ?>><?= $val('note') ?></textarea>
+                <?= co_field_error($err, 'note') ?>
+            </div>
+
             <button class="btn btn--lg" type="submit">Simpan dan lanjut</button>
         </form>
 
@@ -216,14 +244,30 @@ function co_render_panel(array $v): void
 <?php else: ?>
             <div><dt><?= icon('pin', 'ico--sm') ?> Lokasi</dt><dd><?= e($v['store']['address']) ?></dd></div>
 <?php endif; ?>
+<?php if (trim((string) ($d['note'] ?? '')) !== ''): ?>
+            <div><dt><?= icon('pencil', 'ico--sm') ?> Catatan</dt><dd><?= e((string) $d['note']) ?> <a href="<?= e(co_url($v, 2)) ?>#langkah">Ubah</a></dd></div>
+<?php endif; ?>
         </dl>
 
+<?php $messages = co_draft_messages(); ?>
         <ul class="review-lines">
 <?php foreach ($v['lines'] as $line): ?>
-            <li><span><?= e($line['name']) ?> <small>&times; <?= (int) $line['qty'] ?></small></span><span><?= e(rupiah($line['subtotal'])) ?></span></li>
+            <li>
+                <span><?= e($line['name']) ?> <small>&times; <?= (int) $line['qty'] ?></small>
+<?php if (($line['category'] ?? '') === 'birthday_cake' && !empty($messages[(int) $line['id']])): ?>
+                    <small class="co-cake-msg">Tulisan: “<?= e((string) $messages[(int) $line['id']]) ?>” <a href="<?= e(co_url($v, 1)) ?>#langkah">Ubah</a></small>
+<?php endif; ?>
+                </span>
+                <span><?= e(rupiah($line['subtotal'])) ?></span>
+            </li>
 <?php endforeach; ?>
         </ul>
-        <p class="co-total co-total--grand"><span>Total pembayaran</span><strong><?= e(rupiah($v['total'])) ?></strong></p>
+<?php $ship = (int) ($v['shipping'] ?? 0); ?>
+        <div class="co-sums">
+            <p class="co-total co-total--sub"><span>Subtotal produk</span><span><?= e(rupiah($v['total'])) ?></span></p>
+            <p class="co-total co-total--sub"><span>Ongkos kirim<?= $isDelivery && !empty($d['district']) ? ' (Kec. ' . e((string) $d['district']) . ')' : ' (ambil sendiri)' ?></span><span><?= e(shipping_fee_text($ship)) ?></span></p>
+        </div>
+        <p class="co-total co-total--grand"><span>Total pembayaran</span><strong><?= e(rupiah($v['total'] + $ship)) ?></strong></p>
 
 <?php if (!empty($err['pay'])): ?>
         <p class="alert alert--error" role="alert"><?= icon('alert') ?><span><?= e($err['pay']) ?></span></p>

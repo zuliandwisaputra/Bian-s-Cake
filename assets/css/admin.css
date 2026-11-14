@@ -1056,3 +1056,315 @@
     background: var(--butter-2);
     font-size: var(--fs-xs);
 }
+
+/* Tulisan di kue & catatan pembeli */
+.od-cake-msg {
+    display: block;
+    margin-top: 2px;
+    font-weight: 500;
+    font-style: italic;
+    color: var(--raspberry-deep);
+}
+
+.od-note {
+    border-color: #FBE3A6;
+    background: var(--butter-2);
+}
+
+@media (max-width: 680px) {
+    .adm-table td[data-label="Produk"].adm-name {
+        flex-direction: column;
+        align-items: flex-end;
+    }
+}
+
+/* Riwayat status di detail pesanan admin */
+.od-track {
+    padding-top: var(--space-3);
+    border-top: 1px dashed var(--line);
+}
+
+.od-track summary {
+    margin-bottom: var(--space-3);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--cocoa-2);
+    cursor: pointer;
+}
+
+/* ---------- Akun saya (admin/account.php) ---------- */
+.admin-top__account {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 4px 4px 4px var(--space-3);
+    border-radius: var(--radius-pill, 999px);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color .2s var(--ease);
+}
+
+.admin-top__account:hover {
+    background: var(--strawberry);
+}
+
+.admin-top__account:focus-visible {
+    outline: 3px solid var(--raspberry);
+    outline-offset: 2px;
+}
+
+.acc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: var(--space-5);
+    align-items: start;
+}
+
+.acc-form {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.acc-optional {
+    font-weight: 500;
+    color: var(--cocoa-2);
+}
+
+.od-sum--ship {
+    font-weight: 500;
+    color: var(--cocoa-2);
+}
+
+/* ---------- Ongkos kirim (admin/shipping.php) ---------- */
+.ship-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.ship-head .adm-note {
+    flex: 1 1 320px;
+    max-width: 62ch;
+}
+
+.ship-fill {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.ship-fill__label {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+}
+
+.ship-fill .input {
+    width: 8.5rem;
+    min-height: 40px;
+}
+
+.ship-table tbody th[scope="row"] {
+    background: none;
+    color: var(--cocoa);
+    font-size: var(--fs-base, 1rem);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: left;
+}
+
+.ship-table td {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+}
+
+.ship-table .ship-fee {
+    width: 10rem;
+    min-height: 40px;
+    text-align: right;
+}
+
+.ship-table .field-error {
+    margin-top: 4px;
+}
+
+.ship-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fs-sm);
+    cursor: pointer;
+}
+
+.ship-switch input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--raspberry);
+}
+
+.ship-table tr.is-off th[scope="row"] {
+    color: #9C878B;
+}
+
+.ship-table tr.is-off .ship-fee {
+    background: var(--frosting);
+    color: #9C878B;
+}
+
+@media (max-width: 680px) {
+    .ship-table tbody tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: var(--space-2) var(--space-3);
+    }
+
+    .ship-table th[scope="row"] {
+        padding: 0;
+        border: 0;
+    }
+
+    .ship-table td[data-label="Melayani"],
+    .ship-table td[data-label="Melayani"]:first-child {
+        justify-content: flex-end;
+        padding: 0;
+    }
+
+    .ship-table td[data-label="Melayani"]::before {
+        display: none;
+    }
+
+    .ship-table td[data-label="Ongkir (Rp)"] {
+        grid-column: 1 / -1;
+        flex-wrap: wrap;
+    }
+
+    .ship-table .ship-fee {
+        width: 9rem;
+    }
+
+    .ship-table .field-error {
+        flex-basis: 100%;
+        justify-content: flex-end;
+    }
+}
+
+/* ---------- Laporan penjualan (admin/report.php) ---------- */
+.rep-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    padding: var(--space-4) var(--space-5);
+}
+
+.rep-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.rep-preset {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    color: var(--cocoa);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease);
+}
+
+.rep-preset:hover {
+    border-color: var(--strawberry-2);
+    color: var(--raspberry-deep);
+}
+
+.rep-preset.is-active {
+    border-color: var(--raspberry);
+    background: var(--raspberry);
+    color: var(--white);
+}
+
+.rep-preset:focus-visible {
+    outline: 3px solid var(--raspberry);
+    outline-offset: 2px;
+}
+
+.rep-range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.rep-table .num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.rep-table td small {
+    color: var(--cocoa-2);
+}
+
+.rep-items {
+    max-width: 22rem;
+}
+
+.rep-share {
+    display: inline-block;
+    width: 90px;
+    height: 8px;
+    margin-right: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--strawberry);
+    vertical-align: middle;
+    overflow: hidden;
+}
+
+.rep-share__bar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--raspberry);
+}
+
+.rep-share__pct {
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 680px) {
+    .rep-filter {
+        padding: var(--space-4);
+    }
+
+    .rep-table .num {
+        text-align: right;
+    }
+
+    .rep-items {
+        max-width: none;
+    }
+}
+
+/* Angka rupiah di kartu kecil: cukup satu baris */
+.stat__value--money {
+    font-size: clamp(1.35rem, 1rem + 1vw, 1.7rem);
+    white-space: nowrap;
+}
+
+.rep-share-wrap {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}

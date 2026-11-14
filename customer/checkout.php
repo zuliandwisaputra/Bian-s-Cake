@@ -122,7 +122,11 @@ if ($state === 'ok') {
 if ($state === 'ok') {
     $needsDate  = $co['needs_date'];
     $dateOk     = !$needsDate || co_draft_date() !== null;
-    $deliveryOk = co_delivery_ready();
+    $rates      = shipping_rates($pdo);
+    $deliveryOk = co_delivery_ready($rates);
+    $draftNow   = co_draft();
+    // Ongkir pesanan ini (dihitung dari tabel tarif; null = belum ada pilihan pengiriman yang valid)
+    $shipFee    = $deliveryOk ? shipping_fee($rates, (string) $draftNow['method'], (string) ($draftNow['district'] ?? '')) : null;
     $maxStep    = !$dateOk ? 1 : (!$deliveryOk ? 2 : 3);
 
     $reqStep = (isset($_GET['step']) && is_string($_GET['step'])) ? filter_var($_GET['step'], FILTER_VALIDATE_INT) : false;
@@ -143,7 +147,21 @@ if ($state === 'ok') {
         'pay_ready' => midtrans_ready(),
         'draft' => array_merge(co_draft(), $coOld), 'errors' => $coErrors,
         'lines' => $co['lines'], 'total' => $co['total'], 'store' => co_store_location(),
+        'rates' => $rates, 'shipping' => $shipFee,
     ];
+}
+
+/** Total di ringkasan samping: bila ongkir sudah diketahui, tampilkan subtotal + ongkir + total. */
+function co_summary_totals(int $itemsCents, ?array $coView): void
+{
+    $ship = $coView['shipping'] ?? null;
+    if ($ship === null || ($coView['draft']['method'] ?? '') !== 'delivery') {
+        echo '                    <p class="co-total"><span>Total</span><strong>' . e(rupiah($itemsCents / 100)) . "</strong></p>\n";
+        return;
+    }
+    echo '                    <p class="co-total co-total--sub"><span>Subtotal</span><span>' . e(rupiah($itemsCents / 100)) . "</span></p>\n";
+    echo '                    <p class="co-total co-total--sub"><span>Ongkos kirim</span><span>' . e(shipping_fee_text((int) $ship)) . "</span></p>\n";
+    echo '                    <p class="co-total"><span>Total</span><strong>' . e(rupiah($itemsCents / 100 + (int) $ship)) . "</strong></p>\n";
 }
 
 // ---------- 3. Data tampilan ----------
@@ -233,7 +251,7 @@ require __DIR__ . '/../includes/navbar_logo.php';
 <?php endif; ?>
                         </div>
                     </div>
-                    <p class="co-total"><span>Total</span><strong><?= e(rupiah($totalCents / 100)) ?></strong></p>
+<?php co_summary_totals($totalCents, $coView); ?>
 <?php else: ?>
                     <ul class="co-lines">
 <?php foreach ($cartData['lines'] as $line): ?>
@@ -251,7 +269,7 @@ require __DIR__ . '/../includes/navbar_logo.php';
                         </li>
 <?php endforeach; ?>
                     </ul>
-                    <p class="co-total"><span>Total</span><strong><?= e(cart_money($cartData['total_cents'])) ?></strong></p>
+<?php co_summary_totals((int) $cartData['total_cents'], $coView); ?>
 <?php endif; ?>
                 </aside>
 

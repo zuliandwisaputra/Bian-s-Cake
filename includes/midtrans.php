@@ -15,6 +15,8 @@
  * Kegagalan dicatat ke storage/midtrans.log.php (tidak pernah berisi Server Key).
  */
 
+require_once __DIR__ . '/helpers.php';
+
 if (!function_exists('midtrans_config')) {
     function midtrans_config(): array
     {
@@ -172,6 +174,10 @@ function midtrans_fetch_status(string $gatewayOrderId): array
         midtrans_log('Server Key ditolak Midtrans (401). Periksa config/midtrans.php dan mode sandbox/produksi.');
         return ['ok' => false, 'found' => false, 'data' => null, 'error' => 'Server Key ditolak (401).'];
     }
+    if ($res['code'] === 403 || $inner === '403') {
+        midtrans_log('Server Key tidak punya izin (403) untuk cek status. Di dashboard Midtrans beri izin Core API = Read dan Snap Checkout = Write.');
+        return ['ok' => false, 'found' => false, 'data' => null, 'error' => 'Server Key tidak punya izin (403).'];
+    }
     if ($res['code'] < 200 || $res['code'] >= 300 || !is_array($data) || !isset($data['transaction_status'])) {
         midtrans_log('Cek status ' . $gatewayOrderId . ' balasan tak terduga: HTTP ' . $res['code']);
         return ['ok' => false, 'found' => false, 'data' => null, 'error' => 'Balasan Midtrans tidak dikenali (HTTP ' . $res['code'] . ').'];
@@ -283,7 +289,8 @@ function midtrans_apply_status(PDO $pdo, string $gatewayOrderId, array $status):
         }
 
         $pdo->prepare('UPDATE payments SET status = :s WHERE id = :id')->execute(['s' => $map['payment'], 'id' => $row['payment_id']]);
-        $pdo->prepare('UPDATE orders SET status = :s WHERE id = :id')->execute(['s' => $map['order'], 'id' => $orderId]);
+        $setPaidAt = ($map['order'] === 'paid' && orders_has_tracking($pdo)) ? ', paid_at = COALESCE(paid_at, NOW())' : '';
+        $pdo->prepare('UPDATE orders SET status = :s' . $setPaidAt . ' WHERE id = :id')->execute(['s' => $map['order'], 'id' => $orderId]);
         $pdo->commit();
 
         if ($current === 'cancelled' && $map['order'] === 'paid') {
