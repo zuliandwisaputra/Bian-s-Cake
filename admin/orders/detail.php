@@ -13,6 +13,7 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/products_admin.php';   // admin_flash(), PRODUCT_CATEGORIES
 require_once __DIR__ . '/../../includes/csrf.php';
 require_once __DIR__ . '/../../includes/orders_admin.php';
+require_once __DIR__ . '/../../includes/order_timeline.php';
 
 $q      = admin_clean_query($_GET['q'] ?? '');
 $page   = orders_clean_page($_GET['page'] ?? null);
@@ -186,6 +187,10 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
                             <div><dt>Pengerjaan</dt><dd><?= $stepText !== '-' ? '<span class="badge badge--plain">' . e($stepText) . '</span>' : '-' ?></dd></div>
                             <div><dt>Total harga</dt><dd class="od-total"><?= e(rupiah($order['total'])) ?></dd></div>
                         </dl>
+                        <details class="od-track"<?= $order['status'] === 'paid' ? ' open' : '' ?>>
+                            <summary>Riwayat status (dilihat pembeli)</summary>
+                            <?php order_timeline_render(order_timeline($order), 'track--compact'); ?>
+                        </details>
 
 <?php if (empty($actions)): ?>
                         <p class="adm-note">

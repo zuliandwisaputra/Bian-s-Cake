@@ -184,6 +184,7 @@ function orders_find(PDO $pdo, int $id, bool $hasFulfillment): ?array
     $stmt = $pdo->prepare(
         'SELECT o.id, o.user_id, o.date, o.status, o.total, u.name AS customer, u.email AS customer_email'
         . ($hasFulfillment ? ', o.fulfillment_status' : '')
+        . (orders_has_tracking($pdo) ? ', o.paid_at, o.processing_at, o.ready_at, o.completed_at' : '')
         . (orders_has_checkout($pdo) ? ', o.delivery_method, o.scheduled_date, o.recipient_name, o.contact_phone, o.delivery_district, o.delivery_village, o.delivery_rt, o.delivery_rw, o.delivery_address, o.order_note' : '')
         . ' FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = :id LIMIT 1'
     );
@@ -258,10 +259,17 @@ function orders_available_actions(array $order, array $payments, bool $hasFulfil
         $current = (string) ($order['fulfillment_status'] ?? 'not_started');
         $next    = FULFILLMENT_NEXT[$current] ?? null;
         if ($next !== null) {
+            $label = FULFILLMENT_ACTION_LABELS[$next];
+            $state = FULFILLMENT_LABELS[$next];
+            if ($next === 'ready' && ($order['delivery_method'] ?? '') === 'delivery') {
+                [$label, $state] = ['Tandai Sedang Diantar', 'Sedang Diantar'];
+            } elseif ($next === 'ready' && ($order['delivery_method'] ?? '') === 'pickup') {
+                [$label, $state] = ['Tandai Siap Diambil', 'Siap Diambil'];
+            }
             $actions['advance_fulfillment'] = [
-                'label'   => FULFILLMENT_ACTION_LABELS[$next],
+                'label'   => $label,
                 'style'   => 'light',
-                'confirm' => 'Ubah status pengerjaan menjadi "' . FULFILLMENT_LABELS[$next] . '"?',
+                'confirm' => 'Ubah status pengerjaan menjadi "' . $state . '"? Pembeli akan melihat perubahan ini di halaman pesanannya.',
             ];
         }
     }
@@ -305,7 +313,8 @@ function orders_apply_action(PDO $pdo, int $orderId, string $action, bool $hasFu
             $accept   = $action === 'accept_payment';
             $payment  = $pdo->prepare("UPDATE payments SET status = :new WHERE order_id = :id AND status = 'waiting_verification'");
             $payment->execute(['new' => $accept ? 'accepted' : 'rejected', 'id' => $orderId]);
-            $orderUpd = $pdo->prepare("UPDATE orders SET status = :new WHERE id = :id AND status = 'waiting_verification'");
+            $paidAt   = ($accept && orders_has_tracking($pdo)) ? ', paid_at = COALESCE(paid_at, NOW())' : '';
+            $orderUpd = $pdo->prepare("UPDATE orders SET status = :new" . $paidAt . " WHERE id = :id AND status = 'waiting_verification'");
             $orderUpd->execute(['new' => $accept ? 'paid' : 'payment_rejected', 'id' => $orderId]);
             if ($payment->rowCount() < 1 || $orderUpd->rowCount() !== 1) {
                 throw new RuntimeException('conflict');
@@ -323,7 +332,10 @@ function orders_apply_action(PDO $pdo, int $orderId, string $action, bool $hasFu
         } else { // advance_fulfillment
             $current = (string) ($order['fulfillment_status'] ?? 'not_started');
             $next    = FULFILLMENT_NEXT[$current];
-            $upd     = $pdo->prepare("UPDATE orders SET fulfillment_status = :next WHERE id = :id AND status = 'paid' AND fulfillment_status = :current");
+            // Waktu tiap langkah untuk lacak pesanan (nama kolom dari daftar tetap, bukan input)
+            $timeCol = ['processing' => 'processing_at', 'ready' => 'ready_at', 'completed' => 'completed_at'][$next];
+            $setTime = orders_has_tracking($pdo) ? ', ' . $timeCol . ' = NOW()' : '';
+            $upd     = $pdo->prepare("UPDATE orders SET fulfillment_status = :next" . $setTime . " WHERE id = :id AND status = 'paid' AND fulfillment_status = :current");
             $upd->execute(['next' => $next, 'id' => $orderId, 'current' => $current]);
             if ($upd->rowCount() !== 1) {
                 throw new RuntimeException('conflict');

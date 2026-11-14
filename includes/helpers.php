@@ -101,3 +101,20 @@ if (!function_exists('db_columns_exist')) {
     }
 }
 
+if (!function_exists('orders_has_tracking')) {
+    /** Kolom waktu status (paid_at, processing_at, ready_at, completed_at) sudah ada? */
+    function orders_has_tracking(PDO $pdo): bool
+    {
+        static $cached = null;
+        if ($cached === null) {
+            try {
+                $cached = db_columns_exist($pdo, ['orders' => ['paid_at', 'processing_at', 'ready_at', 'completed_at']]);
+            } catch (PDOException $e) {
+                error_log('Gagal memeriksa kolom waktu status: ' . $e->getMessage());
+                $cached = false;
+            }
+        }
+        return $cached;
+    }
+}
+

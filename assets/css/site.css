@@ -2271,3 +2271,17 @@ a.social-card {
 .review-lines li > span:first-child {
     min-width: 0;
 }
+
+/* Lacak pesanan di halaman pembeli */
+.pay-track {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius);
+    background: var(--frosting);
+    border: 1px solid var(--line);
+}
+
+.pay-track__title {
+    font-size: var(--fs-lg);
+}

@@ -672,3 +672,139 @@ button {
         animation-iteration-count: 1 !important;
     }
 }
+
+/* ==========================================================
+   Lacak pesanan (includes/order_timeline.php): dipakai pembeli & admin
+   ========================================================== */
+.track {
+    position: relative;
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.track__step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: var(--space-3);
+    padding-bottom: var(--space-4);
+}
+
+.track__step:last-child {
+    padding-bottom: 0;
+}
+
+/* garis penghubung antarlangkah */
+.track__step:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 17px;
+    top: 36px;
+    bottom: 0;
+    width: 2px;
+    background: var(--line);
+}
+
+.track__step.is-done:not(:last-child)::before {
+    background: var(--pistachio);
+}
+
+.track__dot {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    background: var(--white);
+    color: #B8A3A7;
+}
+
+.track__step.is-done .track__dot {
+    border-color: var(--pistachio);
+    background: var(--pistachio);
+    color: var(--white);
+}
+
+.track__step.is-current .track__dot {
+    border-color: var(--raspberry);
+    background: var(--strawberry);
+    color: var(--raspberry);
+    box-shadow: 0 0 0 4px rgba(176, 39, 92, .12);
+}
+
+.track__step.is-bad .track__dot {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.track__body {
+    padding-top: 6px;
+}
+
+.track__label {
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.track__step.is-todo .track__label {
+    color: #9C878B;
+    font-weight: 600;
+}
+
+.track__step.is-current .track__label {
+    color: var(--raspberry-deep);
+}
+
+.track__step.is-bad .track__label {
+    color: var(--danger);
+}
+
+.track__time {
+    font-size: var(--fs-xs);
+    color: var(--cocoa-2);
+}
+
+.track__note {
+    margin-top: 2px;
+    font-size: var(--fs-sm);
+    color: var(--cocoa-2);
+}
+
+.track--compact .track__step {
+    grid-template-columns: 28px 1fr;
+    gap: var(--space-2);
+    padding-bottom: var(--space-3);
+}
+
+.track--compact .track__dot {
+    width: 28px;
+    height: 28px;
+}
+
+.track--compact .track__step:not(:last-child)::before {
+    left: 13px;
+    top: 28px;
+}
+
+.track--compact .track__body {
+    padding-top: 3px;
+    font-size: var(--fs-sm);
+}
+
+.track--compact .track__note {
+    display: none;
+}
+
+@keyframes bc-track-ring {
+    from { box-shadow: 0 0 0 0 rgba(176, 39, 92, .4); }
+    to   { box-shadow: 0 0 0 12px rgba(176, 39, 92, 0); }
+}
+
+.js-motion .track__step.is-current .track__dot {
+    animation: bc-track-ring 1.6s ease-out .6s 3;
+}

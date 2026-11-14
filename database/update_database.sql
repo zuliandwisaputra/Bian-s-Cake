@@ -6,7 +6,8 @@
 -- data yang sudah ada tidak diubah. (Instalasi baru cukup bians_cake.sql.)
 --
 -- Yang dilakukan:
---   1. orders   : kolom fulfillment_status, kolom pengiriman (termasuk RT dan RW), catatan pembeli;
+--   1. orders   : kolom fulfillment_status, waktu tiap status (lacak pesanan),
+--                 kolom pengiriman (termasuk RT dan RW), catatan pembeli;
 --      order_details: tulisan di kue
 --   2. payments : metode MIDTRANS + kolom data Midtrans
 --   3. tabel cart_items (keranjang customer tetap ada setelah keluar lalu masuk lagi)
@@ -37,7 +38,11 @@ DELIMITER ;
 
 -- 1. orders: status pengerjaan + data pengiriman
 CALL bc_tambah_kolom('orders', 'fulfillment_status', "ENUM('not_started','processing','ready','completed') NOT NULL DEFAULT 'not_started' AFTER `status`");
-CALL bc_tambah_kolom('orders', 'delivery_method',   "ENUM('pickup','delivery') NULL AFTER `fulfillment_status`");
+CALL bc_tambah_kolom('orders', 'paid_at',           "DATETIME NULL AFTER `fulfillment_status`");
+CALL bc_tambah_kolom('orders', 'processing_at',     "DATETIME NULL AFTER `paid_at`");
+CALL bc_tambah_kolom('orders', 'ready_at',          "DATETIME NULL AFTER `processing_at`");
+CALL bc_tambah_kolom('orders', 'completed_at',      "DATETIME NULL AFTER `ready_at`");
+CALL bc_tambah_kolom('orders', 'delivery_method',   "ENUM('pickup','delivery') NULL AFTER `completed_at`");
 CALL bc_tambah_kolom('orders', 'scheduled_date',    "DATE NULL AFTER `delivery_method`");
 CALL bc_tambah_kolom('orders', 'recipient_name',    "VARCHAR(100) NULL AFTER `scheduled_date`");
 CALL bc_tambah_kolom('orders', 'contact_phone',     "VARCHAR(20) NULL AFTER `recipient_name`");

@@ -15,6 +15,8 @@
  * Kegagalan dicatat ke storage/midtrans.log.php (tidak pernah berisi Server Key).
  */
 
+require_once __DIR__ . '/helpers.php';
+
 if (!function_exists('midtrans_config')) {
     function midtrans_config(): array
     {
@@ -287,7 +289,8 @@ function midtrans_apply_status(PDO $pdo, string $gatewayOrderId, array $status):
         }
 
         $pdo->prepare('UPDATE payments SET status = :s WHERE id = :id')->execute(['s' => $map['payment'], 'id' => $row['payment_id']]);
-        $pdo->prepare('UPDATE orders SET status = :s WHERE id = :id')->execute(['s' => $map['order'], 'id' => $orderId]);
+        $setPaidAt = ($map['order'] === 'paid' && orders_has_tracking($pdo)) ? ', paid_at = COALESCE(paid_at, NOW())' : '';
+        $pdo->prepare('UPDATE orders SET status = :s' . $setPaidAt . ' WHERE id = :id')->execute(['s' => $map['order'], 'id' => $orderId]);
         $pdo->commit();
 
         if ($current === 'cancelled' && $map['order'] === 'paid') {

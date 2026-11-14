@@ -56,6 +56,10 @@ CREATE TABLE IF NOT EXISTS `orders` (
                        NOT NULL DEFAULT 'pending_payment',
   `fulfillment_status` ENUM('not_started','processing','ready','completed')
                        NOT NULL DEFAULT 'not_started',
+  `paid_at`            DATETIME NULL,                    -- waktu pembayaran diterima
+  `processing_at`      DATETIME NULL,                    -- waktu kue mulai dibuat
+  `ready_at`           DATETIME NULL,                    -- waktu siap diambil / diantar
+  `completed_at`       DATETIME NULL,                    -- waktu pesanan selesai
   `delivery_method`    ENUM('pickup','delivery') NULL,   -- ambil sendiri / diantar
   `scheduled_date`     DATE NULL,                        -- tanggal ambil/antar (Birthday Cake)
   `recipient_name`     VARCHAR(100) NULL,                -- nama penerima / pengambil

@@ -1077,3 +1077,17 @@
         align-items: flex-end;
     }
 }
+
+/* Riwayat status di detail pesanan admin */
+.od-track {
+    padding-top: var(--space-3);
+    border-top: 1px dashed var(--line);
+}
+
+.od-track summary {
+    margin-bottom: var(--space-3);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--cocoa-2);
+    cursor: pointer;
+}

@@ -32,7 +32,7 @@ $loadError = false;
 try {
     $hasFul = orders_has_fulfillment($pdo);
     $stmt = $pdo->prepare(
-        'SELECT id, date, status, total' . ($hasFul ? ', fulfillment_status' : '') . '
+        'SELECT id, date, status, total' . ($hasFul ? ', fulfillment_status' : '') . (orders_has_checkout($pdo) ? ', delivery_method' : '') . '
            FROM orders WHERE user_id = :u
           ORDER BY date DESC, id DESC
           LIMIT ' . (int) MY_ORDERS_LIMIT
@@ -72,10 +72,12 @@ function my_order_status(array $o): array
         case 'cancelled':
             return ['Dibatalkan', 'badge--off', 'Pesanan dibatalkan atau melewati batas waktu pembayaran.'];
         case 'paid':
+            $method = (string) ($o['delivery_method'] ?? '');
             $steps = [
                 'not_started' => ['Pembayaran diterima', 'Pesananmu masuk antrean pembuatan.'],
                 'processing'  => ['Sedang dibuat', 'Kuemu sedang kami siapkan.'],
-                'ready'       => ['Siap diambil/dikirim', 'Kuemu sudah siap.'],
+                'ready'       => $method === 'delivery' ? ['Sedang diantar', 'Kue sedang dalam perjalanan ke alamatmu.']
+                               : ($method === 'pickup' ? ['Siap diambil', 'Kuemu sudah siap, silakan ambil di toko.'] : ['Siap diambil/dikirim', 'Kuemu sudah siap.']),
                 'completed'   => ['Selesai', 'Terima kasih sudah memesan di Bian’s Cake.'],
             ];
             [$text, $note] = $steps[$o['fulfillment_status'] ?? 'not_started'] ?? $steps['not_started'];
@@ -144,6 +146,8 @@ require __DIR__ . '/../includes/navbar.php';
                         <span class="order-row__total"><?= e(rupiah($o['total'])) ?></span>
 <?php if ($o['status'] === 'pending_payment'): ?>
                         <a class="btn btn--sm" href="payment.php?order=<?= (int) $o['id'] ?>">Bayar</a>
+<?php elseif ($o['status'] === 'paid'): ?>
+                        <a class="btn btn--sm btn--soft" href="payment.php?order=<?= (int) $o['id'] ?>"><?= icon('truck', 'ico--sm') ?> Lacak pesanan</a>
 <?php else: ?>
                         <a class="btn btn--sm btn--ghost" href="payment.php?order=<?= (int) $o['id'] ?>">Lihat detail</a>
 <?php endif; ?>
