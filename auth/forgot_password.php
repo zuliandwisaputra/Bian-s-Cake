@@ -4,16 +4,17 @@
  * Pesan hasil SELALU sama, email terdaftar atau tidak.
  */
 
-session_set_cookie_params([
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-session_start();
+require_once __DIR__ . '/../includes/bootstrap.php';
+bc_session_start();
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/password_reset.php';
+require_once __DIR__ . '/../includes/rate_limit.php';
+
+const FORGOT_WINDOW = 900;   // maks. 10 permintaan per IP per 15 menit
+const FORGOT_MAX_IP = 10;
 
 // Sudah login: tidak perlu reset
 if (!empty($_SESSION['user_id']) && !empty($_SESSION['role'])) {
@@ -28,8 +29,15 @@ $done  = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = strtolower(trim((string) ($_POST['email'] ?? '')));
 
+    $forgotWait = rate_limit_wait('forgot', rate_limit_ip(), FORGOT_MAX_IP, FORGOT_WINDOW);
+    if ($forgotWait === 0) {
+        rate_limit_hit('forgot', rate_limit_ip(), FORGOT_WINDOW);   // setiap permintaan dihitung
+    }
+
     if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         $error = 'Sesi formulir berakhir. Muat ulang halaman lalu coba lagi.';
+    } elseif ($forgotWait > 0) {
+        $error = 'Terlalu banyak permintaan. Coba lagi dalam ' . rate_limit_minutes($forgotWait) . '.';
     } elseif ($email === '' || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Masukkan alamat email yang valid.';
     } elseif (pr_mode() === 'direct') {

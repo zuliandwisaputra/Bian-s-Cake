@@ -12,18 +12,11 @@
  * Menyediakan $baseUrl (mis. "/Bian's Cake").
  */
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params([
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    session_start();
-}
+require_once __DIR__ . '/bootstrap.php';
+bc_session_start();
 
 // Hitung base URL project agar redirect benar dari folder mana pun
-$docRoot = rtrim(str_replace('\\', '/', (string) realpath($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
-$project = str_replace('\\', '/', (string) realpath(__DIR__ . '/..'));
-$baseUrl = substr($project, strlen($docRoot));
+$baseUrl = bc_base_url();
 
 // Versi ter-encode untuk header Location (nama folder boleh berisi spasi/apostrof)
 $adminBaseEncoded = implode('/', array_map('rawurlencode', explode('/', $baseUrl)));

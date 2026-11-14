@@ -1,7 +1,7 @@
 -- Akun admin awal untuk testing (HANYA data, tidak mengubah struktur tabel)
 -- Email    : admin@bianscake.com
 -- Password : Admin123!   (ganti setelah testing)
-USE `bians_cake`;
+-- Jalankan pada database yang sedang dipilih (HeidiSQL: klik database dulu; phpMyAdmin: pilih database lalu Import)
 
 INSERT INTO `users` (`name`, `email`, `password`, `role`)
 VALUES (

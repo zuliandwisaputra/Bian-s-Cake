@@ -8,6 +8,8 @@
 --   (aman diulang, hanya menambah yang belum ada).
 -- ============================================================
 
+-- Untuk HOSTING (phpMyAdmin): hapus baris CREATE DATABASE ... sampai USE `bians_cake`; di bawah,
+-- lalu impor file ini ke database yang sudah dibuat di panel hosting.
 CREATE DATABASE IF NOT EXISTS `bians_cake`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;

@@ -4,14 +4,16 @@
  * Role selalu 'customer' (tidak pernah diambil dari input pengguna).
  */
 
-session_set_cookie_params([
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-session_start();
+require_once __DIR__ . '/../includes/bootstrap.php';
+bc_session_start();
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/order_guard.php';
+require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/rate_limit.php';
+
+const REGISTER_WINDOW = 3600;   // maks. 10 akun baru per IP per jam (cegah akun spam)
+const REGISTER_MAX_IP = 10;
 
 // Jika sudah login, arahkan sesuai role
 if (!empty($_SESSION['user_id']) && !empty($_SESSION['role'])) {
@@ -23,7 +25,11 @@ $errors = [];
 $name   = '';
 $email  = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrf_verify($_POST['csrf_token'] ?? null)) {
+    $errors['general'] = 'Sesi formulir berakhir. Muat ulang halaman lalu coba lagi.';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && ($regWait = rate_limit_wait('register', rate_limit_ip(), REGISTER_MAX_IP, REGISTER_WINDOW)) > 0) {
+    $errors['general'] = 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi dalam ' . rate_limit_minutes($regWait) . '.';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name            = trim($_POST['name'] ?? '');
     $email           = strtolower(trim($_POST['email'] ?? ''));
     $password        = $_POST['password'] ?? '';
@@ -73,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'role'     => 'customer',
             ]);
 
+            rate_limit_hit('register', rate_limit_ip(), REGISTER_WINDOW);
             header('Location: login.php?registered=1');
             exit;
         } catch (PDOException $e) {
@@ -87,10 +94,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-function e(string $value): string
-{
-    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
-}
 ?>
 <?php
 require_once __DIR__ . '/../includes/auth_layout.php';
@@ -109,6 +112,7 @@ $invalid    = static fn(string $k): string => !empty($errors[$k]) ? ' aria-inval
 <?php endif; ?>
 
             <form class="auth__form" method="post" action="register.php" novalidate>
+                <?= csrf_field() ?>
                 <div class="field">
                     <label for="name">Nama</label>
                     <input type="text" id="name" name="name" value="<?= e($name) ?>" maxlength="100" autocomplete="name" required<?= $invalid('name') ?>>

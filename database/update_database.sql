@@ -16,10 +16,12 @@
 --   5. tabel shipping_rates (ongkos kirim per kecamatan, berisi tarif contoh)
 --   6. MENGHAPUS tabel chats dan messages (fitur chat tidak dipakai; diganti WhatsApp)
 --
--- Cara pakai (HeidiSQL): klik database bians_cake -> File -> Load SQL file ->
--- pilih file ini -> tekan F9. Selesai jika tidak ada pesan error merah.
+-- Cara pakai:
+--   HeidiSQL (Laragon): klik database bians_cake -> File -> Load SQL file -> pilih file ini -> F9.
+--   phpMyAdmin (hosting): klik nama database di kiri -> tab Import -> pilih file ini -> Import/Go.
+-- Database yang sedang dipilih yang diperbarui (nama database di hosting boleh berbeda).
+-- Selesai jika tidak ada pesan error merah.
 -- ============================================================
-USE `bians_cake`;
 
 -- Prosedur bantu sementara: tambah kolom hanya jika belum ada
 DROP PROCEDURE IF EXISTS bc_tambah_kolom;

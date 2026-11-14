@@ -1,0 +1,49 @@
+# ============================================================
+# Bian's Cake - pengaturan server (Apache / LiteSpeed: Laragon & kebanyakan hosting)
+# ============================================================
+
+# Jangan tampilkan daftar isi folder
+Options -Indexes
+DirectoryIndex index.php index.html
+
+# Folder & file yang tidak untuk dibuka dari browser: kode bantu, konfigurasi, file SQL
+# (berisi struktur database & akun admin), log, dokumentasi, dan file tersembunyi (.git dll).
+# Semuanya dijawab "404 Not Found". Folder .well-known tetap terbuka (verifikasi SSL hosting).
+RedirectMatch 404 /(config|database|includes|storage|docs|vendor)(/|$)
+RedirectMatch 404 /\.(?!well-known/)
+RedirectMatch 404 \.(sql|md|log|bak|sh|ini|lock|dist)$
+
+# Header keamanan dasar
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# Kompres halaman, CSS, dan JavaScript agar lebih cepat dibuka di HP
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript application/json image/svg+xml
+</IfModule>
+
+# Simpan CSS/JS/gambar di browser (CSS/JS sudah memakai ?v=versi, jadi perubahan tetap langsung terlihat)
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType image/jpeg "access plus 7 days"
+    ExpiresByType image/png "access plus 7 days"
+    ExpiresByType image/webp "access plus 7 days"
+    ExpiresByType image/svg+xml "access plus 7 days"
+</IfModule>
+
+# ------------------------------------------------------------
+# SETELAH SSL (https) AKTIF di hosting: hapus tanda # pada 6 baris di bawah
+# agar semua pengunjung otomatis memakai https. Jangan diaktifkan di Laragon.
+# ------------------------------------------------------------
+# <IfModule mod_rewrite.c>
+#     RewriteEngine On
+#     RewriteCond %{HTTPS} !=on
+#     RewriteCond %{HTTP:X-Forwarded-Proto} !https
+#     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# </IfModule>
