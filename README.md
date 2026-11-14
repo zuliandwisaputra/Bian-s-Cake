@@ -64,18 +64,23 @@ maupun hosting PHP biasa.
 - **Menu kue** per kategori (Birthday Cake dan Kue Basah), pencarian nama kue, dan halaman detail dengan deskripsi serta spesifikasi.
 - **Keranjang** yang tersimpan di akun: isinya tetap ada setelah keluar lalu masuk lagi. Keranjang yang diisi sebelum login ikut digabung.
 - **Pemesanan 3 langkah**
-  1. **Tanggal**: birthday cake dijadwalkan 3 atau 7 hari setelah pesan.
-  2. **Pengiriman**: diantar ke seluruh Kabupaten Indramayu (kecamatan, desa, RT/RW, alamat) atau ambil sendiri di toko.
+  1. **Tanggal**: birthday cake dijadwalkan 3 atau 7 hari setelah pesan, lengkap dengan **tulisan di kue** (mis. "Happy Birthday Zeeshan").
+  2. **Pengiriman**: diantar ke seluruh Kabupaten Indramayu (kecamatan, desa, RT/RW, alamat) dengan **ongkos kirim per kecamatan**, atau ambil sendiri di toko. Bisa menambah catatan untuk toko.
   3. **Bayar**: popup Midtrans Snap (QRIS, e-wallet, transfer bank/virtual account, kartu).
-- **Pesanan saya**: status setiap pesanan (menunggu pembayaran, sedang dibuat, siap, selesai) dan bayar ulang pesanan yang belum dibayar.
+- **Pesanan saya** dan **lacak pesanan**: seperti di marketplace, pembeli melihat langkah pesanan (dibayar, kue sedang dibuat, sedang diantar / siap diambil, selesai) lengkap dengan jamnya, dan bisa membayar ulang pesanan yang belum dibayar.
 - **WhatsApp**: tanya tentang kue tertentu dan tombol **Kue Kustom** dengan pesan pembuka otomatis.
 - **Akun**: daftar, masuk, dan lupa password.
 
 ### Untuk admin
 - **Dashboard**: total pendapatan, pesanan, pelanggan, produk, dan pesanan terbaru.
 - **Kelola produk**: tambah, edit, nonaktifkan, dan hapus. Produk yang sudah punya riwayat pesanan hanya dinonaktifkan. Unggah foto divalidasi dan dilengkapi pratinjau.
-- **Kelola pesanan**: verifikasi pembayaran manual, batalkan pesanan, dan majukan status pengerjaan (diproses, siap diambil/dikirim, selesai).
+- **Kelola pesanan**: verifikasi pembayaran manual, batalkan pesanan, dan majukan status pengerjaan (diproses, sedang diantar / siap diambil, selesai). Pembeli langsung melihat perubahannya.
+- **Kabari via WhatsApp**: satu klik membuka chat ke nomor pembeli dengan pesan status yang sudah terisi.
+- **Slip dapur**: halaman siap cetak berisi tanggal, kue, tulisan di kue, catatan, dan penerima.
+- **Ongkos kirim**: atur tarif tiap kecamatan, gratis ongkir, atau matikan kecamatan yang belum dilayani.
+- **Laporan penjualan**: pendapatan, produk terlaris, dan daftar pesanan per periode, plus **unduh Excel** (.xlsx).
 - **Histori pemesanan**: pesanan selesai, dibatalkan, atau ditolak, dengan pencarian dan filter tanggal.
+- **Akun saya**: ganti nama, email login, dan password admin.
 
 ### Keamanan
 - Semua query memakai *prepared statement* (PDO). Setiap form dan aksi POST dilindungi token CSRF.
@@ -99,11 +104,12 @@ flowchart LR
     D -->|berhasil| E[Dibayar]
     D -->|gagal| F[Pembayaran Ditolak]
     D -->|lewat batas waktu| G[Dibatalkan]
-    E --> H[Sedang Diproses] --> I[Siap Diambil/Dikirim] --> J[Selesai]
+    E --> H[Kue Sedang Dibuat] --> I[Sedang Diantar /<br>Siap Diambil] --> J[Selesai]
 ```
 
 Status pembayaran (`orders.status`) dan status pengerjaan (`orders.fulfillment_status`) disimpan
-terpisah, sehingga angka pendapatan di dashboard tidak berubah saat pesanan diproses.
+terpisah, sehingga angka pendapatan di dashboard tidak berubah saat pesanan diproses. Waktu tiap langkah
+(`paid_at`, `processing_at`, `ready_at`, `completed_at`) ditampilkan di halaman lacak pesanan.
 
 ## Teknologi
 
@@ -115,6 +121,7 @@ terpisah, sehingga angka pendapatan di dashboard tidak berubah saat pesanan dipr
 | Huruf | Yeseva One, Plus Jakarta Sans, Pinyon Script (Google Fonts) |
 | Pembayaran | Midtrans Snap (dipanggil dengan cURL, tanpa SDK) |
 | Email (opsional) | PHPMailer, hanya untuk mode Lupa Password lewat email |
+| Laporan Excel | File .xlsx ditulis langsung oleh PHP (ekstensi zip bawaan Laragon), tanpa library |
 
 ## Menjalankan di komputer (Laragon)
 
@@ -125,7 +132,8 @@ terpisah, sehingga angka pendapatan di dashboard tidak berubah saat pesanan dipr
    - `database/seed_admin.sql` (akun admin pertama; email dan password awal tertulis di file itu)
 4. **Sesuaikan koneksi** di `config/database.php` bila MySQL kamu memakai password.
 5. Buka `http://localhost/Bian's Cake` di browser.
-6. Masuk sebagai admin, lalu **segera ganti password admin bawaan**.
+6. Masuk sebagai admin, lalu **segera ganti password admin bawaan** lewat menu **Akun saya**.
+7. Atur **Ongkos Kirim** di panel admin (tarif awal hanya contoh).
 
 Sudah punya database dari versi sebelumnya? Jangan jalankan `bians_cake.sql`. Jalankan
 `database/update_database.sql`: file ini hanya menambah tabel/kolom yang belum ada dan aman diulang.
@@ -166,8 +174,8 @@ Bian's Cake/
 
 - [ ] Mendaftar Midtrans dan mengaktifkan pembayaran Production ([panduan](docs/PANDUAN-MIDTRANS.md))
 - [ ] Online di hosting dan domain sendiri, lalu mengatur *Notification URL* Midtrans
-- [ ] Halaman ganti password untuk admin
 - [ ] Kompres foto produk agar halaman lebih cepat di HP
+- [ ] Pilihan ukuran kue (mis. diameter 16/20/24 cm) dengan harga berbeda
 
 ## Tim
 
