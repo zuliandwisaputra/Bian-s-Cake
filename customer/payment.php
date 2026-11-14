@@ -78,7 +78,7 @@ if ($orderId === false) {
                 }
             }
             $stmt = $pdo->prepare(
-                'SELECT pr.name, d.quantity, d.price FROM order_details d JOIN products pr ON pr.id = d.product_id
+                'SELECT pr.name, d.quantity, d.price, d.cake_message FROM order_details d JOIN products pr ON pr.id = d.product_id
                   WHERE d.order_id = :id ORDER BY d.id'
             );
             $stmt->execute(['id' => $orderId]);
@@ -158,11 +158,21 @@ require __DIR__ . '/../includes/navbar_logo.php';
                     <div><dt><?= icon('pin', 'ico--sm') ?> Lokasi</dt><dd><?= e($store['address']) ?><?php if ($store['map_url'] !== ''): ?> <a href="<?= e($store['map_url']) ?>" target="_blank" rel="noopener noreferrer">Google Maps</a><?php endif; ?></dd></div>
 <?php endif; ?>
 <?php endif; ?>
+<?php if (!empty($order['order_note'])): ?>
+                    <div><dt><?= icon('pencil', 'ico--sm') ?> Catatan</dt><dd><?= e((string) $order['order_note']) ?></dd></div>
+<?php endif; ?>
                 </dl>
 
                 <ul class="review-lines">
 <?php foreach ($lines as $l): ?>
-                    <li><span><?= e($l['name']) ?> <small>&times; <?= (int) $l['quantity'] ?></small></span><span><?= e(rupiah((float) $l['price'] * (int) $l['quantity'])) ?></span></li>
+                    <li>
+                        <span><?= e($l['name']) ?> <small>&times; <?= (int) $l['quantity'] ?></small>
+<?php if (!empty($l['cake_message'])): ?>
+                            <small class="co-cake-msg">Tulisan: “<?= e((string) $l['cake_message']) ?>”</small>
+<?php endif; ?>
+                        </span>
+                        <span><?= e(rupiah((float) $l['price'] * (int) $l['quantity'])) ?></span>
+                    </li>
 <?php endforeach; ?>
                 </ul>
                 <p class="co-total co-total--grand"><span>Total pembayaran</span><strong><?= e(rupiah($order['total'])) ?></strong></p>

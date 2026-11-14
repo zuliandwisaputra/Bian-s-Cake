@@ -2241,3 +2241,33 @@ a.social-card {
 .js-motion .pay-card__icon {
     animation: bc-pop .6s var(--ease-spring) .5s backwards;
 }
+
+/* ==================== Tulisan di kue & catatan ==================== */
+.co-messages {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1.5px dashed var(--strawberry-2);
+    border-radius: var(--radius);
+    background: var(--frosting);
+}
+
+.co-optional {
+    font-weight: 500;
+    color: var(--cocoa-2);
+}
+
+.co-cake-msg {
+    display: block;
+    margin-top: 2px;
+    color: var(--raspberry-deep) !important;
+    font-style: italic;
+}
+
+.co-cake-msg a {
+    font-style: normal;
+}
+
+.review-lines li > span:first-child {
+    min-width: 0;
+}

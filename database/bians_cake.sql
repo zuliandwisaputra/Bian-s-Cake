@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `delivery_rt`        VARCHAR(10) NULL,
   `delivery_rw`        VARCHAR(10) NULL,
   `delivery_address`   VARCHAR(255) NULL,                -- jalan / patokan
+  `order_note`         VARCHAR(255) NULL,                -- catatan pembeli untuk toko
   PRIMARY KEY (`id`),
   KEY `idx_orders_user` (`user_id`),
   CONSTRAINT `fk_orders_user`
@@ -81,6 +82,7 @@ CREATE TABLE IF NOT EXISTS `order_details` (
   `product_id` INT UNSIGNED NOT NULL,
   `quantity`   INT UNSIGNED NOT NULL,
   `price`      DECIMAL(12,2) NOT NULL,           -- harga saat transaksi
+  `cake_message` VARCHAR(100) NULL,            -- tulisan di kue (birthday cake)
   PRIMARY KEY (`id`),
   KEY `idx_od_order` (`order_id`),
   KEY `idx_od_product` (`product_id`),

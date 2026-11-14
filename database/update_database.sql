@@ -6,7 +6,8 @@
 -- data yang sudah ada tidak diubah. (Instalasi baru cukup bians_cake.sql.)
 --
 -- Yang dilakukan:
---   1. orders   : kolom fulfillment_status, kolom pengiriman (termasuk RT dan RW)
+--   1. orders   : kolom fulfillment_status, kolom pengiriman (termasuk RT dan RW), catatan pembeli;
+--      order_details: tulisan di kue
 --   2. payments : metode MIDTRANS + kolom data Midtrans
 --   3. tabel cart_items (keranjang customer tetap ada setelah keluar lalu masuk lagi)
 --   4. tabel password_resets (dipakai jika Lupa Password diubah ke mode 'email')
@@ -45,6 +46,8 @@ CALL bc_tambah_kolom('orders', 'delivery_village',  "VARCHAR(100) NULL AFTER `de
 CALL bc_tambah_kolom('orders', 'delivery_rt',       "VARCHAR(10) NULL AFTER `delivery_village`");
 CALL bc_tambah_kolom('orders', 'delivery_rw',       "VARCHAR(10) NULL AFTER `delivery_rt`");
 CALL bc_tambah_kolom('orders', 'delivery_address',  "VARCHAR(255) NULL AFTER `delivery_rw`");
+CALL bc_tambah_kolom('orders', 'order_note',        "VARCHAR(255) NULL AFTER `delivery_address`");
+CALL bc_tambah_kolom('order_details', 'cake_message', "VARCHAR(100) NULL AFTER `price`");
 
 -- 2. payments: metode Midtrans + data dari Midtrans
 ALTER TABLE `payments` MODIFY COLUMN `method` ENUM('QRIS','MIDTRANS') NOT NULL DEFAULT 'QRIS';

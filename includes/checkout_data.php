@@ -6,7 +6,8 @@
  *
  * Tersimpan sementara di session ($_SESSION['checkout_draft']) sampai pesanan dibuat:
  *   ['date' => 'YYYY-MM-DD'|null, 'method' => 'pickup'|'delivery', 'name', 'phone',
- *    'district', 'village', 'rt', 'rw', 'address']
+ *    'district', 'village', 'rt', 'rw', 'address', 'note',
+ *    'messages' => [product_id => tulisan di kue]]
  */
 
 require_once __DIR__ . '/helpers.php';
@@ -14,6 +15,16 @@ require_once __DIR__ . '/helpers.php';
 const CO_TIMEZONE      = 'Asia/Jakarta';
 const CO_DATE_OPTIONS  = [3, 7];          // pilihan: 3 atau 7 hari dari tanggal pesan
 const CO_MAX_PENDING   = 5;               // batas pesanan "menunggu pembayaran" per pelanggan per jam
+const CO_MESSAGE_MAX   = 60;              // tulisan di kue (karakter)
+const CO_NOTE_MAX      = 255;             // catatan pesanan (karakter)
+
+/** Kolom yang harus ada agar pemesanan bisa diproses (database/update_database.sql). */
+const CO_REQUIRED_COLUMNS = [
+    'orders'        => ['delivery_method', 'scheduled_date', 'recipient_name', 'contact_phone', 'delivery_district',
+                        'delivery_village', 'delivery_rt', 'delivery_rw', 'delivery_address', 'order_note'],
+    'order_details' => ['cake_message'],
+    'payments'      => ['gateway_order_id', 'snap_token', 'payment_type', 'gateway_status'],
+];
 
 /** Kecamatan di Kabupaten Indramayu (31). Pengantaran hanya ke kecamatan berikut. */
 const CO_DISTRICTS = [
@@ -161,7 +172,60 @@ function co_validate_delivery(array $post): array
         }
     }
 
+    // Catatan untuk toko (opsional), mis. "tolong antar sebelum jam 4 sore"
+    $rawNote = (string) ($post['note'] ?? '');
+    if (mb_strlen(trim($rawNote)) > CO_NOTE_MAX) {
+        $errors['note'] = 'Catatan maksimal ' . CO_NOTE_MAX . ' karakter.';
+    }
+    $clean['note'] = co_clean_text($rawNote, CO_NOTE_MAX);
+
     return [$clean, $errors];
+}
+
+/**
+ * Tulisan di kue dari form langkah 1: hanya untuk birthday cake yang ada di pesanan ini.
+ * $raw = $_POST['messages'] ([product_id => teks]); $birthdayIds = id birthday cake di pesanan.
+ * @return array{0: array<int,string>, 1: string} [tulisan bersih per produk, pesan galat atau '']
+ */
+function co_clean_messages($raw, array $birthdayIds): array
+{
+    $clean = [];
+    if (!is_array($raw)) {
+        return [$clean, ''];
+    }
+    foreach ($birthdayIds as $id) {
+        $text = $raw[$id] ?? ($raw[(string) $id] ?? '');
+        if (!is_string($text)) {
+            continue;
+        }
+        if (mb_strlen(trim($text)) > CO_MESSAGE_MAX) {
+            return [$clean, 'Tulisan di kue maksimal ' . CO_MESSAGE_MAX . ' karakter.'];
+        }
+        $text = co_clean_text($text, CO_MESSAGE_MAX);
+        if ($text !== '') {
+            $clean[(int) $id] = $text;
+        }
+    }
+    return [$clean, ''];
+}
+
+/** Tulisan di kue yang tersimpan di draft: [product_id => teks]. */
+function co_draft_messages(): array
+{
+    $m = co_draft()['messages'] ?? [];
+    return is_array($m) ? $m : [];
+}
+
+/** ID produk birthday cake di baris pesanan (hasil co_order_lines). */
+function co_birthday_ids(array $lines): array
+{
+    $ids = [];
+    foreach ($lines as $line) {
+        if (($line['category'] ?? '') === 'birthday_cake') {
+            $ids[] = (int) $line['id'];
+        }
+    }
+    return $ids;
 }
 
 /** Draft pengiriman sudah lengkap & valid? (dipakai untuk membuka langkah 3 dan saat membuat pesanan) */
@@ -246,13 +310,7 @@ function co_schema_ready(PDO $pdo): bool
         return $ready;
     }
     try {
-        $stmt = $pdo->query(
-            "SELECT COUNT(*) FROM information_schema.COLUMNS
-              WHERE TABLE_SCHEMA = DATABASE()
-                AND ((TABLE_NAME = 'orders'   AND COLUMN_NAME IN ('delivery_method','scheduled_date','recipient_name','contact_phone','delivery_district','delivery_village','delivery_rt','delivery_rw','delivery_address'))
-                  OR (TABLE_NAME = 'payments' AND COLUMN_NAME IN ('gateway_order_id','snap_token','payment_type','gateway_status')))"
-        );
-        $ready = ((int) $stmt->fetchColumn()) === 13;
+        $ready = db_columns_exist($pdo, CO_REQUIRED_COLUMNS);
     } catch (PDOException $e) {
         error_log('Cek skema checkout gagal: ' . $e->getMessage());
         $ready = false;

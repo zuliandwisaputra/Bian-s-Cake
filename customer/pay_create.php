@@ -134,8 +134,8 @@ try {
     try {
         $pdo->prepare(
             'INSERT INTO orders (user_id, total, status, delivery_method, scheduled_date, recipient_name, contact_phone,
-                                 delivery_district, delivery_village, delivery_rt, delivery_rw, delivery_address)
-             VALUES (:u, :total, \'pending_payment\', :dm, :sd, :rn, :cp, :dd, :dv, :rt, :rw, :da)'
+                                 delivery_district, delivery_village, delivery_rt, delivery_rw, delivery_address, order_note)
+             VALUES (:u, :total, \'pending_payment\', :dm, :sd, :rn, :cp, :dd, :dv, :rt, :rw, :da, :note)'
         )->execute([
             'u' => $userId, 'total' => $co['total'], 'dm' => $clean['method'], 'sd' => $date,
             'rn' => $clean['name'], 'cp' => $clean['phone'],
@@ -144,12 +144,16 @@ try {
             'rt' => $clean['method'] === 'delivery' ? $clean['rt'] : null,
             'rw' => $clean['method'] === 'delivery' ? $clean['rw'] : null,
             'da' => $clean['method'] === 'delivery' ? $clean['address'] : null,
+            'note' => $clean['note'] !== '' ? $clean['note'] : null,
         ]);
         $orderId = (int) $pdo->lastInsertId();
 
-        $ins = $pdo->prepare('INSERT INTO order_details (order_id, product_id, quantity, price) VALUES (:o, :p, :q, :pr)');
+        // Tulisan di kue dari draft, hanya untuk birthday cake yang ada di pesanan ini
+        $messages = co_draft_messages();
+        $ins = $pdo->prepare('INSERT INTO order_details (order_id, product_id, quantity, price, cake_message) VALUES (:o, :p, :q, :pr, :msg)');
         foreach ($co['lines'] as $line) {
-            $ins->execute(['o' => $orderId, 'p' => $line['id'], 'q' => $line['qty'], 'pr' => $line['unit']]);
+            $msg = ($line['category'] === 'birthday_cake') ? co_clean_text($messages[(int) $line['id']] ?? '', CO_MESSAGE_MAX) : '';
+            $ins->execute(['o' => $orderId, 'p' => $line['id'], 'q' => $line['qty'], 'pr' => $line['unit'], 'msg' => $msg !== '' ? $msg : null]);
         }
 
         $pdo->prepare(

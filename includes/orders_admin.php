@@ -165,13 +165,12 @@ function orders_has_checkout(PDO $pdo): bool
         return $cached;
     }
     try {
-        $stmt = $pdo->query(
-            "SELECT COUNT(*) FROM information_schema.COLUMNS
-              WHERE TABLE_SCHEMA = DATABASE()
-                AND ((TABLE_NAME = 'orders' AND COLUMN_NAME IN ('delivery_method','scheduled_date','recipient_name','contact_phone','delivery_district','delivery_village','delivery_rt','delivery_rw','delivery_address'))
-                  OR (TABLE_NAME = 'payments' AND COLUMN_NAME IN ('payment_type','gateway_status')))"
-        );
-        $cached = ((int) $stmt->fetchColumn()) === 11;
+        $cached = db_columns_exist($pdo, [
+            'orders'        => ['delivery_method', 'scheduled_date', 'recipient_name', 'contact_phone', 'delivery_district',
+                                'delivery_village', 'delivery_rt', 'delivery_rw', 'delivery_address', 'order_note'],
+            'order_details' => ['cake_message'],
+            'payments'      => ['payment_type', 'gateway_status'],
+        ]);
     } catch (PDOException $e) {
         error_log('Gagal memeriksa kolom checkout: ' . $e->getMessage());
         $cached = false;
@@ -185,7 +184,7 @@ function orders_find(PDO $pdo, int $id, bool $hasFulfillment): ?array
     $stmt = $pdo->prepare(
         'SELECT o.id, o.user_id, o.date, o.status, o.total, u.name AS customer, u.email AS customer_email'
         . ($hasFulfillment ? ', o.fulfillment_status' : '')
-        . (orders_has_checkout($pdo) ? ', o.delivery_method, o.scheduled_date, o.recipient_name, o.contact_phone, o.delivery_district, o.delivery_village, o.delivery_rt, o.delivery_rw, o.delivery_address' : '')
+        . (orders_has_checkout($pdo) ? ', o.delivery_method, o.scheduled_date, o.recipient_name, o.contact_phone, o.delivery_district, o.delivery_village, o.delivery_rt, o.delivery_rw, o.delivery_address, o.order_note' : '')
         . ' FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = :id LIMIT 1'
     );
     $stmt->execute(['id' => $id]);
@@ -197,7 +196,8 @@ function orders_find(PDO $pdo, int $id, bool $hasFulfillment): ?array
 function orders_items(PDO $pdo, int $id): array
 {
     $stmt = $pdo->prepare(
-        'SELECT od.id, od.quantity, od.price, p.name, p.category
+        'SELECT od.id, od.quantity, od.price, p.name, p.category'
+        . (orders_has_checkout($pdo) ? ', od.cake_message' : '') . '
            FROM order_details od
            LEFT JOIN products p ON p.id = od.product_id
           WHERE od.order_id = :id

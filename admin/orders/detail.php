@@ -111,7 +111,7 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
 <?php foreach ($items as $item): ?>
 <?php $lineCents = (int) round(((float) $item['price']) * 100) * (int) $item['quantity']; ?>
                                     <tr>
-                                        <td data-label="Produk" class="adm-name"><?= e($item['name'] ?? '(produk tidak tersedia)') ?></td>
+                                        <td data-label="Produk" class="adm-name"><?= e($item['name'] ?? '(produk tidak tersedia)') ?><?php if (!empty($item['cake_message'])): ?><span class="od-cake-msg">Tulisan: “<?= e((string) $item['cake_message']) ?>”</span><?php endif; ?></td>
                                         <td data-label="Kategori"><?= e(PRODUCT_CATEGORIES[$item['category'] ?? ''] ?? '-') ?></td>
                                         <td data-label="Harga"><?= e(rupiah($item['price'])) ?></td>
                                         <td data-label="Jumlah"><?= (int) $item['quantity'] ?></td>
@@ -127,6 +127,13 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
 <?php endif; ?>
 <?php endif; ?>
                     </section>
+
+<?php if (!empty($order['order_note'])): ?>
+                    <section class="adm-card od-note" aria-labelledby="od-note">
+                        <h2 class="adm-card__title" id="od-note"><?= icon('pencil') ?> Catatan pembeli</h2>
+                        <p><?= e((string) $order['order_note']) ?></p>
+                    </section>
+<?php endif; ?>
 
 <?php if (!empty($order['delivery_method'])): ?>
                     <section class="adm-card" aria-labelledby="od-ship">
