@@ -5,7 +5,8 @@
  *   co_render_panel($v)  panel isi langkah yang sedang dibuka
  *
  * $v (disiapkan checkout.php): mode, product_id, qty, needs_date, date_ok, delivery_ok, step,
- *   max_step, schema_ready, pay_ready, draft, errors, lines, total, store
+ *   max_step, schema_ready, pay_ready, draft, errors, lines, total, store,
+ *   rates (tarif ongkir per kecamatan), shipping (ongkir pesanan ini, null bila belum dipilih)
  * Form dikirim ke customer/checkout_save.php (langkah 1-2) dan customer/pay_create.php (langkah 3).
  */
 
@@ -183,10 +184,14 @@ function co_render_panel(array $v): void
                     <select id="co-district" name="district"<?= $inv('district') ?>>
                         <option value="">Pilih kecamatan</option>
 <?php foreach (CO_DISTRICTS as $district): ?>
-                        <option value="<?= e($district) ?>"<?= ($d['district'] ?? '') === $district ? ' selected' : '' ?>><?= e($district) ?></option>
+<?php $fee = shipping_fee($v['rates'] ?? [], 'delivery', $district); ?>
+                        <option value="<?= e($district) ?>"<?= ($d['district'] ?? '') === $district ? ' selected' : '' ?><?= $fee === null ? ' disabled' : '' ?>><?= e($district) ?> &middot; <?= $fee === null ? 'belum melayani' : 'ongkir ' . e(shipping_fee_text($fee)) ?></option>
 <?php endforeach; ?>
                     </select>
                     <?= co_field_error($err, 'district') ?>
+<?php if (empty($err['district'])): ?>
+                    <p class="field-hint">Ongkos kirim dihitung per kecamatan dan ditambahkan ke total.</p>
+<?php endif; ?>
                 </div>
                 <div class="field">
                     <label for="co-village">Desa</label>
@@ -257,7 +262,12 @@ function co_render_panel(array $v): void
             </li>
 <?php endforeach; ?>
         </ul>
-        <p class="co-total co-total--grand"><span>Total pembayaran</span><strong><?= e(rupiah($v['total'])) ?></strong></p>
+<?php $ship = (int) ($v['shipping'] ?? 0); ?>
+        <div class="co-sums">
+            <p class="co-total co-total--sub"><span>Subtotal produk</span><span><?= e(rupiah($v['total'])) ?></span></p>
+            <p class="co-total co-total--sub"><span>Ongkos kirim<?= $isDelivery && !empty($d['district']) ? ' (Kec. ' . e((string) $d['district']) . ')' : ' (ambil sendiri)' ?></span><span><?= e(shipping_fee_text($ship)) ?></span></p>
+        </div>
+        <p class="co-total co-total--grand"><span>Total pembayaran</span><strong><?= e(rupiah($v['total'] + $ship)) ?></strong></p>
 
 <?php if (!empty($err['pay'])): ?>
         <p class="alert alert--error" role="alert"><?= icon('alert') ?><span><?= e($err['pay']) ?></span></p>

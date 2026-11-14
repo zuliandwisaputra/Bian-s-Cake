@@ -97,6 +97,8 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
     foreach ($items as $item) {
         $sumCents += (int) round(((float) $item['price']) * 100) * (int) $item['quantity'];
     }
+    $shipCents  = (int) round(((float) ($order['shipping_fee'] ?? 0)) * 100);
+    $sumCents  += $shipCents;   // total pesanan = produk + ongkos kirim
     $totalCents = (int) round(((float) $order['total']) * 100);
     $stepText   = ($hasFul && $order['status'] === 'paid') ? (FULFILLMENT_LABELS[$order['fulfillment_status']] ?? '-') : '-';
 ?>
@@ -132,9 +134,12 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
                                 </tbody>
                             </table>
                         </div>
+<?php if ($shipCents > 0 || ($order['delivery_method'] ?? '') === 'delivery'): ?>
+                        <p class="od-sum od-sum--ship"><span>Ongkos kirim<?= !empty($order['delivery_district']) ? ' (Kec. ' . e((string) $order['delivery_district']) . ')' : '' ?></span><span><?= $shipCents > 0 ? e(rupiah($shipCents / 100)) : 'Gratis' ?></span></p>
+<?php endif; ?>
                         <p class="od-sum"><span>Total rincian</span><strong><?= e(rupiah($sumCents / 100)) ?></strong></p>
 <?php if ($sumCents !== $totalCents): ?>
-                        <p class="alert alert--error" role="alert"><?= icon('alert') ?><span>Total pesanan (<?= e(rupiah($order['total'])) ?>) tidak sama dengan jumlah rincian produk. Periksa data sebelum memproses pesanan.</span></p>
+                        <p class="alert alert--error" role="alert"><?= icon('alert') ?><span>Total pesanan (<?= e(rupiah($order['total'])) ?>) tidak sama dengan jumlah rincian produk dan ongkos kirim. Periksa data sebelum memproses pesanan.</span></p>
 <?php endif; ?>
 <?php endif; ?>
                     </section>

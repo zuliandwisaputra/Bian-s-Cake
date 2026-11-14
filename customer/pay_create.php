@@ -4,6 +4,7 @@
  * Hanya POST + CSRF, hanya customer login. Semua dibaca ulang dari server:
  *   - produk, harga, status  : database (bukan dari browser)
  *   - tanggal & pengiriman   : draft di session, divalidasi ulang di sini
+ *   - ongkos kirim           : tabel shipping_rates (includes/shipping.php), ikut dikirim ke Midtrans
  * Urutan: validasi -> minta snap token ke Midtrans -> simpan orders + order_details + payments
  * dalam SATU transaksi -> halaman pembayaran. Jika Midtrans gagal, tidak ada pesanan yang dibuat.
  */
@@ -87,11 +88,16 @@ try {
         }
     }
     $draft = co_draft();
-    [$clean, $errors] = co_validate_delivery($draft);
+    $rates = shipping_rates($pdo);
+    [$clean, $errors] = co_validate_delivery($draft, $rates);
     if ($errors) {
+        $_SESSION['co_errors'] = $errors;
         header('Location: ' . $base . '&step=2#langkah');
         exit;
     }
+    // Ongkir dihitung ulang dari tabel tarif saat ini (bukan dari browser)
+    $shipFee    = (int) shipping_fee($rates, $clean['method'], $clean['district']);
+    $grandTotal = (int) $co['total'] + $shipFee;
 
     // ----- Batas pesanan menunggu pembayaran (cegah pesanan menumpuk) -----
     $userId = (int) $_SESSION['user_id'];
@@ -115,9 +121,12 @@ try {
         $items[] = ['id' => 'P' . $line['id'], 'price' => (int) $line['unit'], 'quantity' => (int) $line['qty'],
                     'name' => mb_substr((string) $line['name'], 0, 50)];
     }
+    if ($shipFee > 0) {
+        $items[] = ['id' => 'ONGKIR', 'price' => $shipFee, 'quantity' => 1, 'name' => mb_substr('Ongkos kirim Kec. ' . $clean['district'], 0, 50)];
+    }
     $snap = midtrans_create_snap([
         'order_id'     => $gatewayId,
-        'gross_amount' => (int) $co['total'],
+        'gross_amount' => $grandTotal,
         'items'        => $items,
         'customer'     => [
             'first_name' => mb_substr($clean['name'], 0, 50),
@@ -133,11 +142,11 @@ try {
     $pdo->beginTransaction();
     try {
         $pdo->prepare(
-            'INSERT INTO orders (user_id, total, status, delivery_method, scheduled_date, recipient_name, contact_phone,
+            'INSERT INTO orders (user_id, total, shipping_fee, status, delivery_method, scheduled_date, recipient_name, contact_phone,
                                  delivery_district, delivery_village, delivery_rt, delivery_rw, delivery_address, order_note)
-             VALUES (:u, :total, \'pending_payment\', :dm, :sd, :rn, :cp, :dd, :dv, :rt, :rw, :da, :note)'
+             VALUES (:u, :total, :ship, \'pending_payment\', :dm, :sd, :rn, :cp, :dd, :dv, :rt, :rw, :da, :note)'
         )->execute([
-            'u' => $userId, 'total' => $co['total'], 'dm' => $clean['method'], 'sd' => $date,
+            'u' => $userId, 'total' => $grandTotal, 'ship' => $shipFee, 'dm' => $clean['method'], 'sd' => $date,
             'rn' => $clean['name'], 'cp' => $clean['phone'],
             'dd' => $clean['method'] === 'delivery' ? $clean['district'] : null,
             'dv' => $clean['method'] === 'delivery' ? $clean['village'] : null,

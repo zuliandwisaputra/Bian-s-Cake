@@ -179,12 +179,29 @@ function orders_has_checkout(PDO $pdo): bool
     return $cached;
 }
 
+/** Kolom orders.shipping_fee (ongkos kirim) sudah ada? */
+function orders_has_shipping(PDO $pdo): bool
+{
+    static $cached = null;
+    if ($cached === null) {
+        try {
+            $cached = db_columns_exist($pdo, ['orders' => ['shipping_fee']]);
+        } catch (PDOException $e) {
+            error_log('Gagal memeriksa kolom ongkir: ' . $e->getMessage());
+            $cached = false;
+        }
+    }
+
+    return $cached;
+}
+
 function orders_find(PDO $pdo, int $id, bool $hasFulfillment): ?array
 {
     $stmt = $pdo->prepare(
         'SELECT o.id, o.user_id, o.date, o.status, o.total, u.name AS customer, u.email AS customer_email'
         . ($hasFulfillment ? ', o.fulfillment_status' : '')
         . (orders_has_tracking($pdo) ? ', o.paid_at, o.processing_at, o.ready_at, o.completed_at' : '')
+        . (orders_has_shipping($pdo) ? ', o.shipping_fee' : '')
         . (orders_has_checkout($pdo) ? ', o.delivery_method, o.scheduled_date, o.recipient_name, o.contact_phone, o.delivery_district, o.delivery_village, o.delivery_rt, o.delivery_rw, o.delivery_address, o.order_note' : '')
         . ' FROM orders o LEFT JOIN users u ON u.id = o.user_id WHERE o.id = :id LIMIT 1'
     );

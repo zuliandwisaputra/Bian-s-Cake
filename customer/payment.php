@@ -14,6 +14,7 @@ require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/checkout_data.php';
 require_once __DIR__ . '/../includes/midtrans.php';
 require_once __DIR__ . '/../includes/order_timeline.php';
+require_once __DIR__ . '/../includes/shipping.php';
 
 if (empty($_SESSION['user_id'])) {
     header('Location: ../auth/login.php');
@@ -198,6 +199,13 @@ require __DIR__ . '/../includes/navbar_logo.php';
                     </li>
 <?php endforeach; ?>
                 </ul>
+<?php $ship = (int) round((float) ($order['shipping_fee'] ?? 0)); ?>
+<?php if (($order['delivery_method'] ?? '') === 'delivery' || $ship > 0): ?>
+                <div class="co-sums">
+                    <p class="co-total co-total--sub"><span>Subtotal produk</span><span><?= e(rupiah((float) $order['total'] - $ship)) ?></span></p>
+                    <p class="co-total co-total--sub"><span>Ongkos kirim<?= !empty($order['delivery_district']) ? ' (Kec. ' . e((string) $order['delivery_district']) . ')' : '' ?></span><span><?= e(shipping_fee_text($ship)) ?></span></p>
+                </div>
+<?php endif; ?>
                 <p class="co-total co-total--grand"><span>Total pembayaran</span><strong><?= e(rupiah($order['total'])) ?></strong></p>
 
 <?php if ($canPay): ?>

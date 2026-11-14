@@ -79,6 +79,10 @@ if (!function_exists('order_whatsapp_message')) {
             }
             $lines[] = $line;
         }
+        $ship = (int) round((float) ($order['shipping_fee'] ?? 0));
+        if ($ship > 0) {
+            $lines[] = 'Ongkir: ' . rupiah($ship);
+        }
         $lines[] = 'Total: ' . rupiah($order['total'] ?? 0);
         if (!empty($order['scheduled_date']) && !in_array($status, ['cancelled', 'payment_rejected'], true)) {
             $lines[] = ($method === 'delivery' ? 'Diantar' : 'Diambil') . ': ' . co_format_date(substr((string) $order['scheduled_date'], 0, 10));

@@ -6,13 +6,14 @@
 -- data yang sudah ada tidak diubah. (Instalasi baru cukup bians_cake.sql.)
 --
 -- Yang dilakukan:
---   1. orders   : kolom fulfillment_status, waktu tiap status (lacak pesanan),
+--   1. orders   : kolom ongkos kirim, fulfillment_status, waktu tiap status (lacak pesanan),
 --                 kolom pengiriman (termasuk RT dan RW), catatan pembeli;
 --      order_details: tulisan di kue
 --   2. payments : metode MIDTRANS + kolom data Midtrans
 --   3. tabel cart_items (keranjang customer tetap ada setelah keluar lalu masuk lagi)
 --   4. tabel password_resets (dipakai jika Lupa Password diubah ke mode 'email')
---   5. MENGHAPUS tabel chats dan messages (fitur chat tidak dipakai; diganti WhatsApp)
+--   5. tabel shipping_rates (ongkos kirim per kecamatan, berisi tarif contoh)
+--   6. MENGHAPUS tabel chats dan messages (fitur chat tidak dipakai; diganti WhatsApp)
 --
 -- Cara pakai (HeidiSQL): klik database bians_cake -> File -> Load SQL file ->
 -- pilih file ini -> tekan F9. Selesai jika tidak ada pesan error merah.
@@ -37,6 +38,7 @@ END$$
 DELIMITER ;
 
 -- 1. orders: status pengerjaan + data pengiriman
+CALL bc_tambah_kolom('orders', 'shipping_fee',      "DECIMAL(12,2) NOT NULL DEFAULT 0 AFTER `total`");
 CALL bc_tambah_kolom('orders', 'fulfillment_status', "ENUM('not_started','processing','ready','completed') NOT NULL DEFAULT 'not_started' AFTER `status`");
 CALL bc_tambah_kolom('orders', 'paid_at',           "DATETIME NULL AFTER `fulfillment_status`");
 CALL bc_tambah_kolom('orders', 'processing_at',     "DATETIME NULL AFTER `paid_at`");
@@ -103,6 +105,49 @@ CREATE TABLE IF NOT EXISTS `password_resets` (
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 5. Tabel yang tidak dipakai website (fitur chat tidak pernah dibuat)
+-- 5. Ongkos kirim per kecamatan (diatur di Admin -> Ongkos Kirim)
+CREATE TABLE IF NOT EXISTS `shipping_rates` (
+  `district`   VARCHAR(60) NOT NULL,                  -- kecamatan (sama dengan CO_DISTRICTS)
+  `fee`        DECIMAL(12,2) NOT NULL DEFAULT 0,      -- ongkos kirim (Rp); 0 = gratis ongkir
+  `is_active`  TINYINT(1) NOT NULL DEFAULT 1,         -- 0 = belum melayani antar ke kecamatan ini
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`district`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tarif awal (CONTOH, ubah di Admin -> Ongkos Kirim). INSERT IGNORE: tarif yang sudah diubah tidak ditimpa.
+INSERT IGNORE INTO `shipping_rates` (`district`, `fee`) VALUES
+  ('Anjatan', 25000),
+  ('Arahan', 15000),
+  ('Balongan', 10000),
+  ('Bangodua', 25000),
+  ('Bongas', 25000),
+  ('Cantigi', 25000),
+  ('Cikedung', 25000),
+  ('Gabuswetan', 25000),
+  ('Gantar', 25000),
+  ('Haurgeulis', 25000),
+  ('Indramayu', 15000),
+  ('Jatibarang', 15000),
+  ('Juntinyuat', 15000),
+  ('Kandanghaur', 25000),
+  ('Karangampel', 15000),
+  ('Kedokan Bunder', 25000),
+  ('Kertasemaya', 25000),
+  ('Krangkeng', 25000),
+  ('Kroya', 25000),
+  ('Lelea', 25000),
+  ('Lohbener', 15000),
+  ('Losarang', 25000),
+  ('Pasekan', 15000),
+  ('Patrol', 25000),
+  ('Sindang', 15000),
+  ('Sliyeg', 15000),
+  ('Sukagumiwang', 25000),
+  ('Sukra', 25000),
+  ('Terisi', 25000),
+  ('Tukdana', 25000),
+  ('Widasari', 25000);
+
+-- 6. Tabel yang tidak dipakai website (fitur chat tidak pernah dibuat)
 DROP TABLE IF EXISTS `messages`;
 DROP TABLE IF EXISTS `chats`;

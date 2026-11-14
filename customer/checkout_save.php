@@ -78,7 +78,7 @@ if ($step === 'date') {
 }
 
 if ($step === 'delivery') {
-    [$clean, $errors] = co_validate_delivery($_POST);
+    [$clean, $errors] = co_validate_delivery($_POST, shipping_rates($pdo));
     if ($errors) {
         $_SESSION['co_errors'] = $errors;
         $_SESSION['co_old']    = $clean;   // isian sebelumnya (sudah dibersihkan) agar tidak hilang

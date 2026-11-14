@@ -11,6 +11,7 @@
  */
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/shipping.php';
 
 const CO_TIMEZONE      = 'Asia/Jakarta';
 const CO_DATE_OPTIONS  = [3, 7];          // pilihan: 3 atau 7 hari dari tanggal pesan
@@ -20,10 +21,11 @@ const CO_NOTE_MAX      = 255;             // catatan pesanan (karakter)
 
 /** Kolom yang harus ada agar pemesanan bisa diproses (database/update_database.sql). */
 const CO_REQUIRED_COLUMNS = [
-    'orders'        => ['delivery_method', 'scheduled_date', 'recipient_name', 'contact_phone', 'delivery_district',
-                        'delivery_village', 'delivery_rt', 'delivery_rw', 'delivery_address', 'order_note'],
-    'order_details' => ['cake_message'],
-    'payments'      => ['gateway_order_id', 'snap_token', 'payment_type', 'gateway_status'],
+    'orders'         => ['shipping_fee', 'delivery_method', 'scheduled_date', 'recipient_name', 'contact_phone', 'delivery_district',
+                         'delivery_village', 'delivery_rt', 'delivery_rw', 'delivery_address', 'order_note'],
+    'shipping_rates' => ['district', 'fee', 'is_active'],
+    'order_details'  => ['cake_message'],
+    'payments'       => ['gateway_order_id', 'snap_token', 'payment_type', 'gateway_status'],
 ];
 
 /** Kecamatan di Kabupaten Indramayu (31). Pengantaran hanya ke kecamatan berikut. */
@@ -112,9 +114,10 @@ function co_clean_text($raw, int $max): string
 
 /**
  * Validasi pilihan pengiriman dari form. Mengembalikan [data bersih, error per kolom].
+ * $rates (shipping_rates()): bila diberikan, kecamatan yang belum dilayani ditolak.
  * @return array{0: array, 1: array<string,string>}
  */
-function co_validate_delivery(array $post): array
+function co_validate_delivery(array $post, ?array $rates = null): array
 {
     $errors = [];
     $method = (string) ($post['method'] ?? '');
@@ -139,6 +142,8 @@ function co_validate_delivery(array $post): array
         $district = (string) ($post['district'] ?? '');
         if (!in_array($district, CO_DISTRICTS, true)) {
             $errors['district'] = 'Pilih kecamatan di Kabupaten Indramayu.';
+        } elseif ($rates !== null && shipping_fee($rates, 'delivery', $district) === null) {
+            $errors['district'] = 'Maaf, pengantaran ke Kec. ' . $district . ' belum tersedia. Pilih ambil sendiri di toko.';
         } else {
             $clean['district'] = $district;
         }
@@ -229,13 +234,13 @@ function co_birthday_ids(array $lines): array
 }
 
 /** Draft pengiriman sudah lengkap & valid? (dipakai untuk membuka langkah 3 dan saat membuat pesanan) */
-function co_delivery_ready(): bool
+function co_delivery_ready(?array $rates = null): bool
 {
     $d = co_draft();
     if (!isset($d['method'])) {
         return false;
     }
-    [, $errors] = co_validate_delivery($d);
+    [, $errors] = co_validate_delivery($d, $rates);
     return $errors === [];
 }
 

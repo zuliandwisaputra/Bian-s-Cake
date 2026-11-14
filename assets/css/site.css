@@ -2285,3 +2285,29 @@ a.social-card {
 .pay-track__title {
     font-size: var(--fs-lg);
 }
+
+/* Ongkos kirim: baris subtotal + ongkir di atas total */
+.co-total--sub {
+    color: var(--cocoa-2);
+    font-weight: 500;
+}
+
+.co-total--sub > span:last-child {
+    color: var(--cocoa);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.co-total--sub + .co-total {
+    padding-top: var(--space-2);
+    border-top: 0;
+}
+
+.co-total--sub + .co-total:not(.co-total--sub) {
+    padding-top: var(--space-3);
+    border-top: 1px dashed var(--line);
+}
+
+.co-sums {
+    display: grid;
+}
