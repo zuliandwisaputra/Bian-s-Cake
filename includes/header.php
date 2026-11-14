@@ -12,6 +12,7 @@
 
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/icons.php';
+require_once __DIR__ . '/intro.php';
 
 $pageTitle = $pageTitle ?? "Bian's Cake";
 $pageCss   = $pageCss ?? [];
@@ -26,9 +27,12 @@ $assetUrl = static function (string $folder, string $file) use ($assets): string
     return $assets . '/' . $folder . '/' . e($file) . '?v=' . (is_file($path) ? filemtime($path) : 0);
 };
 $cssHref = static fn(string $file): string => $assetUrl('css', $file);
+
+// Animasi pembuka sekali setelah pembeli masuk (includes/intro.php)
+$introName = intro_take();
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id"<?= $introName !== null ? ' class="has-intro"' : '' ?>>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,12 +45,13 @@ $cssHref = static fn(string $file): string => $assetUrl('css', $file);
     <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Yeseva+One&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= $cssHref('style.css') ?>">
     <link rel="stylesheet" href="<?= $cssHref('site.css') ?>">
-    <script>/* Aktifkan animasi kecuali pengguna memilih "kurangi gerakan"; pita krim digambar sekali per kunjungan */(function(d){try{if(!window.matchMedia||!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('js-motion');if(!sessionStorage.getItem('bc-piped')){d.classList.add('piping-draw');sessionStorage.setItem('bc-piped','1');}}}catch(e){}})(document.documentElement);</script>
+    <script>/* Aktifkan animasi kecuali pengguna memilih "kurangi gerakan"; pita krim digambar sekali per kunjungan */(function(d){try{if(!window.matchMedia||!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('js-motion');if(d.classList.contains('has-intro')){d.classList.add('intro-playing');}if(!sessionStorage.getItem('bc-piped')){d.classList.add('piping-draw');sessionStorage.setItem('bc-piped','1');}}}catch(e){}})(document.documentElement);</script>
     <script src="<?= $assetUrl('js', 'motion.js') ?>" defer></script>
 <?php foreach ($pageCss as $cssFile): ?>
     <link rel="stylesheet" href="<?= $cssHref($cssFile) ?>">
 <?php endforeach; ?>
 </head>
 <body>
+<?php if ($introName !== null) { intro_render($introName); } ?>
 <a class="skip-link" href="#main">Langsung ke isi halaman</a>
 <div class="page">

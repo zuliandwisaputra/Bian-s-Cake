@@ -575,38 +575,112 @@ button {
 .site-header { --vt-name: site-header; }
 .admin-side { --vt-name: admin-side; }
 
-/* Muncul saat masuk layar. Daftar ini harus sama dengan REVEAL di motion.js */
+/* ----------------------------------------------------------
+   Muncul saat masuk layar (scroll reveal).
+   Daftar elemen di sini HARUS sama dengan REVEAL di assets/js/motion.js.
+   Tiga gaya, sengaja dibedakan agar tidak monoton:
+     a. kartu kue & kartu angka : naik memantul, foto "keluar dari kotak", label harga pop
+     b. judul halaman & menu    : naik dari balik garis
+     c. blok lain               : geser halus (singkat)
+   Panel admin tidak dianimasikan agar terasa cepat.
+   ---------------------------------------------------------- */
 .js-motion :is(
-    .page-head, .menu__head, .product, .empty, .message-card,
-    .pd__media, .pd__info > *, .pd__spec,
+    .product, .stat,
+    .page-head, .menu__head,
+    .pd__media, .empty, .message-card, .pd__info > *, .pd__spec,
     .contact__card, .contact__social, .wa-card,
     .cart-list, .cart-summary, .co-summary, .stepper, .co-panel, .pay-card, .order-row,
     .site-footer__grid > *,
-    .auth__inner > *,
-    .adm-head, .stat, .adm-card
+    .auth__inner > *
 ):not(.is-visible) {
     opacity: 0;
-    /* pengaman: bila skrip gagal dimuat, elemen tetap tampil setelah 2,5 detik */
-    animation: bc-failsafe 0s 2.5s forwards;
+    /* pengaman: bila skrip gagal dimuat, elemen tetap tampil */
+    animation: bc-failsafe 0s var(--reveal-failsafe, 2.5s) forwards;
 }
 
+/* a. Kartu: naik dengan sedikit pantulan */
+.js-motion :is(.product, .stat).is-visible {
+    animation: bc-card-in .7s var(--ease-spring) var(--reveal-delay, 0ms) backwards;
+}
+
+/* Foto kue terbuka dari bawah lalu mengendap (seperti diangkat dari kotak kue) */
+.js-motion .product.is-visible .product__media,
+.js-motion .pd__media.is-visible {
+    animation: bc-unbox .75s var(--ease-out) calc(var(--reveal-delay, 0ms) + 90ms) backwards;
+}
+
+.js-motion .product.is-visible .product__media img,
+.js-motion .pd__media.is-visible img {
+    animation: bc-settle-zoom 1.1s var(--ease-out) calc(var(--reveal-delay, 0ms) + 90ms) backwards;
+}
+
+.js-motion .product.is-visible .price-tag {
+    display: inline-block;
+    animation: bc-tag-pop .5s var(--ease-spring) calc(var(--reveal-delay, 0ms) + 380ms) backwards;
+}
+
+/* b. Judul: naik dari balik garis */
+.js-motion :is(.page-head, .menu__head).is-visible {
+    animation: bc-mask-up .7s cubic-bezier(.2, .8, .2, 1) var(--reveal-delay, 0ms) backwards;
+}
+
+/* c. Blok lain: geser halus */
 .js-motion :is(
-    .page-head, .menu__head, .product, .empty, .message-card,
-    .pd__media, .pd__info > *, .pd__spec,
+    .empty, .message-card, .pd__info > *, .pd__spec,
     .contact__card, .contact__social, .wa-card,
     .cart-list, .cart-summary, .co-summary, .stepper, .co-panel, .pay-card, .order-row,
     .site-footer__grid > *,
-    .auth__inner > *,
-    .adm-head, .stat, .adm-card
+    .auth__inner > *
 ).is-visible {
-    /* "backwards": setelah selesai, gaya normal (termasuk efek hover) berlaku lagi */
-    animation: bc-rise .7s var(--ease-out) var(--reveal-delay, 0ms) backwards;
+    animation: bc-settle .5s var(--ease-out) var(--reveal-delay, 0ms) backwards;
 }
 
-@keyframes bc-rise {
+@keyframes bc-card-in {
     from {
         opacity: 0;
-        transform: translateY(22px) scale(.985);
+        transform: translateY(40px) scale(.93);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes bc-unbox {
+    from { clip-path: inset(100% 0 0 0 round 16px); }
+    to   { clip-path: inset(0 0 0 0 round 16px); }
+}
+
+@keyframes bc-settle-zoom {
+    from { transform: scale(1.18); }
+    to   { transform: none; }
+}
+
+@keyframes bc-tag-pop {
+    0%   { opacity: 0; transform: scale(.5) rotate(-6deg); }
+    100% { opacity: 1; transform: none; }
+}
+
+@keyframes bc-mask-up {
+    0% {
+        opacity: 0;
+        clip-path: inset(0 0 60% 0);
+        transform: translateY(60%);
+    }
+    35% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 1;
+        clip-path: inset(0 0 0 0);
+        transform: none;
+    }
+}
+
+@keyframes bc-settle {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
     }
     to {
         opacity: 1;

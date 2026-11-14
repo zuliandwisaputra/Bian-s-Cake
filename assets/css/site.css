@@ -2147,16 +2147,28 @@ label [data-show-for] { display: none; }
     }
 }
 
-.js-motion .hero__script       { animation: bc-fade-up .7s var(--ease-out) .1s backwards; }
-.js-motion .hero__title        { animation: bc-fade-up .8s var(--ease-out) .2s backwards; }
-.js-motion .hero__lead         { animation: bc-fade-up .8s var(--ease-out) .32s backwards; }
-.js-motion .hero__cta          { animation: bc-fade-up .8s var(--ease-out) .44s backwards; }
-.js-motion .hero__facts li:nth-child(1) { animation: bc-fade-up .7s var(--ease-out) .56s backwards; }
-.js-motion .hero__facts li:nth-child(2) { animation: bc-fade-up .7s var(--ease-out) .64s backwards; }
-.js-motion .hero__facts li:nth-child(3) { animation: bc-fade-up .7s var(--ease-out) .72s backwards; }
-.js-motion .hero__media        { animation: bc-hero-photo 1s var(--ease-out) .05s backwards; }
-.js-motion .hero__media::before { animation: bc-hero-blob 1s var(--ease-out) .35s backwards; }
-.js-motion .hero__tag          { animation: bc-hero-tag .9s var(--ease-spring) .85s backwards; }
+/* Saat animasi pembuka masih tampil (kelas intro-playing), urutan beranda ditahan dulu
+   lalu diputar begitu tirai terangkat. Pengaman: tetap tampil sendiri setelah 4,5 detik. */
+.js-motion.intro-playing :is(.hero__script, .hero__title, .hero__lead, .hero__cta, .hero__facts li, .hero__media, .hero__tag) {
+    opacity: 0;
+    animation: bc-failsafe 0s 4.5s forwards;
+}
+
+.js-motion:not(.intro-playing) .hero__script       { animation: bc-fade-up .7s var(--ease-out) .1s backwards; }
+.js-motion:not(.intro-playing) .hero__title        { animation: bc-fade-up .8s var(--ease-out) .2s backwards; }
+.js-motion:not(.intro-playing) .hero__lead         { animation: bc-fade-up .8s var(--ease-out) .32s backwards; }
+.js-motion:not(.intro-playing) .hero__cta          { animation: bc-fade-up .8s var(--ease-out) .44s backwards; }
+.js-motion:not(.intro-playing) .hero__facts li:nth-child(1) { animation: bc-fade-up .7s var(--ease-out) .56s backwards; }
+.js-motion:not(.intro-playing) .hero__facts li:nth-child(2) { animation: bc-fade-up .7s var(--ease-out) .64s backwards; }
+.js-motion:not(.intro-playing) .hero__facts li:nth-child(3) { animation: bc-fade-up .7s var(--ease-out) .72s backwards; }
+.js-motion:not(.intro-playing) .hero__media        { animation: bc-hero-photo 1s var(--ease-out) .05s backwards; }
+.js-motion:not(.intro-playing) .hero__media::before { animation: bc-hero-blob 1s var(--ease-out) .35s backwards; }
+.js-motion:not(.intro-playing) .hero__tag          { animation: bc-hero-tag .9s var(--ease-spring) .85s backwards; }
+
+/* Selama animasi pembuka, pengaman scroll reveal ikut menunggu */
+.intro-playing {
+    --reveal-failsafe: 4.5s;
+}
 
 /* Kartu kue: sedikit terangkat, foto mendekat (hanya perangkat dengan mouse) */
 .product {
@@ -2310,4 +2322,268 @@ a.social-card {
 
 .co-sums {
     display: grid;
+}
+
+
+/* ==================== Animasi pembuka "kue dihias" (includes/intro.php) ====================
+   Tampil sekali setelah pembeli masuk. Garis kue tergambar, krim meleleh, lilin menyala,
+   sprinkles bertaburan, sapaan muncul, lalu tirai krim terangkat (total +/- 2,6 detik).
+   Hanya tampil bila <html> punya kelas js-motion (tidak untuk "kurangi gerakan"). */
+.intro {
+    display: none;
+}
+
+.js-motion .intro {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    padding: var(--space-5);
+    background:
+        radial-gradient(60% 45% at 18% 12%, rgba(255, 255, 255, .7), transparent 70%),
+        radial-gradient(50% 40% at 85% 88%, rgba(246, 202, 215, .7), transparent 70%),
+        var(--strawberry);
+    cursor: pointer;
+    animation: bc-intro-out .75s cubic-bezier(.7, 0, .25, 1) 1.9s forwards;
+}
+
+/* Header tidak ikut efek perpindahan halaman saat animasi pembuka tampil
+   (efek itu menggambar header di atas semua lapisan, termasuk tirai) */
+.has-intro .site-header {
+    --vt-name: none;
+}
+
+/* Tepi bawah bergelombang seperti krim (terlihat saat tirai terangkat) */
+.js-motion .intro::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 16px;
+    background: radial-gradient(circle at 12px 0, var(--strawberry) 11px, transparent 11.5px) repeat-x 0 0 / 24px 16px;
+    filter: drop-shadow(0 4px 4px rgba(142, 29, 73, .12));
+}
+
+.js-motion .intro.is-skipped {
+    animation: bc-intro-out .5s cubic-bezier(.7, 0, .25, 1) forwards;
+}
+
+@keyframes bc-intro-out {
+    to {
+        transform: translateY(calc(-100% - 28px));
+        visibility: hidden;
+        pointer-events: none;
+    }
+}
+
+.intro__stage {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    animation: bc-intro-stage-out .5s cubic-bezier(.7, 0, .25, 1) 1.85s forwards;
+}
+
+.intro.is-skipped .intro__stage {
+    animation: bc-intro-stage-out .35s ease-in forwards;
+}
+
+@keyframes bc-intro-stage-out {
+    to {
+        opacity: 0;
+        transform: translateY(-36px) scale(.96);
+    }
+}
+
+.intro__art {
+    position: relative;
+    width: min(52vw, 220px);
+    aspect-ratio: 160 / 150;
+}
+
+.intro__cake {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* Garis tergambar (pathLength="1") lalu isinya mengisi */
+.intro__cake .draw {
+    fill-opacity: 0;
+    stroke: var(--raspberry-deep);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation:
+        bc-draw .7s var(--ease-out) var(--d, 0s) forwards,
+        bc-fill .45s ease-out calc(var(--d, 0s) + .4s) forwards;
+}
+
+.intro__plate { fill: none; stroke-width: 4 !important; }
+.intro__tier--bottom { fill: #FFFFFF; }
+.intro__tier--top { fill: #FFFFFF; }
+.intro__drip { fill: none; stroke: var(--raspberry) !important; stroke-width: 4 !important; }
+
+@keyframes bc-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes bc-fill {
+    to { fill-opacity: 1; }
+}
+
+.intro__dots circle {
+    fill: var(--raspberry);
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0);
+    animation: bc-pop-in .35s var(--ease-spring) forwards;
+}
+
+.intro__dots circle:nth-child(1) { animation-delay: .75s; }
+.intro__dots circle:nth-child(2) { animation-delay: .82s; }
+.intro__dots circle:nth-child(3) { animation-delay: .89s; }
+.intro__dots circle:nth-child(4) { animation-delay: .96s; }
+
+.intro__candle {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transform: scaleY(0);
+    animation: bc-candle-up .35s var(--ease-out) .8s forwards;
+}
+
+.intro__candle rect {
+    fill: #FFE8A3;
+    stroke: var(--raspberry-deep);
+    stroke-width: 2.5;
+}
+
+.intro__candle path {
+    fill: none;
+    stroke: var(--raspberry);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+@keyframes bc-candle-up {
+    to { transform: scaleY(1); }
+}
+
+.intro__flame {
+    fill: #F5A524;
+    stroke: #E07B12;
+    stroke-width: 1.5;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transform: scale(0);
+    animation:
+        bc-pop-in .4s var(--ease-spring) 1.1s forwards,
+        bc-flicker .5s ease-in-out 1.5s infinite alternate;
+}
+
+@keyframes bc-flicker {
+    from { transform: scale(1) rotate(-4deg); }
+    to   { transform: scale(1.08, .94) rotate(4deg); }
+}
+
+.intro__glow {
+    fill: #FFE8A3;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: bc-glow .6s ease-out 1.15s forwards;
+}
+
+@keyframes bc-glow {
+    from { opacity: 0; transform: scale(.3); }
+    to   { opacity: .75; transform: scale(1.5); }
+}
+
+@keyframes bc-pop-in {
+    to { transform: scale(1); }
+}
+
+/* Taburan sprinkles dari tengah kue */
+.intro__sprinkle {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    width: 6px;
+    height: 15px;
+    margin: -7px 0 0 -3px;
+    border-radius: 3px;
+    background: var(--c);
+    box-shadow: 0 1px 2px rgba(58, 34, 36, .2);
+    opacity: 0;
+    animation: bc-sprinkle .7s var(--ease-out) calc(1.2s + var(--sd, 0ms)) forwards;
+}
+
+@keyframes bc-sprinkle {
+    0% {
+        opacity: 0;
+        transform: translate(0, 0) rotate(0) scale(.3);
+    }
+    25% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 1;
+        transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1);
+    }
+}
+
+.intro__hello {
+    margin-top: var(--space-4);
+    font-family: "Pinyon Script", cursive;
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem);
+    line-height: 1.1;
+    color: var(--raspberry);
+    animation: bc-fade-up .55s var(--ease-out) .5s backwards;
+}
+
+.intro__name {
+    font-family: var(--font-display);
+    font-size: clamp(2.3rem, 1.6rem + 3vw, 3.6rem);
+    line-height: 1.1;
+    color: var(--cocoa);
+    overflow-wrap: anywhere;
+    animation: bc-mask-up .7s cubic-bezier(.2, .8, .2, 1) .65s backwards;
+}
+
+.intro__lead {
+    margin-top: var(--space-2);
+    color: var(--cocoa-2);
+    font-weight: 500;
+    animation: bc-fade-up .55s var(--ease-out) .95s backwards;
+}
+
+.intro__skip {
+    position: absolute;
+    right: var(--space-5);
+    bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+    min-height: 44px;
+    padding: 0 var(--space-5);
+    border: 1px solid rgba(142, 29, 73, .25);
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, .7);
+    color: var(--raspberry-deep);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    cursor: pointer;
+    animation: bc-fade-up .4s var(--ease-out) .3s backwards;
+    transition: background-color .2s var(--ease);
+}
+
+.intro__skip:hover {
+    background: #FFFFFF;
+}
+
+.intro__skip:focus-visible {
+    outline: 3px solid var(--raspberry);
+    outline-offset: 2px;
 }

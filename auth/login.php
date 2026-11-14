@@ -55,6 +55,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($user['role'] === 'customer' && $intent !== null) {
                 header('Location: ../customer/' . order_intent_path($intent));
             } else {
+                // Animasi pembuka "kue dihias" sekali di halaman berikutnya (includes/intro.php).
+                // Tidak dipakai saat melanjutkan pemesanan agar checkout tidak disela.
+                if ($user['role'] === 'customer') {
+                    $_SESSION['bc_intro'] = true;
+                }
                 header('Location: ' . ($user['role'] === 'admin' ? '../admin/index.php' : '../customer/index.php'));
             }
             exit;
