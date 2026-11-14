@@ -1014,3 +1014,45 @@
 .admin-nav__item .ico {
     transition: transform .2s var(--ease);
 }
+
+/* ---------- Status Midtrans ---------- */
+.mt-key,
+.mt-url {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--frosting);
+    border: 1px solid var(--line);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--fs-xs);
+    overflow-wrap: anywhere;
+}
+
+.mt-url {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+}
+
+.mt-list {
+    margin: var(--space-1) 0 0;
+    padding-left: 1.1rem;
+}
+
+.mt-list li + li {
+    margin-top: 4px;
+}
+
+.mt-steps {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding-left: 1.2rem;
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+}
+
+.mt-steps code {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--butter-2);
+    font-size: var(--fs-xs);
+}

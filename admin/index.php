@@ -18,6 +18,7 @@
 require_once __DIR__ . '/../includes/admin_check.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/midtrans.php';
 
 // Definisi "pembelian terkonfirmasi" (satu sumber untuk kartu Pelanggan dan Pendapatan)
 const DASH_ORDER_STATUS_PAID    = 'paid';
@@ -113,6 +114,10 @@ $cards = [
                     <a class="btn" href="products/create.php"><?= icon('plus') ?> Tambah produk</a>
                 </div>
             </header>
+
+<?php if (!midtrans_ready()): ?>
+            <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Pembayaran online belum aktif karena kunci Midtrans belum diisi. Pelanggan belum bisa membayar di website. <a href="midtrans.php">Buka Status Midtrans</a></span></p>
+<?php endif; ?>
 
             <div class="stats">
 <?php foreach ($cards as $card): ?>
