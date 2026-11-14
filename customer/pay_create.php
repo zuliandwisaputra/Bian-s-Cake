@@ -69,7 +69,9 @@ try {
         exit;
     }
     if ($co['has_unavailable']) {
-        $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ada produk yang tidak tersedia. Periksa kembali pesananmu.'];
+        $_SESSION['flash'] = ['type' => 'error', 'message' => $co['short']
+            ? 'Stok tidak cukup: ' . implode(', ', $co['short']) . '. Kurangi jumlahnya lalu pesan lagi.'
+            : 'Ada produk yang tidak tersedia atau stoknya habis. Periksa kembali pesananmu.'];
         header('Location: ' . ($fromCart ? 'cart.php' : 'index.php'));
         exit;
     }

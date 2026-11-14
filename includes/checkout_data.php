@@ -12,6 +12,7 @@
 
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/shipping.php';
+require_once __DIR__ . '/stock.php';
 
 const CO_TIMEZONE      = 'Asia/Jakarta';
 const CO_DATE_OPTIONS  = [3, 7];          // pilihan: 3 atau 7 hari dari tanggal pesan
@@ -247,7 +248,8 @@ function co_delivery_ready(?array $rates = null): bool
 /**
  * Baris pesanan LENGKAP dari database (harga, kategori, status terbaru).
  *   $source: ['mode' => 'product', 'product_id' => int, 'qty' => int] atau ['mode' => 'cart']
- * @return array{lines: array, total: int, needs_date: bool, has_unavailable: bool, empty: bool}
+ * has_unavailable: ada produk nonaktif/stok habis/jumlah melebihi stok; short: daftar "Nama (stok tinggal N)".
+ * @return array{lines: array, total: int, needs_date: bool, has_unavailable: bool, short: array, empty: bool}
  */
 function co_order_lines(PDO $pdo, array $source): array
 {
@@ -263,14 +265,14 @@ function co_order_lines(PDO $pdo, array $source): array
         $want = cart_items();
     }
 
-    $result = ['lines' => [], 'total' => 0, 'needs_date' => false, 'has_unavailable' => false, 'empty' => $want === []];
+    $result = ['lines' => [], 'total' => 0, 'needs_date' => false, 'has_unavailable' => false, 'short' => [], 'empty' => $want === []];
     if (!$want) {
         return $result;
     }
 
     $ids  = array_keys($want);
     $in   = implode(',', array_fill(0, count($ids), '?'));
-    $stmt = $pdo->prepare('SELECT id, name, category, price, image, status FROM products WHERE id IN (' . $in . ')');
+    $stmt = $pdo->prepare('SELECT id, name, category, price, image, status' . stock_select($pdo) . ' FROM products WHERE id IN (' . $in . ')');
     $stmt->execute($ids);
     $byId = [];
     foreach ($stmt->fetchAll() as $row) {
@@ -282,17 +284,22 @@ function co_order_lines(PDO $pdo, array $source): array
             $result['has_unavailable'] = true;
             continue;
         }
-        $p = $byId[$id];
-        if ($p['status'] !== 'active') {
+        $p         = $byId[$id];
+        $available = stock_can_buy($p);
+        $stock     = stock_of($p);
+        if (!$available) {
             $result['has_unavailable'] = true;
+        } elseif ($stock !== null && (int) $qty > $stock) {
+            $result['has_unavailable'] = true;   // jumlah melebihi stok tersisa
+            $result['short'][] = $p['name'] . ' (stok tinggal ' . $stock . ')';
         }
         $unit = (int) round((float) $p['price']);       // harga produk berupa rupiah utuh
         $result['lines'][] = [
             'id' => $id, 'name' => (string) $p['name'], 'category' => (string) $p['category'],
             'image' => (string) $p['image'], 'qty' => (int) $qty, 'unit' => $unit,
-            'subtotal' => $unit * (int) $qty, 'available' => $p['status'] === 'active',
+            'subtotal' => $unit * (int) $qty, 'available' => $available, 'stock' => $stock,
         ];
-        if ($p['status'] === 'active') {
+        if ($available) {
             $result['total'] += $unit * (int) $qty;
             if ($p['category'] === 'birthday_cake') {
                 $result['needs_date'] = true;

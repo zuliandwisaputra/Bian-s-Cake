@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS `products` (
   `name`        VARCHAR(150) NOT NULL,
   `category`    ENUM('birthday_cake','kue_basah') NOT NULL DEFAULT 'birthday_cake',
   `price`       DECIMAL(12,2) NOT NULL,
+  `stock`       INT UNSIGNED NOT NULL DEFAULT 10,  -- stok; berkurang saat pesanan dibayar
   `description` TEXT NULL,
   `image`       VARCHAR(255) NULL,               -- nama file di assets/images/products/
   `status`      ENUM('active','inactive') NOT NULL DEFAULT 'active',

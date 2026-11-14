@@ -24,6 +24,7 @@
 require_once __DIR__ . '/../includes/public_session.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
+require_once __DIR__ . '/../includes/stock.php';
 require_once __DIR__ . '/../includes/cart.php';
 require_once __DIR__ . '/../includes/order_guard.php';
 require_once __DIR__ . '/../includes/csrf.php';
@@ -60,15 +61,19 @@ if ($mode === 'product') {
         http_response_code(400);
     } else {
         try {
-            $stmt = $pdo->prepare('SELECT id, name, category, price, description, image, status FROM products WHERE id = :id LIMIT 1');
+            $stmt = $pdo->prepare('SELECT id, name, category, price, description, image, status' . stock_select($pdo) . ' FROM products WHERE id = :id LIMIT 1');
             $stmt->execute(['id' => $productId]);
             $product = $stmt->fetch();
 
             if (!$product) {
                 $state = 'notfound';
                 http_response_code(404);
-            } elseif ($product['status'] !== 'active') {
+            } elseif (!stock_can_buy($product)) {
                 $state = 'unavailable';
+            } else {
+                // Jumlah dibatasi stok tersisa
+                $maxQty = stock_max_qty($product, ORDER_MAX_QTY);
+                $qty    = min($qty, $maxQty);
             }
         } catch (PDOException $e) {
             error_log('Gagal memuat produk untuk pemesanan: ' . $e->getMessage());
@@ -91,7 +96,7 @@ if ($mode === 'product') {
         exit;
     }
     if ($state === 'ok' && $cartData['has_unavailable']) {
-        $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ada produk yang tidak tersedia. Hapus produk tersebut dari keranjang sebelum melanjutkan.'];
+        $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ada produk yang tidak tersedia atau melebihi stok. Sesuaikan keranjang sebelum melanjutkan.'];
         header('Location: cart.php');
         exit;
     }
@@ -205,7 +210,7 @@ require __DIR__ . '/../includes/navbar_logo.php';
                 <h2 class="message-card__title">Produk tidak ditemukan</h2>
                 <p>Kue ini mungkin sudah tidak dijual. Lihat pilihan lainnya di menu.</p>
 <?php elseif ($state === 'unavailable'): ?>
-                <h2 class="message-card__title"><?= e($product['name']) ?> sedang tidak tersedia</h2>
+                <h2 class="message-card__title"><?= e($product['name']) ?> sedang <?= $product['status'] === 'active' ? 'habis' : 'tidak tersedia' ?></h2>
                 <p>Kue ini belum bisa dipesan. Pilih kue lain atau tanyakan jadwalnya lewat WhatsApp.</p>
 <?php else: ?>
                 <h2 class="message-card__title">Halaman pemesanan belum dapat dimuat</h2>
@@ -244,13 +249,17 @@ require __DIR__ . '/../includes/navbar_logo.php';
                             <span class="is-off" aria-hidden="true"><?= icon('minus', 'ico--sm') ?></span>
 <?php endif; ?>
                             <span class="qty__num" aria-label="Jumlah"><?= $qty ?></span>
-<?php if ($qty < ORDER_MAX_QTY): ?>
+<?php if ($qty < ($maxQty ?? ORDER_MAX_QTY)): ?>
                             <a href="checkout.php?product_id=<?= (int) $product['id'] ?>&amp;qty=<?= $qty + 1 ?>" aria-label="Tambah jumlah"><?= icon('plus', 'ico--sm') ?></a>
 <?php else: ?>
                             <span class="is-off" aria-hidden="true"><?= icon('plus', 'ico--sm') ?></span>
 <?php endif; ?>
                         </div>
                     </div>
+<?php $stockTag = stock_label($product); ?>
+<?php if ($stockTag): ?>
+                    <p class="co-stock <?= $stockTag['class'] ?>"><?= icon('package', 'ico--sm') ?> <?= $qty >= ($maxQty ?? ORDER_MAX_QTY) && stock_of($product) !== null ? 'Jumlah sudah sesuai stok tersisa (' . (int) stock_of($product) . ')' : e($stockTag['text']) ?></p>
+<?php endif; ?>
 <?php co_summary_totals($totalCents, $coView); ?>
 <?php else: ?>
                     <ul class="co-lines">

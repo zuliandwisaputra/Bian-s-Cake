@@ -19,6 +19,7 @@ require_once __DIR__ . '/../includes/admin_check.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/midtrans.php';
+require_once __DIR__ . '/../includes/stock.php';
 
 // Definisi "pembelian terkonfirmasi" (satu sumber untuk kartu Pelanggan dan Pendapatan)
 const DASH_ORDER_STATUS_PAID    = 'paid';
@@ -95,6 +96,16 @@ $moneyText = ($totalRevenue === null || $totalRevenue === false) ? '-' : rupiah(
 $pageTitle   = "Dashboard - Admin Bian's Cake";
 $adminActive = 'dashboard';
 
+// Produk aktif yang stoknya habis / tinggal sedikit (peringatan untuk admin)
+$lowStock = [];
+if (stock_ready($pdo)) {
+    try {
+        $lowStock = $pdo->query("SELECT id, name, stock FROM products WHERE status = 'active' AND stock <= " . (int) STOCK_LOW . ' ORDER BY stock, name LIMIT 6')->fetchAll();
+    } catch (PDOException $e) {
+        error_log('Gagal memuat stok menipis: ' . $e->getMessage());
+    }
+}
+
 require __DIR__ . '/../includes/admin_header.php';
 
 $cards = [
@@ -117,6 +128,11 @@ $cards = [
 
 <?php if (!midtrans_ready()): ?>
             <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Pembayaran online belum aktif karena kunci Midtrans belum diisi. Pelanggan belum bisa membayar di website. <a href="midtrans.php">Buka Status Midtrans</a></span></p>
+<?php endif; ?>
+<?php if ($lowStock): ?>
+            <p class="alert alert--info adm-flash" role="status"><?= icon('package') ?><span><strong>Stok menipis:</strong>
+                <?= implode(', ', array_map(static fn($p): string => '<a href="products/edit.php?id=' . (int) $p['id'] . '">' . e($p['name']) . '</a> (' . ((int) $p['stock'] <= 0 ? 'habis' : 'sisa ' . (int) $p['stock']) . ')', $lowStock)) ?>.
+                Tambah stoknya di Kelola Produk.</span></p>
 <?php endif; ?>
 
             <div class="stats">

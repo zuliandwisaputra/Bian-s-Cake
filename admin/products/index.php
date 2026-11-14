@@ -11,7 +11,7 @@ require_once __DIR__ . '/../../includes/products_admin.php';
 $q        = admin_clean_query($_GET['q'] ?? '');
 $category = admin_clean_category($_GET['kategori'] ?? '');
 
-$sql    = 'SELECT id, name, category, price, image, status FROM products';
+$sql    = 'SELECT id, name, category, price, image, status' . stock_select($pdo) . ' FROM products';
 $where  = [];
 $params = [];
 if ($q !== '') {
@@ -102,15 +102,18 @@ require __DIR__ . '/../../includes/admin_header.php';
                                 <th scope="col">Produk</th>
                                 <th scope="col">Kategori</th>
                                 <th scope="col">Harga</th>
+<?php if (stock_ready($pdo)): ?>
+                                <th scope="col">Stok</th>
+<?php endif; ?>
                                 <th scope="col">Status</th>
                                 <th scope="col"><span class="sr-only">Aksi</span></th>
                             </tr>
                         </thead>
                         <tbody>
 <?php if ($loadError): ?>
-                            <tr><td colspan="5" class="adm-empty">Daftar produk belum dapat dimuat. Muat ulang halaman ini sebentar lagi.</td></tr>
+                            <tr><td colspan="6" class="adm-empty">Daftar produk belum dapat dimuat. Muat ulang halaman ini sebentar lagi.</td></tr>
 <?php elseif (empty($products)): ?>
-                            <tr><td colspan="5" class="adm-empty"><?= ($q !== '' || $category !== '') ? 'Tidak ada produk yang cocok dengan pencarian atau filter ini.' : 'Belum ada produk. Tekan "Tambah produk" untuk membuat produk pertama.' ?></td></tr>
+                            <tr><td colspan="6" class="adm-empty"><?= ($q !== '' || $category !== '') ? 'Tidak ada produk yang cocok dengan pencarian atau filter ini.' : 'Belum ada produk. Tekan "Tambah produk" untuk membuat produk pertama.' ?></td></tr>
 <?php else: ?>
 <?php foreach ($products as $i => $product): ?>
 <?php
@@ -133,6 +136,10 @@ require __DIR__ . '/../../includes/admin_header.php';
                                 </td>
                                 <td data-label="Kategori"><span class="badge badge--plain<?= $product['category'] === 'kue_basah' ? ' badge--wait' : '' ?>"><?= e(PRODUCT_CATEGORIES[$product['category']] ?? '-') ?></span></td>
                                 <td data-label="Harga" class="adm-money"><?= e(rupiah($product['price'])) ?></td>
+<?php if (stock_ready($pdo)): ?>
+<?php $st = (int) $product['stock']; ?>
+                                <td data-label="Stok"><span class="badge <?= $st <= 0 ? 'badge--danger' : ($st <= STOCK_LOW ? 'badge--wait' : 'badge--plain') ?>"><?= $st <= 0 ? 'Habis' : ($st <= STOCK_LOW ? 'Sisa ' . $st : $st) ?></span></td>
+<?php endif; ?>
                                 <td data-label="Status"><span class="badge <?= $isActive ? 'badge--ok' : 'badge--off' ?>"><?= $isActive ? 'Tersedia' : 'Nonaktif' ?></span></td>
                                 <td data-label="Aksi" class="adm-cell-action">
                                     <div class="adm-actions">

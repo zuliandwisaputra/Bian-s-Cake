@@ -11,6 +11,10 @@ require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/icons.php';
 
+require_once __DIR__ . '/stock.php';
+
+const PRODUCT_MAX_STOCK = 99999;
+
 const PRODUCT_CATEGORIES = [
     'birthday_cake' => 'Birthday Cake',
     'kue_basah'     => 'Kue Basah',
@@ -112,6 +116,16 @@ function product_validate(array $post, PDO $pdo, int $ignoreId, array &$errors):
         $errors['price'] = 'Harga harus berupa angka bulat rupiah, antara 1 dan 1.000.000.000 (contoh: 300000 atau 300.000).';
     }
 
+    // Stok (angka bulat 0..PRODUCT_MAX_STOCK; 0 = habis)
+    $stockRaw = trim($text('stock'));
+    $stockNum = str_replace(['.', ' '], '', $stockRaw);
+    $stock    = null;
+    if (preg_match('/^\d{1,6}$/', $stockNum) === 1 && (int) $stockNum <= PRODUCT_MAX_STOCK) {
+        $stock = (int) $stockNum;
+    } else {
+        $errors['stock'] = 'Stok harus angka bulat 0 sampai ' . number_format(PRODUCT_MAX_STOCK, 0, ',', '.') . ' (0 = habis).';
+    }
+
     // Deskripsi
     $description = str_replace(["\r\n", "\r", "\0"], ["\n", "\n", ''], $text('description'));
     $description = trim($description);
@@ -146,6 +160,8 @@ function product_validate(array $post, PDO $pdo, int $ignoreId, array &$errors):
         'category'    => $category,
         'price_raw'   => $priceRaw,
         'price'       => $price,
+        'stock_raw'   => $stockRaw,
+        'stock'       => $stock,
         'description' => $description,
         'status'      => $status,
     ];
@@ -325,6 +341,20 @@ function product_form(array $values, array $errors, array $opts): void
                     <?= $field('price') ?>
                 </div>
             </div>
+
+<?php if (!empty($opts['stock_ready'])): ?>
+            <div class="field adm-stock-field">
+                <label for="stock">Stok</label>
+                <input type="text" id="stock" name="stock" value="<?= e($values['stock_raw']) ?>" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="10" required<?= $inv('stock') ?>>
+<?php if (isset($opts['stock_orig'])): ?>
+                <input type="hidden" name="stock_orig" value="<?= (int) $opts['stock_orig'] ?>">
+<?php endif; ?>
+<?php if (!isset($errors['stock'])): ?>
+                <p class="field-hint">Berkurang otomatis saat pesanan dibayar. Isi 0 bila habis; pembeli tidak bisa memesan melebihi stok.</p>
+<?php endif; ?>
+                <?= $field('stock') ?>
+            </div>
+<?php endif; ?>
 
             <div class="field">
                 <label for="description">Deskripsi</label>

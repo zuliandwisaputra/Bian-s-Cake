@@ -13,6 +13,7 @@
  */
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/stock.php';
 
 const ORDER_PER_PAGE = 20;
 
@@ -335,6 +336,9 @@ function orders_apply_action(PDO $pdo, int $orderId, string $action, bool $hasFu
             $orderUpd->execute(['new' => $accept ? 'paid' : 'payment_rejected', 'id' => $orderId]);
             if ($payment->rowCount() < 1 || $orderUpd->rowCount() !== 1) {
                 throw new RuntimeException('conflict');
+            }
+            if ($accept) {
+                stock_deduct_for_order($pdo, $orderId);   // stok berkurang saat pesanan menjadi Dibayar
             }
             $message = $accept
                 ? "Pembayaran pesanan $code diterima. Pesanan kini berstatus Dibayar."

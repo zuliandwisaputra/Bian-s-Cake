@@ -2587,3 +2587,53 @@ a.social-card {
     outline: 3px solid var(--raspberry);
     outline-offset: 2px;
 }
+
+/* ==================== Stok produk (includes/stock.php) ==================== */
+.product__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px var(--space-2);
+}
+
+.stock {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.stock--ok  { background: var(--pistachio-bg); color: var(--pistachio); }
+.stock--low { background: var(--butter-2); color: #7A5200; }
+.stock--out { background: var(--danger-bg); color: var(--danger); }
+
+.stock--lg {
+    padding: 4px 12px;
+    font-size: var(--fs-sm);
+}
+
+.cart-item__stock,
+.co-stock {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+    color: #7A5200;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+}
+
+.co-stock.stock--ok {
+    color: var(--pistachio);
+}
+
+.co-stock {
+    margin-top: calc(var(--space-2) * -1);
+    padding: 0;
+    background: none;
+}
