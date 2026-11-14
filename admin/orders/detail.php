@@ -4,8 +4,8 @@
  * dan tindakan yang diizinkan (terima/tolak pembayaran, batalkan, status pengerjaan).
  * Hanya admin. Semua tindakan dikirim POST ke update_status.php (CSRF + validasi server).
  *
- * Catatan data: skema belum memiliki varian produk, bukti pembayaran, maupun data pengiriman,
- * sehingga bagian itu tidak ditampilkan.
+ * Tombol di kanan atas: "Kabari via WhatsApp" (pesan status terisi otomatis, includes/order_notify.php)
+ * dan "Cetak slip dapur" (print.php).
  */
 
 require_once __DIR__ . '/../../includes/admin_check.php';
@@ -14,6 +14,7 @@ require_once __DIR__ . '/../../includes/products_admin.php';   // admin_flash(),
 require_once __DIR__ . '/../../includes/csrf.php';
 require_once __DIR__ . '/../../includes/orders_admin.php';
 require_once __DIR__ . '/../../includes/order_timeline.php';
+require_once __DIR__ . '/../../includes/order_notify.php';
 
 $q      = admin_clean_query($_GET['q'] ?? '');
 $page   = orders_clean_page($_GET['page'] ?? null);
@@ -46,6 +47,7 @@ if ($id === false) {
 }
 
 $flash = admin_flash_pull();
+$waUrl = $state === 'ok' ? order_whatsapp_url($order, $items, $baseUrl) : '';
 $back  = orders_list_url($q, $page);
 
 $pageTitle     = ($state === 'ok' ? 'Pesanan ' . orders_code((int) $order['id']) . ' - ' : '') . "Kelola Pesanan - Admin Bian's Cake";
@@ -67,6 +69,14 @@ $payBadge = ['pending' => 'badge--wait', 'waiting_verification' => 'badge--info'
                     <p class="adm-subtitle">Dipesan <?= e(orders_format_date($order['date'])) ?> oleh <?= e($order['customer'] ?? '-') ?></p>
 <?php endif; ?>
                 </div>
+<?php if ($state === 'ok'): ?>
+                <div class="adm-head__actions">
+<?php if ($waUrl !== ''): ?>
+                    <a class="btn btn--wa" href="<?= e($waUrl) ?>" target="_blank" rel="noopener" title="Buka WhatsApp dengan pesan status pesanan yang sudah terisi"><?= icon('chat') ?> Kabari via WhatsApp</a>
+<?php endif; ?>
+                    <a class="btn btn--ghost" href="print.php?id=<?= (int) $order['id'] ?>" target="_blank" rel="noopener"><?= icon('printer') ?> Cetak slip dapur</a>
+                </div>
+<?php endif; ?>
             </header>
 <?php if ($flash): ?>
             <p class="alert <?= $flash['type'] === 'success' ? 'alert--ok' : 'alert--error' ?> adm-flash" role="status"><?= icon($flash['type'] === 'success' ? 'check-circle' : 'alert') ?><span><?= e($flash['message']) ?></span></p>

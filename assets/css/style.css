@@ -313,6 +313,17 @@ button {
     --btn-bd: #24151A;
 }
 
+.btn--wa {
+    --btn-bg: #157A43;
+    --btn-fg: var(--white);
+    --btn-bd: #157A43;
+}
+
+.btn--wa:hover {
+    --btn-bg: #0F6236;
+    --btn-bd: #0F6236;
+}
+
 .btn--danger {
     --btn-bg: var(--white);
     --btn-fg: var(--danger);
