@@ -62,6 +62,7 @@ maupun hosting PHP biasa.
 
 ### Untuk pelanggan
 - **Menu kue** per kategori (Birthday Cake dan Kue Basah), pencarian nama kue, dan halaman detail dengan deskripsi serta spesifikasi.
+- **Stok terlihat** di setiap kue ("Stok 10", "Sisa 2", "Stok habis"); jumlah pesanan tidak bisa melebihi stok.
 - **Keranjang** yang tersimpan di akun: isinya tetap ada setelah keluar lalu masuk lagi. Keranjang yang diisi sebelum login ikut digabung.
 - **Pemesanan 3 langkah**
   1. **Tanggal**: birthday cake dijadwalkan 3 atau 7 hari setelah pesan, lengkap dengan **tulisan di kue** (mis. "Happy Birthday Zeeshan").
@@ -74,6 +75,7 @@ maupun hosting PHP biasa.
 ### Untuk admin
 - **Dashboard**: total pendapatan, pesanan, pelanggan, produk, dan pesanan terbaru.
 - **Kelola produk**: tambah, edit, nonaktifkan, dan hapus. Produk yang sudah punya riwayat pesanan hanya dinonaktifkan. Unggah foto divalidasi dan dilengkapi pratinjau.
+- **Stok**: diatur per produk, berkurang otomatis saat pesanan dibayar, dan dashboard memberi peringatan stok menipis.
 - **Kelola pesanan**: verifikasi pembayaran manual, batalkan pesanan, dan majukan status pengerjaan (diproses, sedang diantar / siap diambil, selesai). Pembeli langsung melihat perubahannya.
 - **Kabari via WhatsApp**: satu klik membuka chat ke nomor pembeli dengan pesan status yang sudah terisi.
 - **Slip dapur**: halaman siap cetak berisi tanggal, kue, tulisan di kue, catatan, dan penerima.
@@ -84,11 +86,13 @@ maupun hosting PHP biasa.
 
 ### Keamanan
 - Semua query memakai *prepared statement* (PDO). Setiap form dan aksi POST dilindungi token CSRF.
+- Percobaan login, daftar, dan lupa password dibatasi agar password tidak bisa ditebak terus-menerus.
+- `.htaccess` menutup folder `config`, `database`, `includes`, `storage`, `docs`, `vendor`, dan `.git` dari browser, serta menambahkan header keamanan.
 - Password disimpan dengan `password_hash()`, dan session diperbarui saat login untuk mencegah *session fixation*.
 - Harga dan status produk selalu dibaca ulang dari database, tidak pernah dipercaya dari browser.
 - Status pembayaran diambil langsung dari server Midtrans, notifikasi diverifikasi dengan *signature*, dan jumlah bayar dicocokkan dengan total pesanan.
 - Unggahan foto dicek dari isi file (bukan dari nama file), dan nama file dibuat acak oleh server.
-- Kunci Midtrans dan password email disimpan di `config/*.local.php` yang tidak ikut ke Git.
+- Kunci Midtrans, password email, dan password database hosting disimpan di `config/*.local.php` yang tidak ikut ke Git.
 
 ### Tampilan dan aksesibilitas
 - Responsif untuk HP, tablet, dan desktop. Area sentuh minimal 44px, fokus keyboard terlihat, dan label form jelas.
@@ -138,11 +142,13 @@ terpisah, sehingga angka pendapatan di dashboard tidak berubah saat pesanan dipr
 Sudah punya database dari versi sebelumnya? Jangan jalankan `bians_cake.sql`. Jalankan
 `database/update_database.sql`: file ini hanya menambah tabel/kolom yang belum ada dan aman diulang.
 
+Mau online-kan di hosting? Ikuti [docs/PANDUAN-HOSTING.md](docs/PANDUAN-HOSTING.md): pemindahan database, unggah file, HTTPS, Midtrans Production, dan daftar crosscheck.
+
 ## Konfigurasi
 
 | File | Isi |
 |---|---|
-| `config/database.php` | Host, nama database, user, dan password MySQL |
+| `config/database.php` | Koneksi MySQL untuk Laragon. Di hosting, buat `config/database.local.php` (salin dari `database.local.example.php`) |
 | `config/contact.php` | Alamat, email, telepon, Instagram, dan Facebook (tampil di halaman Kontak dan footer) |
 | `config/whatsapp.php` | Nomor WhatsApp toko (tombol Kue Kustom dan Tanya via WhatsApp) |
 | `config/auth.php` | Cara kerja Lupa Password: `direct` (langsung) atau `email` (link reset) |
@@ -173,7 +179,7 @@ Bian's Cake/
 ## Rencana pengembangan
 
 - [ ] Mendaftar Midtrans dan mengaktifkan pembayaran Production ([panduan](docs/PANDUAN-MIDTRANS.md))
-- [ ] Online di hosting dan domain sendiri, lalu mengatur *Notification URL* Midtrans
+- [ ] Online di hosting dan domain sendiri ([panduan hosting](docs/PANDUAN-HOSTING.md)), lalu mengatur *Notification URL* Midtrans
 - [ ] Kompres foto produk agar halaman lebih cepat di HP
 - [ ] Pilihan ukuran kue (mis. diameter 16/20/24 cm) dengan harga berbeda
 
