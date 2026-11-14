@@ -79,7 +79,7 @@
   };
 
   /* Elemen yang masuk layar bersamaan diberi jeda: baris demi baris, lalu kiri ke kanan
-     (kartu kue di satu baris muncul berurutan seperti gelombang). */
+     (kartu kue di satu baris muncul berurutan seperti gelombang yang tenang). */
   var showBatch = function (els) {
     var items = els.map(function (el) {
       var r = el.getBoundingClientRect();
@@ -90,8 +90,26 @@
     var lastTop = null;
     items.forEach(function (it) {
       if (lastTop === null || Math.abs(it.top - lastTop) > 24) { row += 1; col = 0; lastTop = it.top; } else { col += 1; }
-      show(it.el, Math.min(row * 110 + col * 85, 700));
+      show(it.el, Math.min(row * 120 + col * 80, 560));
     });
+  };
+
+  /* Tunggu foto di dalam elemen selesai dimuat (maks. 600 ms) agar tidak muncul kotak kosong
+     lalu foto "nongol" di tengah animasi. */
+  var whenImagesReady = function (els, done) {
+    var pending = 0;
+    var finished = false;
+    var finish = function () { if (!finished) { finished = true; done(); } };
+    els.forEach(function (el) {
+      Array.prototype.forEach.call(el.querySelectorAll("img"), function (img) {
+        if (img.complete) { return; }
+        pending += 1;
+        var one = function () { pending -= 1; if (pending === 0) { finish(); } };
+        img.addEventListener("load", one, { once: true });
+        img.addEventListener("error", one, { once: true });
+      });
+    });
+    if (pending === 0) { finish(); } else { window.setTimeout(finish, 600); }
   };
 
   var startReveal = function () {
@@ -106,8 +124,8 @@
         batch.push(entry.target);
         observer.unobserve(entry.target);
       });
-      if (batch.length) { showBatch(batch); }
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
+      if (batch.length) { whenImagesReady(batch, function () { showBatch(batch); }); }
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.1 });
 
     Array.prototype.forEach.call(targets, function (el) { observer.observe(el); });
   };
