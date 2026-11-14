@@ -5,7 +5,7 @@
  *
  * Variabel yang bisa diisi sebelum include:
  *   $pageTitle     (string) judul tab browser
- *   $adminActive   (string) menu aktif: 'dashboard', 'orders', 'products', 'shipping', 'history', 'midtrans', atau 'account'
+ *   $adminActive   (string) menu aktif: 'dashboard', 'orders', 'products', 'shipping', 'history', 'report', 'midtrans', atau 'account'
  *   $adminExtraCss (array, opsional) CSS tambahan di assets/css/
  * Membutuhkan $baseUrl (dari includes/admin_check.php).
  *
@@ -38,6 +38,7 @@ $adminNav = [
     ['key' => 'products',  'label' => 'Kelola Produk',     'icon' => 'package',   'href' => $base . '/admin/products/index.php'],
     ['key' => 'shipping',  'label' => 'Ongkos Kirim',      'icon' => 'truck',     'href' => $base . '/admin/shipping.php'],
     ['key' => 'history',   'label' => 'Histori Pemesanan', 'icon' => 'history',   'href' => $base . '/admin/history/index.php'],
+    ['key' => 'report',    'label' => 'Laporan',           'icon' => 'chart',     'href' => $base . '/admin/report.php'],
     ['key' => 'midtrans',  'label' => 'Midtrans',          'icon' => 'wallet',    'href' => $base . '/admin/midtrans.php'],
 ];
 $adminName = trim((string) ($_SESSION['name'] ?? 'Admin'));

@@ -1251,3 +1251,120 @@
         justify-content: flex-end;
     }
 }
+
+/* ---------- Laporan penjualan (admin/report.php) ---------- */
+.rep-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    padding: var(--space-4) var(--space-5);
+}
+
+.rep-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.rep-preset {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    color: var(--cocoa);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease);
+}
+
+.rep-preset:hover {
+    border-color: var(--strawberry-2);
+    color: var(--raspberry-deep);
+}
+
+.rep-preset.is-active {
+    border-color: var(--raspberry);
+    background: var(--raspberry);
+    color: var(--white);
+}
+
+.rep-preset:focus-visible {
+    outline: 3px solid var(--raspberry);
+    outline-offset: 2px;
+}
+
+.rep-range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.rep-table .num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.rep-table td small {
+    color: var(--cocoa-2);
+}
+
+.rep-items {
+    max-width: 22rem;
+}
+
+.rep-share {
+    display: inline-block;
+    width: 90px;
+    height: 8px;
+    margin-right: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--strawberry);
+    vertical-align: middle;
+    overflow: hidden;
+}
+
+.rep-share__bar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--raspberry);
+}
+
+.rep-share__pct {
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 680px) {
+    .rep-filter {
+        padding: var(--space-4);
+    }
+
+    .rep-table .num {
+        text-align: right;
+    }
+
+    .rep-items {
+        max-width: none;
+    }
+}
+
+/* Angka rupiah di kartu kecil: cukup satu baris */
+.stat__value--money {
+    font-size: clamp(1.35rem, 1rem + 1vw, 1.7rem);
+    white-space: nowrap;
+}
+
+.rep-share-wrap {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
