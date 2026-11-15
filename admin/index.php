@@ -129,6 +129,9 @@ $cards = [
 <?php if (!midtrans_ready()): ?>
             <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Pembayaran online belum aktif karena kunci Midtrans belum diisi. Pelanggan belum bisa membayar di website. <a href="midtrans.php">Buka Status Midtrans</a></span></p>
 <?php endif; ?>
+<?php if (!stock_ready($pdo)): ?>
+            <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Database belum diperbarui: fitur <strong>stok</strong> dan beberapa fitur baru belum aktif. Jalankan <strong>database/update_database.sql</strong> di HeidiSQL, lalu muat ulang halaman.</span></p>
+<?php endif; ?>
 <?php if ($lowStock): ?>
             <p class="alert alert--info adm-flash" role="status"><?= icon('package') ?><span><strong>Stok menipis:</strong>
                 <?= implode(', ', array_map(static fn($p): string => '<a href="products/edit.php?id=' . (int) $p['id'] . '">' . e($p['name']) . '</a> (' . ((int) $p['stock'] <= 0 ? 'habis' : 'sisa ' . (int) $p['stock']) . ')', $lowStock)) ?>.

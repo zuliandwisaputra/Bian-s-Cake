@@ -342,7 +342,9 @@ function product_form(array $values, array $errors, array $opts): void
                 </div>
             </div>
 
-<?php if (!empty($opts['stock_ready'])): ?>
+<?php if (empty($opts['stock_ready'])): ?>
+            <p class="alert alert--info" role="status"><?= icon('alert') ?><span>Kolom <strong>Stok</strong> belum aktif karena database belum diperbarui. Jalankan <strong>database/update_database.sql</strong> di HeidiSQL (klik database bians_cake &rarr; File &rarr; Load SQL file &rarr; F9), lalu muat ulang halaman ini.</span></p>
+<?php else: ?>
             <div class="field adm-stock-field">
                 <label for="stock">Stok</label>
                 <input type="text" id="stock" name="stock" value="<?= e($values['stock_raw']) ?>" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="10" required<?= $inv('stock') ?>>

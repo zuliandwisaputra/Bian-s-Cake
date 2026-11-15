@@ -74,6 +74,9 @@ require __DIR__ . '/../../includes/admin_header.php';
                 </div>
             </header>
 
+<?php if (!stock_ready($pdo)): ?>
+            <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Kolom <strong>Stok</strong> belum aktif karena database belum diperbarui. Jalankan <strong>database/update_database.sql</strong> di HeidiSQL (klik database bians_cake &rarr; File &rarr; Load SQL file &rarr; F9), lalu muat ulang halaman ini.</span></p>
+<?php endif; ?>
 <?php if ($flash): ?>
             <p class="alert <?= $flash['type'] === 'success' ? 'alert--ok' : 'alert--error' ?> adm-flash" role="status"><?= icon($flash['type'] === 'success' ? 'check-circle' : 'alert') ?><span><?= e($flash['message']) ?></span></p>
 <?php endif; ?>
