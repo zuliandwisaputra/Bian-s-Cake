@@ -8,6 +8,7 @@
  */
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/whatsapp.php';
 require_once __DIR__ . '/checkout_data.php';   // co_format_date()
 
@@ -22,7 +23,7 @@ if (!function_exists('order_public_url')) {
         if ($host === '' || preg_match('/^(localhost|127\.|192\.168\.|10\.|\[::1\])/i', $host) === 1) {
             return '';
         }
-        $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        $https = bc_is_https();
         $base  = implode('/', array_map('rawurlencode', explode('/', $baseUrl)));
 
         return ($https ? 'https://' : 'http://') . $host . $base . '/customer/payment.php?order=' . $orderId;

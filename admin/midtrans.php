@@ -98,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Alamat notifikasi untuk diisi di dashboard Midtrans (setelah website online)
 $host        = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
-$https       = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+$https       = bc_is_https();
 $baseEncoded = implode('/', array_map('rawurlencode', explode('/', (string) $baseUrl)));
 $notifyUrl   = ($https ? 'https://' : 'http://') . $host . $baseEncoded . '/customer/midtrans_notify.php';
 $isLocal     = preg_match('/^(localhost|127\.|192\.168\.|10\.)/i', $host) === 1;

@@ -14,7 +14,10 @@
  *
  * Membutuhkan session yang sudah berjalan (includes/public_session.php).
  * Harga SELALU diambil dari database (lihat cart_lines), bukan dari input pengguna.
+ * Stok juga dibaca dari database (includes/stock.php): jumlah melebihi stok menahan checkout.
  */
+
+require_once __DIR__ . '/stock.php';
 
 const CART_MAX_QTY = 99;
 
@@ -93,10 +96,10 @@ function cart_money(int $cents): string
  * Produk yang sudah tidak ada di database otomatis dibuang dari keranjang.
  *
  * Hasil:
- *   lines           daftar baris: id, name, image, status, available, qty,
- *                   unit_cents, subtotal_cents
+ *   lines           daftar baris: id, name, image, status, available, sold_out, stock,
+ *                   over_stock, max_qty, qty, unit_cents, subtotal_cents
  *   total_cents     total belanja (hanya produk yang tersedia)
- *   has_unavailable true jika ada produk nonaktif di keranjang
+ *   has_unavailable true jika ada produk nonaktif/stok habis, atau jumlah melebihi stok
  *   removed         jumlah produk yang dibuang karena sudah tidak ada
  */
 function cart_lines(PDO $pdo): array
@@ -110,7 +113,7 @@ function cart_lines(PDO $pdo): array
 
     $ids  = array_keys($items);
     $in   = implode(',', array_fill(0, count($ids), '?'));
-    $stmt = $pdo->prepare('SELECT id, name, price, image, status FROM products WHERE id IN (' . $in . ')');
+    $stmt = $pdo->prepare('SELECT id, name, price, image, status' . stock_select($pdo) . ' FROM products WHERE id IN (' . $in . ')');
     $stmt->execute($ids);
 
     $byId = [];
@@ -126,13 +129,16 @@ function cart_lines(PDO $pdo): array
         }
 
         $product   = $byId[$id];
-        $available = $product['status'] === 'active';
+        $available = stock_can_buy($product);
+        $stock     = stock_of($product);
+        $overStock = $available && $stock !== null && $qty > $stock;   // jumlah melebihi stok tersisa
         $unit      = (int) round(((float) $product['price']) * 100);
         $subtotal  = $unit * $qty;
 
         if ($available) {
             $result['total_cents'] += $subtotal;
-        } else {
+        }
+        if (!$available || $overStock) {
             $result['has_unavailable'] = true;
         }
 
@@ -142,6 +148,10 @@ function cart_lines(PDO $pdo): array
             'image'          => (string) $product['image'],
             'status'         => $product['status'],
             'available'      => $available,
+            'sold_out'       => $product['status'] === 'active' && !$available,
+            'stock'          => $stock,
+            'over_stock'     => $overStock,
+            'max_qty'        => stock_max_qty($product, CART_MAX_QTY),
             'qty'            => $qty,
             'unit_cents'     => $unit,
             'subtotal_cents' => $subtotal,

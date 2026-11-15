@@ -4,15 +4,20 @@
  * Setelah berhasil, pengguna diarahkan sesuai role di database.
  */
 
-session_set_cookie_params([
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-session_start();
+require_once __DIR__ . '/../includes/bootstrap.php';
+bc_session_start();
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/order_guard.php';
 require_once __DIR__ . '/../includes/cart.php';
+require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/rate_limit.php';
+
+// Batas percobaan masuk yang gagal (dalam 15 menit): per IP+email, dan per IP (lebih longgar
+// karena banyak pengguna HP berbagi satu IP).
+const LOGIN_WINDOW      = 900;
+const LOGIN_MAX_ACCOUNT = 8;
+const LOGIN_MAX_IP      = 30;
 
 // Jika sudah login, arahkan sesuai role
 if (!empty($_SESSION['user_id']) && !empty($_SESSION['role'])) {
@@ -29,7 +34,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email    = strtolower(trim($_POST['email'] ?? ''));
     $password = $_POST['password'] ?? '';
 
-    if ($email === '' || $password === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $ip       = rate_limit_ip();
+    $acctKey  = $ip . '|' . $email;
+    $wait     = max(
+        rate_limit_wait('login', $acctKey, LOGIN_MAX_ACCOUNT, LOGIN_WINDOW),
+        rate_limit_wait('login_ip', $ip, LOGIN_MAX_IP, LOGIN_WINDOW)
+    );
+
+    if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+        $error = 'Sesi formulir berakhir. Muat ulang halaman lalu coba lagi.';
+    } elseif ($wait > 0) {
+        $error = 'Terlalu banyak percobaan masuk. Coba lagi dalam ' . rate_limit_minutes($wait) . ', atau gunakan Lupa password.';
+    } elseif ($email === '' || $password === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Email dan password wajib diisi dengan benar.';
     } else {
         $stmt = $pdo->prepare('SELECT id, name, email, password, role FROM users WHERE email = :email LIMIT 1');
@@ -37,6 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password'])) {
+            rate_limit_clear('login', $acctKey);
+
             // Cegah session fixation
             session_regenerate_id(true);
 
@@ -55,6 +73,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($user['role'] === 'customer' && $intent !== null) {
                 header('Location: ../customer/' . order_intent_path($intent));
             } else {
+                // Animasi pembuka "kue dihias" sekali di halaman berikutnya (includes/intro.php).
+                // Tidak dipakai saat melanjutkan pemesanan agar checkout tidak disela.
+                if ($user['role'] === 'customer') {
+                    $_SESSION['bc_intro'] = true;
+                }
                 header('Location: ' . ($user['role'] === 'admin' ? '../admin/index.php' : '../customer/index.php'));
             }
             exit;
@@ -62,13 +85,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Pesan umum agar tidak membocorkan apakah email terdaftar
         $error = 'Email atau password salah.';
+        rate_limit_hit('login', $acctKey, LOGIN_WINDOW);
+        rate_limit_hit('login_ip', $ip, LOGIN_WINDOW);
     }
 }
 
-function e(string $value): string
-{
-    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
-}
 ?>
 <?php
 require_once __DIR__ . '/../includes/auth_layout.php';
@@ -91,6 +112,7 @@ auth_layout_start("Masuk - Bian's Cake");
 <?php endif; ?>
 
             <form class="auth__form" method="post" action="login.php" novalidate>
+                <?= csrf_field() ?>
                 <div class="field">
                     <label for="email">Email</label>
                     <input type="email" id="email" name="email" value="<?= e($email) ?>" placeholder="nama@email.com" maxlength="150" autocomplete="username" required>

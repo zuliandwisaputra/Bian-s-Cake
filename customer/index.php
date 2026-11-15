@@ -15,6 +15,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/whatsapp.php';
+require_once __DIR__ . '/../includes/stock.php';
 
 // ---------- Kategori ----------
 const DEFAULT_CATEGORY = 'birthday_cake';
@@ -52,7 +53,7 @@ if ($searchQuery !== '') {
     $params['q'] = '%' . addcslashes($searchQuery, '\\%_') . '%';
 }
 
-$sql = 'SELECT id, name, price, image, status FROM products WHERE '
+$sql = 'SELECT id, name, price, image, status' . stock_select($pdo) . ' FROM products WHERE '
      . implode(' AND ', $where) . ' ORDER BY id ASC';
 
 $products  = [];
@@ -158,7 +159,8 @@ $productCount  = count($products);
                 <div class="product-grid">
 <?php foreach ($products as $product): ?>
 <?php
-    $available = $product['status'] === 'active';
+    $available = stock_can_buy($product);
+    $stockTag  = $product['status'] === 'active' ? stock_label($product) : null;
     $photo     = !empty($product['image']) ? asset_image('products/' . basename($product['image'])) : '';
     $detailUrl = 'product_detail.php?id=' . (int) $product['id'];
 ?>
@@ -170,12 +172,17 @@ $productCount  = count($products);
                             <span class="product__placeholder"><?= icon($categories[$category]['icon'], 'ico--lg') ?></span>
 <?php endif; ?>
 <?php if (!$available): ?>
-                            <span class="badge badge--off product__flag">Tidak tersedia</span>
+                            <span class="badge badge--off product__flag"><?= $product['status'] === 'active' ? 'Stok habis' : 'Tidak tersedia' ?></span>
 <?php endif; ?>
                         </a>
                         <div class="product__body">
                             <h3 class="product__name"><a href="<?= $detailUrl ?>"><?= e($product['name']) ?></a></h3>
-                            <p class="product__price"><span class="price-tag"><?= e(rupiah($product['price'])) ?></span></p>
+                            <p class="product__price">
+                                <span class="price-tag"><?= e(rupiah($product['price'])) ?></span>
+<?php if ($stockTag && $available): ?>
+                                <span class="stock <?= $stockTag['class'] ?>"><?= e($stockTag['text']) ?></span>
+<?php endif; ?>
+                            </p>
                             <div class="product__actions">
                                 <form method="post" action="cart_add.php">
                                     <?= csrf_field() ?>

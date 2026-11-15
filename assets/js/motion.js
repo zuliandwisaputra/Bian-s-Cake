@@ -1,7 +1,8 @@
 /* Bian's Cake - motion.js
  * Animasi ringan untuk semua halaman (customer, akun, admin). Tanpa library.
+ *  - animasi pembuka "kue dihias" sekali setelah pembeli masuk (includes/intro.php)
  *  - header berbayang saat halaman digulir
- *  - elemen muncul bergantian saat masuk layar (scroll reveal)
+ *  - elemen muncul saat masuk layar (scroll reveal), bergiliran per baris lalu per kolom
  *  - angka di dashboard admin menghitung naik
  *  - taburan sprinkles saat pembayaran berhasil (sekali per pesanan)
  * Semua animasi dilewati bila pengguna memilih "kurangi gerakan" (prefers-reduced-motion).
@@ -13,13 +14,13 @@
 
   var root = document.documentElement;
   var REVEAL = [
-    ".page-head", ".menu__head", ".product", ".empty", ".message-card",
-    ".pd__media", ".pd__info > *", ".pd__spec",
+    ".product", ".stat",
+    ".page-head", ".menu__head",
+    ".pd__media", ".empty", ".message-card", ".pd__info > *", ".pd__spec",
     ".contact__card", ".contact__social", ".wa-card",
     ".cart-list", ".cart-summary", ".co-summary", ".stepper", ".co-panel", ".pay-card", ".order-row",
     ".site-footer__grid > *", ".site-footer .piping--up",
-    ".auth__inner > *",
-    ".adm-head", ".stat", ".adm-card"
+    ".auth__inner > *"
   ].join(",");
 
   /* ---------- Header berbayang saat digulir ---------- */
@@ -73,24 +74,95 @@
     el.style.setProperty("--reveal-delay", delay + "ms");
     el.classList.add("is-visible");
     if (el.classList.contains("stat")) {
-      window.setTimeout(function () { countUp(el.querySelector(".stat__value")); }, delay + 150);
+      window.setTimeout(function () { countUp(el.querySelector(".stat__value")); }, delay + 200);
     }
   };
 
-  if (!("IntersectionObserver" in window)) {
-    Array.prototype.forEach.call(targets, function (el) { show(el, 0); });
-  } else {
+  /* Elemen yang masuk layar bersamaan diberi jeda: baris demi baris, lalu kiri ke kanan
+     (kartu kue di satu baris muncul berurutan seperti gelombang yang tenang). */
+  var showBatch = function (els) {
+    var items = els.map(function (el) {
+      var r = el.getBoundingClientRect();
+      return { el: el, top: Math.round(r.top), left: r.left };
+    }).sort(function (a, b) { return a.top - b.top || a.left - b.left; });
+    var row = -1;
+    var col = 0;
+    var lastTop = null;
+    items.forEach(function (it) {
+      if (lastTop === null || Math.abs(it.top - lastTop) > 24) { row += 1; col = 0; lastTop = it.top; } else { col += 1; }
+      show(it.el, Math.min(row * 120 + col * 80, 560));
+    });
+  };
+
+  /* Tunggu foto di dalam elemen selesai dimuat (maks. 600 ms) agar tidak muncul kotak kosong
+     lalu foto "nongol" di tengah animasi. */
+  var whenImagesReady = function (els, done) {
+    var pending = 0;
+    var finished = false;
+    var finish = function () { if (!finished) { finished = true; done(); } };
+    els.forEach(function (el) {
+      Array.prototype.forEach.call(el.querySelectorAll("img"), function (img) {
+        if (img.complete) { return; }
+        pending += 1;
+        var one = function () { pending -= 1; if (pending === 0) { finish(); } };
+        img.addEventListener("load", one, { once: true });
+        img.addEventListener("error", one, { once: true });
+      });
+    });
+    if (pending === 0) { finish(); } else { window.setTimeout(finish, 600); }
+  };
+
+  var startReveal = function () {
+    if (!("IntersectionObserver" in window)) {
+      Array.prototype.forEach.call(targets, function (el) { show(el, 0); });
+      return;
+    }
     var observer = new IntersectionObserver(function (entries) {
-      var batch = 0;
+      var batch = [];
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) { return; }
-        show(entry.target, Math.min(batch, 8) * 70);   // bergantian per baris yang masuk layar
-        batch += 1;
+        batch.push(entry.target);
         observer.unobserve(entry.target);
       });
-    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.08 });
+      if (batch.length) { whenImagesReady(batch, function () { showBatch(batch); }); }
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.1 });
 
     Array.prototype.forEach.call(targets, function (el) { observer.observe(el); });
+  };
+
+  /* ---------- Animasi pembuka setelah masuk (sekali, bisa dilewati) ---------- */
+  var intro = document.querySelector(".intro");
+  if (intro) {
+    var released = false;
+    var release = function () {             // tirai mulai terangkat: halaman di bawahnya mulai beranimasi
+      if (released) { return; }
+      released = true;
+      root.classList.remove("intro-playing");
+      startReveal();
+    };
+    var removeIntro = function () {
+      release();
+      if (intro.parentNode) { intro.parentNode.removeChild(intro); }
+      document.removeEventListener("keydown", onKey);
+    };
+    var skip = function () {
+      if (intro.classList.contains("is-skipped")) { return; }
+      intro.classList.add("is-skipped");
+      release();
+      window.setTimeout(removeIntro, 600);
+    };
+    var onKey = function (e) {
+      if (e.key === "Escape") { skip(); }
+    };
+    intro.addEventListener("click", skip);
+    document.addEventListener("keydown", onKey);
+    intro.addEventListener("animationend", function (e) {
+      if (e.target === intro) { removeIntro(); }
+    });
+    window.setTimeout(release, 1900);       // sama dengan jeda bc-intro-out di site.css
+    window.setTimeout(removeIntro, 3400);   // pengaman
+  } else {
+    startReveal();
   }
 
   /* ---------- Sprinkles saat pembayaran berhasil (sekali per pesanan per sesi) ---------- */

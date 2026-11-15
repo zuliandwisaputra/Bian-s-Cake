@@ -1368,3 +1368,7 @@
     align-items: center;
     white-space: nowrap;
 }
+
+.adm-stock-field {
+    max-width: 16rem;
+}

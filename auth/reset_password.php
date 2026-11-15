@@ -9,11 +9,8 @@
 header('Referrer-Policy: no-referrer');
 header('Cache-Control: no-store');
 
-session_set_cookie_params([
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-session_start();
+require_once __DIR__ . '/../includes/bootstrap.php';
+bc_session_start();
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';

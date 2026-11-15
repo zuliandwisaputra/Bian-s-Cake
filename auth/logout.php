@@ -3,7 +3,8 @@
  * Logout: hapus data session, cookie session, lalu hancurkan session.
  */
 
-session_start();
+require_once __DIR__ . '/../includes/bootstrap.php';
+bc_session_start();
 
 $_SESSION = [];
 

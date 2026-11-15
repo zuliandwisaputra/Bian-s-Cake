@@ -4,7 +4,7 @@
  * - Tamu boleh mengisi keranjang (session); login baru diminta saat checkout.
  * - Hanya POST dengan token CSRF yang sah.
  * - Akun admin tidak dapat menggunakan keranjang.
- * - Produk harus ada dan berstatus 'active'.
+ * - Produk harus ada, berstatus 'active', dan stoknya cukup (includes/stock.php).
  * Keranjang disimpan di session (includes/cart.php). Setelah itu pengguna dikembalikan
  * ke halaman asal (katalog atau detail produk) dengan pesan konfirmasi.
  */
@@ -37,15 +37,25 @@ if (!csrf_verify($_POST['csrf_token'] ?? null)) {
     $flash = ['type' => 'error', 'message' => 'Akun admin tidak dapat menggunakan keranjang.'];
 } elseif ($productId !== false) {
     try {
-        $stmt = $pdo->prepare('SELECT id, name, status, category FROM products WHERE id = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, name, status, category' . stock_select($pdo) . ' FROM products WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => $productId]);
         $product = $stmt->fetch();
 
         if ($product) {
             $category = $product['category'];
 
-            if ($product['status'] !== 'active') {
-                $flash = ['type' => 'error', 'message' => $product['name'] . ' sedang tidak tersedia.'];
+            $inCart = (int) (cart_items()[(int) $product['id']] ?? 0);
+            if (!stock_can_buy($product)) {
+                $flash = ['type' => 'error', 'message' => $product['name'] . ($product['status'] === 'active' ? ' sedang habis.' : ' sedang tidak tersedia.')];
+            } elseif ($inCart + 1 > stock_max_qty($product, CART_MAX_QTY)) {
+                $stock = stock_of($product);
+                $flash = [
+                    'type'    => 'error',
+                    'message' => $stock !== null && $stock < CART_MAX_QTY
+                        ? 'Stok ' . $product['name'] . ' tinggal ' . $stock . ', dan semuanya sudah ada di keranjangmu.'
+                        : 'Jumlah maksimal per produk adalah ' . CART_MAX_QTY . '.',
+                    'link'    => ['url' => 'cart.php', 'label' => 'Lihat Keranjang'],
+                ];
             } else {
                 cart_add((int) $product['id'], 1);
                 $flash = [

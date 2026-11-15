@@ -6,6 +6,7 @@
 -- data yang sudah ada tidak diubah. (Instalasi baru cukup bians_cake.sql.)
 --
 -- Yang dilakukan:
+--   0. products : kolom stok (produk lama diisi 10, ubah di Admin -> Kelola Produk)
 --   1. orders   : kolom ongkos kirim, fulfillment_status, waktu tiap status (lacak pesanan),
 --                 kolom pengiriman (termasuk RT dan RW), catatan pembeli;
 --      order_details: tulisan di kue
@@ -15,10 +16,12 @@
 --   5. tabel shipping_rates (ongkos kirim per kecamatan, berisi tarif contoh)
 --   6. MENGHAPUS tabel chats dan messages (fitur chat tidak dipakai; diganti WhatsApp)
 --
--- Cara pakai (HeidiSQL): klik database bians_cake -> File -> Load SQL file ->
--- pilih file ini -> tekan F9. Selesai jika tidak ada pesan error merah.
+-- Cara pakai:
+--   HeidiSQL (Laragon): klik database bians_cake -> File -> Load SQL file -> pilih file ini -> F9.
+--   phpMyAdmin (hosting): klik nama database di kiri -> tab Import -> pilih file ini -> Import/Go.
+-- Database yang sedang dipilih yang diperbarui (nama database di hosting boleh berbeda).
+-- Selesai jika tidak ada pesan error merah.
 -- ============================================================
-USE `bians_cake`;
 
 -- Prosedur bantu sementara: tambah kolom hanya jika belum ada
 DROP PROCEDURE IF EXISTS bc_tambah_kolom;
@@ -38,6 +41,8 @@ END$$
 DELIMITER ;
 
 -- 1. orders: status pengerjaan + data pengiriman
+-- Stok produk (produk lama otomatis diisi 10; ubah di Admin -> Kelola Produk)
+CALL bc_tambah_kolom('products', 'stock',         "INT UNSIGNED NOT NULL DEFAULT 10 AFTER `price`");
 CALL bc_tambah_kolom('orders', 'shipping_fee',      "DECIMAL(12,2) NOT NULL DEFAULT 0 AFTER `total`");
 CALL bc_tambah_kolom('orders', 'fulfillment_status', "ENUM('not_started','processing','ready','completed') NOT NULL DEFAULT 'not_started' AFTER `status`");
 CALL bc_tambah_kolom('orders', 'paid_at',           "DATETIME NULL AFTER `fulfillment_status`");

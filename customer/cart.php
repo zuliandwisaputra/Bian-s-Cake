@@ -103,7 +103,11 @@ foreach ($lines as $line) {
                                 <a class="cart-item__name" href="product_detail.php?id=<?= (int) $line['id'] ?>"><?= e($line['name']) ?></a>
                                 <p class="cart-item__unit"><?= e(cart_money($line['unit_cents'])) ?> / pcs</p>
 <?php if (!$line['available']): ?>
-                                <p class="cart-item__off"><?= icon('alert', 'ico--sm') ?> Tidak tersedia. Hapus agar bisa lanjut memesan.</p>
+                                <p class="cart-item__off"><?= icon('alert', 'ico--sm') ?> <?= $line['sold_out'] ? 'Stok habis.' : 'Tidak tersedia.' ?> Hapus agar bisa lanjut memesan.</p>
+<?php elseif ($line['over_stock']): ?>
+                                <p class="cart-item__off"><?= icon('alert', 'ico--sm') ?> Stok tinggal <?= (int) $line['stock'] ?>. Kurangi jumlahnya agar bisa lanjut memesan.</p>
+<?php elseif ($line['stock'] !== null && $line['stock'] <= STOCK_LOW): ?>
+                                <p class="cart-item__stock"><?= icon('package', 'ico--sm') ?> Sisa <?= (int) $line['stock'] ?></p>
 <?php endif; ?>
                             </div>
                             <form class="qty" method="post" action="cart_update.php">
@@ -111,7 +115,7 @@ foreach ($lines as $line) {
                                 <input type="hidden" name="product_id" value="<?= (int) $line['id'] ?>">
                                 <button type="submit" name="action" value="decrease" aria-label="Kurangi jumlah <?= e($line['name']) ?>"<?= $line['qty'] <= 1 ? ' disabled' : '' ?>><?= icon('minus', 'ico--sm') ?></button>
                                 <span class="qty__num" aria-label="Jumlah <?= e($line['name']) ?>"><?= (int) $line['qty'] ?></span>
-                                <button type="submit" name="action" value="increase" aria-label="Tambah jumlah <?= e($line['name']) ?>"<?= (!$line['available'] || $line['qty'] >= CART_MAX_QTY) ? ' disabled' : '' ?>><?= icon('plus', 'ico--sm') ?></button>
+                                <button type="submit" name="action" value="increase" aria-label="Tambah jumlah <?= e($line['name']) ?>"<?= (!$line['available'] || $line['qty'] >= $line['max_qty']) ? ' disabled' : '' ?>><?= icon('plus', 'ico--sm') ?></button>
                             </form>
                             <p class="cart-item__total"><?= $line['available'] ? e(cart_money($line['subtotal_cents'])) : '-' ?></p>
                             <form class="cart-item__remove" method="post" action="cart_update.php">
@@ -134,7 +138,7 @@ foreach ($lines as $line) {
                         <button class="btn btn--lg btn--block" type="submit"<?= $canCheckout ? '' : ' disabled' ?>>Lanjut ke pemesanan</button>
                     </form>
 <?php if ($data['has_unavailable']): ?>
-                    <p class="cart-summary__note"><?= icon('alert', 'ico--sm') ?> Hapus produk yang tidak tersedia untuk melanjutkan.</p>
+                    <p class="cart-summary__note"><?= icon('alert', 'ico--sm') ?> Hapus produk yang tidak tersedia atau sesuaikan jumlah dengan stok untuk melanjutkan.</p>
 <?php elseif (empty($_SESSION['user_id'])): ?>
                     <p class="cart-summary__note"><?= icon('lock', 'ico--sm') ?> Kamu akan diminta masuk atau daftar sebelum memesan.</p>
 <?php endif; ?>

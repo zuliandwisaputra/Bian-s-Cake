@@ -20,6 +20,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/whatsapp.php';
 require_once __DIR__ . '/../includes/csrf.php';
+require_once __DIR__ . '/../includes/stock.php';
 
 $categoryLabels = [
     'birthday_cake' => 'Birthday Cake',
@@ -70,7 +71,7 @@ if ($productId === false) {
 } else {
     try {
         $stmt = $pdo->prepare(
-            'SELECT id, name, category, price, description, image, status
+            'SELECT id, name, category, price, description, image, status' . stock_select($pdo) . '
                FROM products WHERE id = :id LIMIT 1'
         );
         $stmt->execute(['id' => $productId]);
@@ -87,7 +88,9 @@ if ($productId === false) {
     }
 }
 
-$available = $state === 'ok' && $product['status'] === 'active';
+$available = $state === 'ok' && stock_can_buy($product);
+$soldOut   = $state === 'ok' && $product['status'] === 'active' && !$available;   // aktif tetapi stok habis
+$stockTag  = ($state === 'ok' && $product['status'] === 'active') ? stock_label($product) : null;
 $backUrl   = 'index.php';
 $photo     = '';
 $paragraphs = [];
@@ -169,7 +172,11 @@ $categoryLabel = $state === 'ok' ? ($categoryLabels[$product['category']] ?? '')
 
                     <div class="pd__meta">
                         <span class="price-tag pd__price"><?= e(rupiah($product['price'])) ?></span>
+<?php if ($stockTag): ?>
+                        <span class="stock stock--lg <?= $stockTag['class'] ?>"><?= icon($available ? 'package' : 'x', 'ico--sm') ?> <?= e($available ? ($stockTag['class'] === 'stock--low' ? 'Tinggal ' . stock_of($product) . ' lagi' : 'Stok tersedia: ' . stock_of($product)) : 'Stok habis') ?></span>
+<?php else: ?>
                         <span class="badge <?= $available ? 'badge--ok' : 'badge--off' ?>"><?= $available ? 'Tersedia' : 'Tidak tersedia' ?></span>
+<?php endif; ?>
                     </div>
 
                     <div class="pd__desc">
@@ -196,7 +203,7 @@ $categoryLabel = $state === 'ok' ? ($categoryLabels[$product['category']] ?? '')
                         </form>
                     </div>
 <?php if (!$available): ?>
-                    <p class="pd__muted">Kue ini sedang tidak tersedia. Tanyakan jadwal tersedianya lewat WhatsApp.</p>
+                    <p class="pd__muted"><?= $soldOut ? 'Stok kue ini sedang habis.' : 'Kue ini sedang tidak tersedia.' ?> Tanyakan jadwal tersedianya lewat WhatsApp.</p>
 <?php endif; ?>
 
                     <ul class="pd__notes">

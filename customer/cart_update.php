@@ -47,14 +47,17 @@ if (!csrf_verify($_POST['csrf_token'] ?? null)) {
         }
     } else { // increase
         try {
-            $stmt = $pdo->prepare('SELECT status FROM products WHERE id = :id LIMIT 1');
+            $stmt = $pdo->prepare('SELECT status' . stock_select($pdo) . ' FROM products WHERE id = :id LIMIT 1');
             $stmt->execute(['id' => $productId]);
-            $status = $stmt->fetchColumn();
+            $product = $stmt->fetch() ?: ['status' => ''];
 
-            if ($status !== 'active') {
-                $flash = ['type' => 'error', 'message' => 'Produk ini tidak tersedia. Hapus dari keranjang.'];
-            } elseif ($cart[$productId] >= CART_MAX_QTY) {
-                $flash = ['type' => 'error', 'message' => 'Jumlah maksimal per produk adalah ' . CART_MAX_QTY . '.'];
+            if (!stock_can_buy($product)) {
+                $flash = ['type' => 'error', 'message' => ($product['status'] === 'active' ? 'Stok produk ini habis.' : 'Produk ini tidak tersedia.') . ' Hapus dari keranjang.'];
+            } elseif ($cart[$productId] >= stock_max_qty($product, CART_MAX_QTY)) {
+                $stock = stock_of($product);
+                $flash = ['type' => 'error', 'message' => $stock !== null && $stock < CART_MAX_QTY
+                    ? 'Stok produk ini tinggal ' . $stock . '.'
+                    : 'Jumlah maksimal per produk adalah ' . CART_MAX_QTY . '.'];
             } else {
                 cart_set_quantity($productId, $cart[$productId] + 1);
                 $flash = ['type' => 'success', 'message' => 'Jumlah diperbarui.'];

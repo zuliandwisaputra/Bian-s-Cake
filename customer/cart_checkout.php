@@ -48,7 +48,7 @@ if (empty($data['lines'])) {
 }
 
 if ($data['has_unavailable']) {
-    $back('Ada produk yang tidak tersedia. Hapus produk tersebut dari keranjang sebelum melanjutkan.');
+    $back('Ada produk yang tidak tersedia atau melebihi stok. Sesuaikan keranjang sebelum melanjutkan.');
 }
 
 if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'customer') {

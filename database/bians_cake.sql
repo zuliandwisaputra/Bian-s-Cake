@@ -8,6 +8,8 @@
 --   (aman diulang, hanya menambah yang belum ada).
 -- ============================================================
 
+-- Untuk HOSTING (phpMyAdmin): hapus baris CREATE DATABASE ... sampai USE `bians_cake`; di bawah,
+-- lalu impor file ini ke database yang sudah dibuat di panel hosting.
 CREATE DATABASE IF NOT EXISTS `bians_cake`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
@@ -35,6 +37,7 @@ CREATE TABLE IF NOT EXISTS `products` (
   `name`        VARCHAR(150) NOT NULL,
   `category`    ENUM('birthday_cake','kue_basah') NOT NULL DEFAULT 'birthday_cake',
   `price`       DECIMAL(12,2) NOT NULL,
+  `stock`       INT UNSIGNED NOT NULL DEFAULT 10,  -- stok; berkurang saat pesanan dibayar
   `description` TEXT NULL,
   `image`       VARCHAR(255) NULL,               -- nama file di assets/images/products/
   `status`      ENUM('active','inactive') NOT NULL DEFAULT 'active',

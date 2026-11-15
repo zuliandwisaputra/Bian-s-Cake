@@ -22,7 +22,7 @@ if ($productId === false) {
     http_response_code(400);
 } else {
     try {
-        $stmt = $pdo->prepare('SELECT id, name, category, price, description, image, status FROM products WHERE id = :id LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, name, category, price, description, image, status' . stock_select($pdo) . ' FROM products WHERE id = :id LIMIT 1');
         $stmt->execute(['id' => $productId]);
         $product = $stmt->fetch();
         if (!$product) {
@@ -44,6 +44,7 @@ if ($state === 'ok') {
         'name'        => (string) $product['name'],
         'category'    => (string) $product['category'],
         'price_raw'   => (string) (int) $product['price'],
+        'stock_raw'   => (string) (int) ($product['stock'] ?? 0),
         'description' => (string) $product['description'],
         'status'      => (string) $product['status'],
     ];
@@ -54,7 +55,12 @@ if ($state === 'ok') {
         } elseif (!csrf_verify($_POST['csrf_token'] ?? null)) {
             $errors['general'] = 'Sesi formulir tidak valid. Muat ulang halaman lalu coba lagi.';
         } else {
-            $values = product_validate($_POST, $pdo, (int) $product['id'], $errors);
+            $hasStock = stock_ready($pdo);
+            $values   = product_validate($_POST + ($hasStock ? [] : ['stock' => '0']), $pdo, (int) $product['id'], $errors);
+            // Stok hanya disimpan bila admin mengubahnya, agar tidak menimpa stok yang baru saja
+            // berkurang karena ada pesanan dibayar saat form ini sedang dibuka.
+            $stockOrig    = filter_var($_POST['stock_orig'] ?? null, FILTER_VALIDATE_INT);
+            $stockChanged = $hasStock && ($stockOrig === false || $values['stock'] !== $stockOrig);
 
             if (!$errors) {
                 $newImage = product_upload_image($_FILES['photo'] ?? [], $values['name'], $errors);
@@ -65,10 +71,11 @@ if ($state === 'ok') {
                         $stmt = $pdo->prepare(
                             'UPDATE products
                                 SET name = :name, category = :category, price = :price,
-                                    description = :description, image = :image, status = :status
+                                    description = :description, image = :image, status = :status'
+                                    . ($stockChanged ? ', stock = :stock' : '') . '
                               WHERE id = :id'
                         );
-                        $stmt->execute([
+                        $stmt->execute(($stockChanged ? ['stock' => $values['stock']] : []) + [
                             'name'        => $values['name'],
                             'category'    => $values['category'],
                             'price'       => $values['price'],
@@ -123,6 +130,8 @@ require __DIR__ . '/../../includes/admin_header.php';
     'action'        => 'edit.php?id=' . (int) $product['id'],
     'submit'        => 'Simpan perubahan',
     'current_image' => $product['image'],
+    'stock_ready'   => stock_ready($pdo),
+    'stock_orig'    => (int) ($product['stock'] ?? 0),
 ]); ?>
 <?php endif; ?>
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>

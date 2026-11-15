@@ -16,6 +16,7 @@
  */
 
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/stock.php';
 
 if (!function_exists('midtrans_config')) {
     function midtrans_config(): array
@@ -231,6 +232,7 @@ function midtrans_map_status(string $transactionStatus, string $fraudStatus = ''
  *     kecuali pembayaran berhasil: selalu dihormati (uang sudah masuk), mis. pesanan
  *     yang sempat dibatalkan admin tetapi tetap dibayar pelanggan.
  *   - Jumlah dibayar harus sama dengan total pesanan.
+ *   - Saat pesanan menjadi Dibayar, stok produk dikurangi (includes/stock.php).
  * @return array{ok: bool, order_id: int, status: string, note: string}
  */
 function midtrans_apply_status(PDO $pdo, string $gatewayOrderId, array $status): array
@@ -291,6 +293,10 @@ function midtrans_apply_status(PDO $pdo, string $gatewayOrderId, array $status):
         $pdo->prepare('UPDATE payments SET status = :s WHERE id = :id')->execute(['s' => $map['payment'], 'id' => $row['payment_id']]);
         $setPaidAt = ($map['order'] === 'paid' && orders_has_tracking($pdo)) ? ', paid_at = COALESCE(paid_at, NOW())' : '';
         $pdo->prepare('UPDATE orders SET status = :s' . $setPaidAt . ' WHERE id = :id')->execute(['s' => $map['order'], 'id' => $orderId]);
+        if ($map['order'] === 'paid') {
+            // Status Dibayar hanya dicapai sekali (pesanan lunas tidak diubah lagi), jadi stok terpotong sekali
+            stock_deduct_for_order($pdo, $orderId);
+        }
         $pdo->commit();
 
         if ($current === 'cancelled' && $map['order'] === 'paid') {

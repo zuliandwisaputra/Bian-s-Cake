@@ -58,6 +58,7 @@
     --ease: cubic-bezier(.2, .7, .2, 1);
     --ease-out: cubic-bezier(.16, 1, .3, 1);       /* masuk lembut seperti adonan mengembang */
     --ease-spring: cubic-bezier(.34, 1.56, .64, 1); /* sedikit memantul */
+    --ease-smooth: cubic-bezier(.22, 1, .36, 1);    /* awal lembut, berhenti perlahan (scroll reveal) */
     --container: 1180px;
 
     /* Lapisan (z-index) */
@@ -575,41 +576,76 @@ button {
 .site-header { --vt-name: site-header; }
 .admin-side { --vt-name: admin-side; }
 
-/* Muncul saat masuk layar. Daftar ini harus sama dengan REVEAL di motion.js */
+/* ----------------------------------------------------------
+   Muncul saat masuk layar (scroll reveal): naik lembut dan memudar.
+   Ringan: hanya opacity + transform (dikerjakan kartu grafis, tanpa menggambar ulang halaman),
+   tanpa efek memantul, tanpa clip-path/blur. Kartu kue muncul bergiliran per baris lalu
+   kiri ke kanan (jeda dihitung motion.js) dan fotonya sedikit "mengendap".
+   Daftar elemen di sini HARUS sama dengan REVEAL di assets/js/motion.js.
+   Panel admin tidak dianimasikan agar terasa cepat (kecuali kartu angka dashboard).
+   ---------------------------------------------------------- */
 .js-motion :is(
-    .page-head, .menu__head, .product, .empty, .message-card,
-    .pd__media, .pd__info > *, .pd__spec,
+    .product, .stat,
+    .page-head, .menu__head,
+    .pd__media, .empty, .message-card, .pd__info > *, .pd__spec,
     .contact__card, .contact__social, .wa-card,
     .cart-list, .cart-summary, .co-summary, .stepper, .co-panel, .pay-card, .order-row,
     .site-footer__grid > *,
-    .auth__inner > *,
-    .adm-head, .stat, .adm-card
+    .auth__inner > *
 ):not(.is-visible) {
     opacity: 0;
-    /* pengaman: bila skrip gagal dimuat, elemen tetap tampil setelah 2,5 detik */
-    animation: bc-failsafe 0s 2.5s forwards;
+    /* pengaman: bila skrip gagal dimuat, elemen tetap tampil */
+    animation: bc-failsafe 0s var(--reveal-failsafe, 2.5s) forwards;
 }
 
 .js-motion :is(
-    .page-head, .menu__head, .product, .empty, .message-card,
-    .pd__media, .pd__info > *, .pd__spec,
+    .product, .stat,
+    .page-head, .menu__head,
+    .pd__media, .empty, .message-card, .pd__info > *, .pd__spec,
     .contact__card, .contact__social, .wa-card,
     .cart-list, .cart-summary, .co-summary, .stepper, .co-panel, .pay-card, .order-row,
     .site-footer__grid > *,
-    .auth__inner > *,
-    .adm-head, .stat, .adm-card
+    .auth__inner > *
 ).is-visible {
     /* "backwards": setelah selesai, gaya normal (termasuk efek hover) berlaku lagi */
-    animation: bc-rise .7s var(--ease-out) var(--reveal-delay, 0ms) backwards;
+    animation: bc-reveal .95s var(--ease-smooth) var(--reveal-delay, 0ms) backwards;
 }
 
-@keyframes bc-rise {
+/* Foto kue sedikit mengendap (dari 1,06x ke ukuran asli) bersamaan dengan kartunya */
+.js-motion .product.is-visible .product__media img,
+.js-motion .pd__media.is-visible img {
+    animation: bc-photo-settle 1.5s var(--ease-smooth) var(--reveal-delay, 0ms) backwards;
+}
+
+@keyframes bc-reveal {
     from {
         opacity: 0;
-        transform: translateY(22px) scale(.985);
+        transform: translate3d(0, 34px, 0) scale(.98);
     }
     to {
         opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes bc-photo-settle {
+    from { transform: scale(1.06); }
+    to   { transform: none; }
+}
+
+/* Dipakai sapaan di animasi pembuka (site.css) */
+@keyframes bc-mask-up {
+    0% {
+        opacity: 0;
+        clip-path: inset(0 0 60% 0);
+        transform: translateY(60%);
+    }
+    35% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 1;
+        clip-path: inset(0 0 0 0);
         transform: none;
     }
 }

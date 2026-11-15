@@ -9,7 +9,8 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/products_admin.php';
 
 $errors = [];
-$values = ['name' => '', 'category' => 'birthday_cake', 'price_raw' => '', 'description' => '', 'status' => 'active'];
+$values = ['name' => '', 'category' => 'birthday_cake', 'price_raw' => '', 'stock_raw' => '10', 'description' => '', 'status' => 'active'];
+$hasStock = stock_ready($pdo);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -17,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!csrf_verify($_POST['csrf_token'] ?? null)) {
         $errors['general'] = 'Sesi formulir tidak valid. Muat ulang halaman lalu coba lagi.';
     } else {
-        $values = product_validate($_POST, $pdo, 0, $errors);
+        $values = product_validate($_POST + ($hasStock ? [] : ['stock' => '0']), $pdo, 0, $errors);
 
         if (!$errors) {
             // Foto baru disimpan hanya setelah isian lain lolos validasi
@@ -26,10 +27,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$errors) {
                 try {
                     $stmt = $pdo->prepare(
-                        'INSERT INTO products (name, category, price, description, image, status)
-                         VALUES (:name, :category, :price, :description, :image, :status)'
+                        'INSERT INTO products (name, category, price, description, image, status' . ($hasStock ? ', stock' : '') . ')
+                         VALUES (:name, :category, :price, :description, :image, :status' . ($hasStock ? ', :stock' : '') . ')'
                     );
-                    $stmt->execute([
+                    $stmt->execute(($hasStock ? ['stock' => $values['stock']] : []) + [
                         'name'        => $values['name'],
                         'category'    => $values['category'],
                         'price'       => $values['price'],
@@ -64,5 +65,5 @@ require __DIR__ . '/../../includes/admin_header.php';
                     </div>
                 </header>
 
-<?php product_form($values, $errors, ['action' => 'create.php', 'submit' => 'Simpan produk', 'current_image' => null]); ?>
+<?php product_form($values, $errors, ['action' => 'create.php', 'submit' => 'Simpan produk', 'current_image' => null, 'stock_ready' => $hasStock]); ?>
 <?php require __DIR__ . '/../../includes/admin_footer.php'; ?>
