@@ -119,8 +119,9 @@ CREATE TABLE IF NOT EXISTS `shipping_rates` (
   PRIMARY KEY (`district`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Tarif awal (CONTOH, ubah di Admin -> Ongkos Kirim). INSERT IGNORE: tarif yang sudah diubah tidak ditimpa.
-INSERT IGNORE INTO `shipping_rates` (`district`, `fee`) VALUES
+-- Tarif awal (CONTOH, ubah di Admin -> Ongkos Kirim). Kecamatan yang sudah ada dilewati,
+-- jadi tarif yang sudah diubah admin tidak ditimpa (tanpa pesan peringatan).
+INSERT INTO `shipping_rates` (`district`, `fee`) VALUES
   ('Anjatan', 25000),
   ('Arahan', 15000),
   ('Balongan', 10000),
@@ -151,7 +152,8 @@ INSERT IGNORE INTO `shipping_rates` (`district`, `fee`) VALUES
   ('Sukra', 25000),
   ('Terisi', 25000),
   ('Tukdana', 25000),
-  ('Widasari', 25000);
+  ('Widasari', 25000)
+ON DUPLICATE KEY UPDATE `district` = `district`;
 
 -- 6. Tabel yang tidak dipakai website (fitur chat tidak pernah dibuat)
 DROP TABLE IF EXISTS `messages`;

@@ -52,11 +52,12 @@ if ($ready && $_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $stmt = $pdo->prepare(
                     'INSERT INTO shipping_rates (district, fee, is_active) VALUES (:d, :f, :a)
-                     ON DUPLICATE KEY UPDATE fee = VALUES(fee), is_active = VALUES(is_active)'
+                     ON DUPLICATE KEY UPDATE fee = :f2, is_active = :a2'
                 );
                 $pdo->beginTransaction();
                 foreach ($clean as $district => $row) {
-                    $stmt->execute(['d' => $district, 'f' => $row['fee'], 'a' => $row['active'] ? 1 : 0]);
+                    $active = $row['active'] ? 1 : 0;
+                    $stmt->execute(['d' => $district, 'f' => $row['fee'], 'a' => $active, 'f2' => $row['fee'], 'a2' => $active]);
                 }
                 $pdo->commit();
                 $served = count(array_filter($clean, static fn($r): bool => $r['active']));
