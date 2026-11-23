@@ -1522,32 +1522,113 @@ a.social-card:hover {
     inset: 30px 16px 16px;
 }
 
-.location__bubble {
+.location__map iframe {
+    filter: saturate(1.12);
+}
+
+/* Lapisan pastel pink di atas peta (klik tetap tembus ke peta) */
+.location__tint {
     position: absolute;
-    top: 46px;
-    left: 32px;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 6px 14px 6px 10px;
-    border-radius: var(--radius-pill);
-    background: var(--raspberry);
-    box-shadow: 0 4px 12px -2px rgba(142, 29, 73, .45);
-    color: var(--white);
-    font-size: var(--fs-xs);
-    font-weight: 800;
+    inset: 30px 16px 16px;
+    border-radius: 16px;
+    background: #F7C3D4;
+    mix-blend-mode: multiply;
+    opacity: .46;
     pointer-events: none;
 }
 
-/* ekor gelembung */
-.location__bubble::after {
+/* Jahitan putih di bingkai jendela */
+.location__map::before {
     content: "";
     position: absolute;
-    top: 100%;
-    left: 18px;
-    border: 6px solid transparent;
-    border-top-color: var(--raspberry);
+    inset: 22px 7px 7px;
+    border: 2px dashed rgba(255, 255, 255, .95);
+    border-radius: 22px;
+    pointer-events: none;
+}
+
+/* Maskot penanda tepat di atas pin toko (pusat peta) */
+.location__marker {
+    position: absolute;
+    top: calc(50% + 7px);
+    left: 50%;
+    width: 66px;
+    height: 66px;
+    margin: -112px 0 0 -33px;
+    pointer-events: none;
+    transition: opacity .35s var(--ease), transform .35s var(--ease);
+}
+
+.location__marker-mascot {
+    filter: drop-shadow(0 4px 3px rgba(142, 29, 73, .3));
+}
+
+.location__marker-bubble {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 6px);
+    padding: 5px 12px;
+    border: 2.5px solid var(--raspberry);
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    box-shadow: 0 3px 0 rgba(142, 29, 73, .18);
+    color: var(--raspberry);
+    font-size: var(--fs-xs);
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* ekor gelembung ke arah maskot */
+.location__marker-bubble::before {
+    content: "";
+    position: absolute;
+    bottom: -7px;
+    left: 8px;
+    width: 10px;
+    height: 10px;
+    border-right: 2.5px solid var(--raspberry);
+    border-bottom: 2.5px solid var(--raspberry);
+    background: var(--white);
+    transform: rotate(45deg) skew(10deg, 10deg);
+}
+
+.location__marker.is-hidden {
+    opacity: 0;
+    transform: translateY(-10px) scale(.7);
+}
+
+/* Stiker di sudut jendela */
+.location__sticker {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    filter: drop-shadow(0 2px 2px rgba(58, 34, 36, .2));
+    pointer-events: none;
+}
+
+.location__sticker--heart {
+    top: 18px;
+    right: 2px;
+    transform: rotate(14deg);
+}
+
+.location__sticker--star {
+    bottom: 2px;
+    left: 2px;
+    width: 32px;
+    height: 32px;
+    transform: rotate(-10deg);
+}
+
+.js-motion .location__sticker--heart {
+    animation: bc-heart-beat 2.4s ease-in-out infinite;
+}
+
+@keyframes bc-heart-beat {
+    0%, 60%, 100% { transform: rotate(14deg) scale(1); }
+    70%           { transform: rotate(14deg) scale(1.15); }
+    80%           { transform: rotate(14deg) scale(1); }
+    90%           { transform: rotate(14deg) scale(1.1); }
 }
 
 .location__info {
@@ -1694,6 +1775,16 @@ a.social-card:hover {
 
     .location__head {
         padding-right: 68px;
+    }
+
+    .location__marker {
+        width: 54px;
+        height: 54px;
+        margin: -100px 0 0 -27px;
+    }
+
+    .location__marker-bubble {
+        padding: 4px 10px;
     }
 
     .location__mascot {
