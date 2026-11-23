@@ -2,7 +2,9 @@
 /**
  * Halaman Kontak (customer). Halaman PUBLIK: bisa dibuka tamu, customer, dan admin tanpa login.
  *
- * Data kontak diubah di config/contact.php; nomor WhatsApp di config/whatsapp.php.
+ * Data kontak & lokasi toko (peta, jam buka) diubah di config/contact.php; nomor WhatsApp di
+ * config/whatsapp.php. Bagian "Lokasi toko" punya jangkar #lokasi (dituju dari beranda & footer).
+ * Peta memakai Google Maps tanpa API key (iframe, dimuat saat mendekati layar).
  * File gambar yang dipakai (opsional):
  *   assets/images/social/instagram-profile.jpg  tangkapan layar profil Instagram
  *   assets/images/social/facebook-profile.jpg   tangkapan layar profil Facebook
@@ -11,17 +13,19 @@
 require_once __DIR__ . '/../includes/public_session.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/whatsapp.php';
+require_once __DIR__ . '/../includes/location.php';
 
 // ---------- Data kontak (ubah di config/contact.php) ----------
 $contact = require __DIR__ . '/../config/contact.php';
+$loc     = store_location();
 
 $items = [
     [
         'label' => 'Toko',
         'icon'  => 'pin',
         'text'  => $contact['address'],
-        'href'  => $contact['address'] !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($contact['address']) : '',
-        'cta'   => 'Buka di Google Maps',
+        'href'  => '#lokasi',
+        'cta'   => 'Lihat peta lokasi',
     ],
     [
         'label' => 'Email',
@@ -66,7 +70,7 @@ require __DIR__ . '/../includes/navbar.php';
 
         <div class="container page-head">
             <h1 class="page-title">Kontak kami</h1>
-            <p class="page-lead">Tanya stok, desain kue kustom, atau status pesananmu lewat WhatsApp, telepon, atau email.</p>
+            <p class="page-lead">Tanya stok, desain kue kustom, atau status pesananmu lewat WhatsApp, telepon, atau email. Bisa juga datang langsung ke toko.</p>
         </div>
 
         <div class="container contact">
@@ -81,7 +85,7 @@ require __DIR__ . '/../includes/navbar.php';
                             <p class="contact__label"><?= e($item['label']) ?></p>
 <?php if ($item['cta'] !== ''): ?>
                             <p class="contact__value"><?= e($item['text']) ?></p>
-                            <a class="contact__link" href="<?= e($item['href']) ?>" target="_blank" rel="noopener noreferrer"><?= e($item['cta']) ?></a>
+                            <a class="contact__link" href="<?= e($item['href']) ?>"><?= e($item['cta']) ?></a>
 <?php else: ?>
                             <a class="contact__value" href="<?= e($item['href']) ?>"><?= e($item['text']) ?></a>
 <?php endif; ?>
@@ -115,5 +119,43 @@ require __DIR__ . '/../includes/navbar.php';
                 </div>
             </section>
         </div>
+
+<?php if ($loc['embed_url'] !== ''): ?>
+        <section class="container location" id="lokasi" aria-labelledby="lokasi-title">
+            <div class="card location__card">
+                <div class="location__map">
+                    <span class="location__placeholder" aria-hidden="true"><?= icon('map') ?><span>Memuat peta…</span></span>
+                    <iframe src="<?= e($loc['embed_url']) ?>" title="Peta lokasi toko Bian’s Cake" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                </div>
+                <div class="location__info">
+                    <div>
+                        <p class="location__eyebrow"><?= icon('pin', 'ico--sm') ?> Lokasi toko</p>
+                        <h2 class="location__title" id="lokasi-title">Mampir ke Bian’s Cake</h2>
+                    </div>
+<?php if ($loc['address'] !== ''): ?>
+                    <p class="location__address"><?= e($loc['address']) ?></p>
+<?php endif; ?>
+<?php if ($loc['hours']): ?>
+                    <div class="location__hours">
+                        <p class="location__label"><?= icon('clock', 'ico--sm') ?> Jam buka</p>
+                        <dl>
+<?php foreach ($loc['hours'] as $row): ?>
+                            <div><dt><?= e($row['days']) ?></dt><dd><?= e($row['time']) ?></dd></div>
+<?php endforeach; ?>
+                        </dl>
+                    </div>
+<?php endif; ?>
+                    <ul class="location__notes">
+                        <li><?= icon('store', 'ico--sm') ?> Pesanan bisa diambil langsung di toko.</li>
+                        <li><?= icon('truck', 'ico--sm') ?> Diantar ke seluruh Kabupaten Indramayu.</li>
+                    </ul>
+                    <div class="location__actions">
+                        <a class="btn" href="<?= e($loc['directions_url']) ?>" target="_blank" rel="noopener noreferrer"><?= icon('map') ?> Petunjuk arah</a>
+                        <a class="btn btn--ghost" href="<?= e($loc['maps_url']) ?>" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
