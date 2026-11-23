@@ -51,7 +51,7 @@ if ($state === 'ok') {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-            $errors['general'] = 'Data yang dikirim melebihi batas ukuran server. Gunakan foto yang lebih kecil (maksimal 2 MB).';
+            $errors['general'] = 'Data yang dikirim melebihi batas ukuran server. Gunakan foto yang lebih kecil (maksimal ' . PRODUCT_MAX_UPLOAD_MB . ' MB).';
         } elseif (!csrf_verify($_POST['csrf_token'] ?? null)) {
             $errors['general'] = 'Sesi formulir tidak valid. Muat ulang halaman lalu coba lagi.';
         } else {

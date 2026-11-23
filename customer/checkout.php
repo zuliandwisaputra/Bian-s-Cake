@@ -95,8 +95,13 @@ if ($mode === 'product') {
         header('Location: cart.php');
         exit;
     }
+    if ($state === 'ok' && $cartData['selected_count'] === 0) {
+        $_SESSION['flash'] = ['type' => 'error', 'message' => 'Centang minimal satu produk yang ingin dipesan.'];
+        header('Location: cart.php');
+        exit;
+    }
     if ($state === 'ok' && $cartData['has_unavailable']) {
-        $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ada produk yang tidak tersedia atau melebihi stok. Sesuaikan keranjang sebelum melanjutkan.'];
+        $_SESSION['flash'] = ['type' => 'error', 'message' => 'Jumlah produk yang dicentang melebihi stok. Kurangi jumlahnya atau hapus centangnya.'];
         header('Location: cart.php');
         exit;
     }
@@ -264,6 +269,7 @@ require __DIR__ . '/../includes/navbar_logo.php';
 <?php else: ?>
                     <ul class="co-lines">
 <?php foreach ($cartData['lines'] as $line): ?>
+<?php if (!$line['selected']) { continue; } ?>
 <?php $linePhoto = $line['image'] !== '' ? asset_image('products/' . basename($line['image'])) : ''; ?>
                         <li class="co-line">
                             <span class="co-line__thumb">
@@ -278,6 +284,10 @@ require __DIR__ . '/../includes/navbar_logo.php';
                         </li>
 <?php endforeach; ?>
                     </ul>
+<?php $leftInCart = count($cartData['lines']) - (int) $cartData['selected_count']; ?>
+<?php if ($leftInCart > 0): ?>
+                    <p class="co-left"><?= icon('bag', 'ico--sm') ?><span><?= $leftInCart ?> produk lain tidak dicentang dan tetap di keranjang. <a href="cart.php">Ubah pilihan</a></span></p>
+<?php endif; ?>
 <?php co_summary_totals((int) $cartData['total_cents'], $coView); ?>
 <?php endif; ?>
                 </aside>

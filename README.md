@@ -64,6 +64,7 @@ maupun hosting PHP biasa.
 - **Menu kue** per kategori (Birthday Cake dan Kue Basah), pencarian nama kue, dan halaman detail dengan deskripsi serta spesifikasi.
 - **Stok terlihat** di setiap kue ("Stok 10", "Sisa 2", "Stok habis"); jumlah pesanan tidak bisa melebihi stok.
 - **Keranjang** yang tersimpan di akun: isinya tetap ada setelah keluar lalu masuk lagi. Keranjang yang diisi sebelum login ikut digabung.
+- **Pilih produk di keranjang**: centang kue yang ingin dipesan sekarang (atau "Pilih semua"). Hanya yang dicentang ikut ke pemesanan; sisanya tetap tersimpan di keranjang. Produk yang stoknya habis otomatis tidak dicentang.
 - **Pemesanan 3 langkah**
   1. **Tanggal**: birthday cake dijadwalkan 3 atau 7 hari setelah pesan, lengkap dengan **tulisan di kue** (mis. "Happy Birthday Zeeshan").
   2. **Pengiriman**: diantar ke seluruh Kabupaten Indramayu (kecamatan, desa, RT/RW, alamat) dengan **ongkos kirim per kecamatan**, atau ambil sendiri di toko. Bisa menambah catatan untuk toko.
@@ -74,7 +75,7 @@ maupun hosting PHP biasa.
 
 ### Untuk admin
 - **Dashboard**: total pendapatan, pesanan, pelanggan, produk, dan pesanan terbaru.
-- **Kelola produk**: tambah, edit, nonaktifkan, dan hapus. Produk yang sudah punya riwayat pesanan hanya dinonaktifkan. Unggah foto divalidasi dan dilengkapi pratinjau.
+- **Kelola produk**: tambah, edit, nonaktifkan, dan hapus. Produk yang sudah punya riwayat pesanan hanya dinonaktifkan. Unggah foto (maksimal 5 MB) divalidasi dan dilengkapi pratinjau.
 - **Stok**: diatur per produk, berkurang otomatis saat pesanan dibayar, dan dashboard memberi peringatan stok menipis.
 - **Kelola pesanan**: verifikasi pembayaran manual, batalkan pesanan, dan majukan status pengerjaan (diproses, sedang diantar / siap diambil, selesai). Pembeli langsung melihat perubahannya.
 - **Kabari via WhatsApp**: satu klik membuka chat ke nomor pembeli dengan pesan status yang sudah terisi.

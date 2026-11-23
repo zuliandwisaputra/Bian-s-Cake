@@ -1,6 +1,8 @@
 <?php
 /**
- * Ubah isi keranjang: tambah (+) / kurangi (-) jumlah, hapus satu produk, atau kosongkan.
+ * Ubah isi keranjang: tambah (+) / kurangi (-) jumlah, hapus satu produk, kosongkan,
+ * atau centang produk yang ingin dipesan (pick: satu produk, pick_all: semua produk).
+ * Centang dikirim sebagai picked=1; kotak yang tidak dicentang tidak mengirim apa pun.
  * Hanya POST dengan token CSRF; akun admin tidak dapat menggunakan keranjang.
  * Jumlah dibatasi 1..CART_MAX_QTY; produk nonaktif tidak bisa ditambah jumlahnya.
  */
@@ -21,7 +23,8 @@ $productId = is_string($_POST['product_id'] ?? null)
     ? filter_var($_POST['product_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
     : false;
 
-$flash = ['type' => 'error', 'message' => 'Permintaan tidak valid.'];
+$flash  = ['type' => 'error', 'message' => 'Permintaan tidak valid.'];
+$picked = ($_POST['picked'] ?? '') === '1';
 
 if (!csrf_verify($_POST['csrf_token'] ?? null)) {
     $flash = ['type' => 'error', 'message' => 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.'];
@@ -30,11 +33,17 @@ if (!csrf_verify($_POST['csrf_token'] ?? null)) {
 } elseif ($action === 'clear') {
     cart_clear();
     $flash = ['type' => 'success', 'message' => 'Keranjang dikosongkan.'];
-} elseif ($productId !== false && in_array($action, ['increase', 'decrease', 'remove'], true)) {
+} elseif ($action === 'pick_all') {
+    cart_select_all($picked);
+    $flash = null;   // centang tidak perlu pesan; ringkasan langsung berubah
+} elseif ($productId !== false && in_array($action, ['increase', 'decrease', 'remove', 'pick'], true)) {
     $cart = cart_items();
 
     if (!isset($cart[$productId])) {
         $flash = ['type' => 'error', 'message' => 'Produk tidak ada di keranjang.'];
+    } elseif ($action === 'pick') {
+        cart_select($productId, $picked);
+        $flash = null;
     } elseif ($action === 'remove') {
         cart_remove($productId);
         $flash = ['type' => 'success', 'message' => 'Produk dihapus dari keranjang.'];
@@ -70,6 +79,8 @@ if (!csrf_verify($_POST['csrf_token'] ?? null)) {
 }
 
 cart_save($pdo);   // customer login: simpan juga ke database
-$_SESSION['flash'] = $flash;
+if ($flash !== null) {
+    $_SESSION['flash'] = $flash;
+}
 header('Location: cart.php');
 exit;

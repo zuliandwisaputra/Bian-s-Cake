@@ -39,7 +39,7 @@
 
     if (maxBytes && file.size > maxBytes) {
       window.alert(
-        "Ukuran foto melebihi batas 2 MB. Pilih foto yang lebih kecil.",
+        "Ukuran foto melebihi batas " + Math.round(maxBytes / 1048576) + " MB. Pilih foto yang lebih kecil.",
       );
       input.value = "";
       img.src = originalSrc;

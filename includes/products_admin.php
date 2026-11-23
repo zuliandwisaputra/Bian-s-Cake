@@ -25,7 +25,8 @@ const PRODUCT_STATUSES = [
     'inactive' => 'Tidak tersedia',
 ];
 
-const PRODUCT_MAX_UPLOAD_BYTES = 2 * 1024 * 1024;   // 2 MB
+const PRODUCT_MAX_UPLOAD_MB    = 5;                                  // batas foto produk (MB)
+const PRODUCT_MAX_UPLOAD_BYTES = PRODUCT_MAX_UPLOAD_MB * 1024 * 1024;
 const PRODUCT_MAX_PRICE        = 1000000000;        // Rp 1.000.000.000
 const PRODUCT_MAX_DESCRIPTION  = 5000;              // karakter
 
@@ -172,7 +173,7 @@ function product_validate(array $post, PDO $pdo, int $ignoreId, array &$errors):
  * Mengembalikan nama file baru, atau null jika tidak ada unggahan / tidak valid
  * (alasannya dicatat di $errors['photo']).
  * Yang diterima: JPG, PNG, WebP asli (dicek isi file, bukan nama atau tipe kiriman
- * browser), maksimal 2 MB, 50-6000 piksel. Nama file dibuat acak oleh server.
+ * browser), maksimal PRODUCT_MAX_UPLOAD_MB (5 MB), 50-6000 piksel. Nama file dibuat acak oleh server.
  */
 function product_upload_image(array $file, string $productName, array &$errors): ?string
 {
@@ -182,7 +183,7 @@ function product_upload_image(array $file, string $productName, array &$errors):
         return null;
     }
     if ($code === UPLOAD_ERR_INI_SIZE || $code === UPLOAD_ERR_FORM_SIZE) {
-        $errors['photo'] = 'Ukuran foto melebihi batas. Maksimal 2 MB.';
+        $errors['photo'] = 'Ukuran foto melebihi batas. Maksimal ' . PRODUCT_MAX_UPLOAD_MB . ' MB.';
         return null;
     }
     if ($code !== UPLOAD_ERR_OK) {
@@ -202,7 +203,7 @@ function product_upload_image(array $file, string $productName, array &$errors):
         return null;
     }
     if ($size > PRODUCT_MAX_UPLOAD_BYTES) {
-        $errors['photo'] = 'Ukuran foto melebihi batas. Maksimal 2 MB.';
+        $errors['photo'] = 'Ukuran foto melebihi batas. Maksimal ' . PRODUCT_MAX_UPLOAD_MB . ' MB.';
         return null;
     }
 
@@ -391,7 +392,7 @@ function product_form(array $values, array $errors, array $opts): void
 <?php endif; ?>
             <label class="sr-only" for="photo"><?= $currentImage !== '' ? 'Ganti foto' : 'Pilih foto' ?></label>
             <input class="adm-upload" type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" data-max-bytes="<?= PRODUCT_MAX_UPLOAD_BYTES ?>"<?= $inv('photo') ?>>
-            <p class="field-hint">JPG, PNG, atau WebP. Maksimal 2 MB. Rasio 4:5 (potret) paling pas.<?= $currentImage !== '' ? ' Biarkan kosong untuk memakai foto saat ini.' : '' ?></p>
+            <p class="field-hint">JPG, PNG, atau WebP. Maksimal <?= PRODUCT_MAX_UPLOAD_MB ?> MB. Rasio 4:5 (potret) paling pas.<?= $currentImage !== '' ? ' Biarkan kosong untuk memakai foto saat ini.' : '' ?></p>
             <?= $field('photo') ?>
         </section>
 

@@ -115,6 +115,10 @@ Untuk mode `email` dengan email hosting:
 4. Buat `config/midtrans.local.php` (bagian 1b) dan, bila memakai mode email, `config/mail.local.php` (bagian 1a).
 5. Pastikan folder `assets/images/products` dan `storage` bisa ditulis (permission **755**; kalau upload
    foto gagal, coba 775).
+6. Foto produk boleh sampai **5 MB**. File `.htaccess` dan `.user.ini` sudah menaikkan batas PHP
+   (6 MB per file, 8 MB per form). Pastikan `.user.ini` ikut terunggah (file tersembunyi). Kalau foto
+   di atas 2 MB tetap ditolak, buka cPanel > **Select PHP Version** > **Options**, lalu set
+   `upload_max_filesize` = 6M dan `post_max_size` = 8M.
 
 ---
 

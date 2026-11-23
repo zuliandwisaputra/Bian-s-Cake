@@ -180,10 +180,13 @@ try {
         throw $e;
     }
 
-    // Pesanan sudah tercatat: bersihkan draft (dan keranjang jika dari keranjang)
+    // Pesanan sudah tercatat: bersihkan draft, dan dari keranjang hapus HANYA produk yang dipesan
+    // (produk yang tidak dicentang tetap di keranjang)
     co_draft_clear();
     if ($fromCart) {
-        cart_clear();
+        foreach ($co['lines'] as $line) {
+            cart_remove((int) $line['id']);
+        }
         cart_save($pdo);
     }
 

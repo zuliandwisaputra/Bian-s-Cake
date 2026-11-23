@@ -6,6 +6,18 @@
 Options -Indexes
 DirectoryIndex index.php index.html
 
+# Batas unggah foto produk: website menerima foto sampai 5 MB (includes/products_admin.php).
+# PHP diberi sedikit ruang di atasnya: 6 MB per file, 8 MB per kiriman form.
+# Blok ini untuk PHP sebagai modul Apache (Laragon). Hosting PHP-FPM/CGI memakai file .user.ini.
+<IfModule mod_php.c>
+    php_value upload_max_filesize 6M
+    php_value post_max_size 8M
+</IfModule>
+<IfModule mod_php7.c>
+    php_value upload_max_filesize 6M
+    php_value post_max_size 8M
+</IfModule>
+
 # Folder & file yang tidak untuk dibuka dari browser: kode bantu, konfigurasi, file SQL
 # (berisi struktur database & akun admin), log, dokumentasi, dan file tersembunyi (.git dll).
 # Semuanya dijawab "404 Not Found". Folder .well-known tetap terbuka (verifikasi SSL hosting).

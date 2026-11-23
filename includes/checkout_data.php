@@ -248,6 +248,7 @@ function co_delivery_ready(?array $rates = null): bool
 /**
  * Baris pesanan LENGKAP dari database (harga, kategori, status terbaru).
  *   $source: ['mode' => 'product', 'product_id' => int, 'qty' => int] atau ['mode' => 'cart']
+ *   (mode cart: hanya produk yang dicentang di keranjang)
  * has_unavailable: ada produk nonaktif/stok habis/jumlah melebihi stok; short: daftar "Nama (stok tinggal N)".
  * @return array{lines: array, total: int, needs_date: bool, has_unavailable: bool, short: array, empty: bool}
  */
@@ -262,7 +263,7 @@ function co_order_lines(PDO $pdo, array $source): array
         }
     } else {
         require_once __DIR__ . '/cart.php';
-        $want = cart_items();
+        $want = cart_selected_items();
     }
 
     $result = ['lines' => [], 'total' => 0, 'needs_date' => false, 'has_unavailable' => false, 'short' => [], 'empty' => $want === []];
