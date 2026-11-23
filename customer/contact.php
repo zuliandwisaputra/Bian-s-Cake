@@ -122,15 +122,19 @@ require __DIR__ . '/../includes/navbar.php';
 
 <?php if ($loc['embed_url'] !== ''): ?>
         <section class="container location" id="lokasi" aria-labelledby="lokasi-title">
+            <div class="shopfront">
+            <div class="shopfront__awning" aria-hidden="true"><span class="shopfront__sign">Bian’s Cake</span></div>
             <div class="card location__card">
                 <div class="location__map">
                     <span class="location__placeholder" aria-hidden="true"><?= icon('map') ?><span>Memuat peta…</span></span>
                     <iframe src="<?= e($loc['embed_url']) ?>" title="Peta lokasi toko Bian’s Cake" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                    <span class="location__bubble" aria-hidden="true"><?= icon('pin', 'ico--sm') ?> Toko kami di sini!</span>
                 </div>
                 <div class="location__info">
-                    <div>
+                    <div class="location__head">
                         <p class="location__eyebrow"><?= icon('pin', 'ico--sm') ?> Lokasi toko</p>
                         <h2 class="location__title" id="lokasi-title">Mampir ke Bian’s Cake</h2>
+                        <?= store_mascot_svg('location__mascot') ?>
                     </div>
 <?php if ($loc['address'] !== ''): ?>
                     <p class="location__address"><?= e($loc['address']) ?></p>
@@ -154,6 +158,7 @@ require __DIR__ . '/../includes/navbar.php';
                         <a class="btn btn--ghost" href="<?= e($loc['maps_url']) ?>" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a>
                     </div>
                 </div>
+            </div>
             </div>
         </section>
 <?php endif; ?>

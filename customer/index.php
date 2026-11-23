@@ -208,9 +208,10 @@ $productCount  = count($products);
 <?php $loc = store_location(); ?>
 <?php if ($loc['address'] !== ''): ?>
         <section class="visit" aria-labelledby="visit-title">
-            <div class="container">
+            <div class="container shopfront shopfront--sm">
+                <div class="shopfront__awning" aria-hidden="true"></div>
                 <div class="visit__card">
-                    <span class="visit__icon" aria-hidden="true"><?= icon('store') ?></span>
+                    <span class="visit__icon" aria-hidden="true"><?= store_mascot_svg() ?></span>
                     <div class="visit__text">
                         <h2 class="visit__title" id="visit-title">Mampir ke toko kami</h2>
                         <p class="visit__address"><?= icon('pin', 'ico--sm') ?> <?= e($loc['address']) ?></p>

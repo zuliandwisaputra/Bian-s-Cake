@@ -17,7 +17,7 @@
     ".product", ".stat",
     ".page-head", ".menu__head",
     ".pd__media", ".empty", ".message-card", ".pd__info > *", ".pd__spec",
-    ".contact__card", ".contact__social", ".wa-card", ".location__card", ".visit__card",
+    ".contact__card", ".contact__social", ".wa-card", ".shopfront",
     ".cart-list", ".cart-summary", ".co-summary", ".stepper", ".co-panel", ".pay-card", ".order-row",
     ".site-footer__grid > *", ".site-footer .piping--up",
     ".auth__inner > *"
