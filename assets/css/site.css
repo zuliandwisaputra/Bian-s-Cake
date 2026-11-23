@@ -1468,12 +1468,13 @@ a.social-card:hover {
     50%      { transform: translateY(-4px) rotate(2deg); }
 }
 
-/* ==================== Best seller (beranda): "etalase juara" ====================
-   Pita latar pink bersprinkles, kue #1 besar (pita TERLARIS, medali emas, kilau, bintang),
-   #2-#4 di papan peringkat dengan medali perak/perunggu/pink dan bar popularitas. */
+/* ==================== Best seller (beranda), ringkas ====================
+   Pita latar pink bersprinkles + pinggiran krim. Tiap kue: medali (emas/perak/perunggu/pink),
+   jumlah terjual, bar popularitas; kue #1 berbingkai emas + pita TERLARIS.
+   Tata letak: .best--podium (4 kartu berjajar) atau .best--board (papan 2 x 2). */
 .best {
     --best-bg: var(--strawberry);
-    margin-top: var(--space-7);
+    margin-top: var(--space-6);
     scroll-margin-top: 90px;
 }
 
@@ -1482,91 +1483,116 @@ a.social-card:hover {
 }
 
 .best__band {
-    padding-block: var(--space-6);
+    padding-block: var(--space-5);
     background:
-        radial-gradient(60% 70% at 15% 30%, rgba(255, 232, 163, .55), transparent 70%),
-        radial-gradient(50% 60% at 90% 80%, rgba(255, 255, 255, .7), transparent 70%),
+        radial-gradient(55% 80% at 10% 20%, rgba(255, 232, 163, .5), transparent 70%),
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg stroke-width='4' stroke-linecap='round' opacity='.55'%3E%3Cpath d='M16 22l9-5' stroke='%23F6CAD7'/%3E%3Cpath d='M78 30l8 6' stroke='%23FFE08A'/%3E%3Cpath d='M44 86l9 3' stroke='%23BFE3CD'/%3E%3Cpath d='M108 98l5-8' stroke='%23F6CAD7'/%3E%3Cpath d='M120 40l-7 6' stroke='%23CCD6F5'/%3E%3Cpath d='M20 118l8-2' stroke='%23FFE08A'/%3E%3C/g%3E%3Cg opacity='.55'%3E%3Ccircle cx='104' cy='14' r='2.5' fill='%23FFE08A'/%3E%3Ccircle cx='64' cy='124' r='2.5' fill='%23CCD6F5'/%3E%3Ccircle cx='36' cy='56' r='2' fill='%23F6CAD7'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 140px 140px,
         var(--best-bg);
 }
 
 .best__head {
-    max-width: 640px;
-    margin: 0 auto var(--space-6);
-    text-align: center;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
 }
 
 .best__script {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     color: var(--raspberry);
-    font-size: 2.1rem;
+    font-size: 1.6rem;
     line-height: 1.1;
 }
 
 .best__spark {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
 }
 
 .best__title {
-    font-size: var(--fs-2xl);
+    font-size: var(--fs-xl);
 }
 
-.best__lead {
-    margin-top: var(--space-1);
-    color: var(--cocoa-2);
+.best__all {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    color: var(--raspberry);
+    font-size: var(--fs-sm);
+    font-weight: 800;
+    text-decoration: none;
 }
 
-.best__layout {
+.best__all:hover {
+    text-decoration: underline;
+}
+
+.best__list {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: var(--space-5);
-    align-items: stretch;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-/* ---------- Kue juara #1 ---------- */
-.best-hero {
+/* ---------- Kartu (dipakai kedua tata letak) ---------- */
+.best-item__link {
     position: relative;
-    display: block;
-    padding: 12px;
-    border: 3px solid var(--white);
-    border-radius: 28px;
-    background: linear-gradient(160deg, #FFF1C2, var(--white) 45%);
-    box-shadow: 0 0 0 2px #F6C443, 0 22px 40px -18px rgba(142, 29, 73, .45);
+    display: grid;
+    height: 100%;
+    border: 2px solid var(--white);
+    border-radius: 20px;
+    background: var(--white);
+    box-shadow: 0 12px 24px -18px rgba(142, 29, 73, .6);
     color: var(--cocoa);
     text-decoration: none;
-    transition: transform .3s var(--ease), box-shadow .3s var(--ease);
+    transition: transform .25s var(--ease), box-shadow .25s var(--ease);
 }
 
-.best-hero:hover {
-    box-shadow: 0 0 0 2px #F6C443, 0 28px 48px -18px rgba(142, 29, 73, .55);
-    transform: translateY(-4px) rotate(-.4deg);
+.best-item__link:hover {
+    box-shadow: 0 16px 28px -16px rgba(142, 29, 73, .6);
+    transform: translateY(-3px);
 }
 
-.best-hero__media {
+.best-item--rank-2 .best-item__link { background: linear-gradient(170deg, #EEF2F7, var(--white) 60%); }
+.best-item--rank-3 .best-item__link { background: linear-gradient(170deg, #FBE6D6, var(--white) 60%); }
+.best-item--rank-4 .best-item__link,
+.best-item--pick .best-item__link   { background: linear-gradient(170deg, #FFF0F4, var(--white) 60%); }
+
+/* juara #1: bingkai emas */
+.best-item--first .best-item__link {
+    border-color: #FFF4D1;
+    background: linear-gradient(170deg, #FFF1C2, var(--white) 60%);
+    box-shadow: 0 0 0 2px #F6C443, 0 14px 26px -16px rgba(201, 138, 0, .7);
+}
+
+.best-item__media {
     position: relative;
-    display: block;
+    display: grid;
+    place-items: center;
     overflow: hidden;
-    aspect-ratio: 4 / 5;
-    border-radius: 20px;
+    border-radius: 14px;
     background: var(--strawberry);
+    color: var(--raspberry);
 }
 
-.best-hero__media img {
+.best-item__media img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform .6s var(--ease-smooth);
+    transition: transform .5s var(--ease-smooth);
 }
 
-.best-hero:hover .best-hero__media img {
+.best-item__link:hover .best-item__media img {
     transform: scale(1.05);
 }
 
-/* kilau yang lewat pelan di foto juara */
-.best-hero__media::after {
+/* kilau pelan di foto juara #1 */
+.best-item--first .best-item__media::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -1575,7 +1601,7 @@ a.social-card:hover {
     pointer-events: none;
 }
 
-.js-motion .best-hero__media::after {
+.js-motion .best-item--first .best-item__media::after {
     animation: bc-shine 6s ease-in-out 1.2s infinite;
 }
 
@@ -1585,34 +1611,30 @@ a.social-card:hover {
 }
 
 /* pita sudut TERLARIS */
-.best-hero__ribbon {
+.best-item__ribbon {
     position: absolute;
-    top: 30px;
-    right: -46px;
-    width: 190px;
-    padding: 7px 0;
-    border-block: 2px dashed rgba(255, 255, 255, .7);
+    top: 16px;
+    right: -38px;
+    width: 140px;
+    padding: 4px 0;
+    border-block: 1.5px dashed rgba(255, 255, 255, .7);
     background: var(--raspberry);
-    box-shadow: 0 4px 10px -2px rgba(58, 34, 36, .4);
+    box-shadow: 0 3px 8px -2px rgba(58, 34, 36, .4);
     color: var(--white);
-    font-size: var(--fs-xs);
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: .18em;
+    letter-spacing: .16em;
     text-align: center;
     text-transform: uppercase;
     transform: rotate(45deg);
 }
 
-.best-hero__medal {
+.best-item__medal {
     position: absolute;
-    top: -6px;
-    left: 26px;
-    width: 64px;
-    height: 85px;
-    filter: drop-shadow(0 6px 6px rgba(58, 34, 36, .3));
+    filter: drop-shadow(0 3px 3px rgba(58, 34, 36, .25));
 }
 
-.js-motion .best-hero__medal {
+.js-motion .best-item--first .best-item__medal {
     transform-origin: 50% 0;
     animation: bc-medal 4s ease-in-out infinite;
 }
@@ -1631,190 +1653,89 @@ a.social-card:hover {
     position: static;
 }
 
-.best-hero__spark--a { top: -14px; right: 18%; width: 30px; height: 30px; }
-.best-hero__spark--b { bottom: 30%; left: -14px; width: 24px; height: 24px; }
-.best-hero__spark--c { bottom: -10px; right: 12%; width: 20px; height: 20px; }
+.best-item__spark {
+    top: -10px;
+    right: 22%;
+    width: 22px;
+    height: 22px;
+}
 
-.js-motion .best-hero__spark--a { animation: bc-twinkle 2.6s ease-in-out infinite; }
-.js-motion .best-hero__spark--b { animation: bc-twinkle 3.1s ease-in-out .8s infinite; }
-.js-motion .best-hero__spark--c { animation: bc-twinkle 2.2s ease-in-out 1.4s infinite; }
+.js-motion .best-item__spark {
+    animation: bc-twinkle 2.6s ease-in-out infinite;
+}
 
 @keyframes bc-twinkle {
     0%, 100% { opacity: 1; transform: scale(1) rotate(0); }
     50%      { opacity: .35; transform: scale(.6) rotate(25deg); }
 }
 
-/* label nama & harga melayang di bawah foto */
-.best-hero__body {
-    position: absolute;
-    right: 26px;
-    bottom: 26px;
-    left: 26px;
+.best-item__body {
     display: grid;
     gap: 6px;
-    padding: var(--space-4) var(--space-4) var(--space-3);
-    border-radius: 18px;
-    background: rgba(255, 255, 255, .94);
-    box-shadow: 0 10px 24px -10px rgba(58, 34, 36, .35);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-}
-
-.best-hero__kicker {
-    color: var(--raspberry);
-    font-size: var(--fs-xs);
-    font-weight: 800;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-}
-
-.best-hero__name {
-    font-family: var(--font-display);
-    font-size: 1.6rem;
-    line-height: 1.15;
-}
-
-.best-hero__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
-.best-hero__cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    color: var(--raspberry);
-    font-size: var(--fs-sm);
-    font-weight: 800;
-}
-
-.best-hero__cta .ico {
-    transition: transform .2s var(--ease);
-}
-
-.best-hero:hover .best-hero__cta .ico {
-    transform: translateX(3px);
-}
-
-/* ---------- Papan peringkat #2-#4 ---------- */
-.best-rank {
-    display: grid;
-    grid-template-rows: repeat(3, 1fr);
-    gap: var(--space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.best-row {
-    position: relative;
-    display: grid;
-    grid-template-columns: 56px 112px minmax(0, 1fr) 24px;
-    overflow: hidden;
-    align-items: center;
-    gap: var(--space-4);
-    height: 100%;
-    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
-    border: 2px solid var(--white);
-    border-radius: 24px;
-    background: var(--white);
-    box-shadow: 0 14px 28px -20px rgba(142, 29, 73, .55);
-    color: var(--cocoa);
-    text-decoration: none;
-    transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
-}
-
-.best-row:hover {
-    border-color: var(--strawberry-2);
-    box-shadow: 0 18px 32px -18px rgba(142, 29, 73, .55);
-    transform: translateX(4px);
-}
-
-.best-row--rank-2 { background: linear-gradient(100deg, #F1F4F9, var(--white) 45%); }
-.best-row--rank-3 { background: linear-gradient(100deg, #FBEADC, var(--white) 45%); }
-.best-row--rank-4,
-.best-row--pick   { background: linear-gradient(100deg, #FFF0F4, var(--white) 45%); }
-
-.best-row__medal {
-    width: 56px;
-    height: 75px;
-    filter: drop-shadow(0 4px 4px rgba(58, 34, 36, .22));
-}
-
-.best-row__thumb {
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    aspect-ratio: 4 / 5;
-    border-radius: 16px;
-    background: var(--strawberry);
-    color: var(--raspberry);
-}
-
-.best-row__thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.best-row__info {
-    display: grid;
-    gap: var(--space-2);
     min-width: 0;
 }
 
-.best-row__name {
+.best-item__name {
+    overflow: hidden;
     font-family: var(--font-display);
-    font-size: 1.2rem;
-    line-height: 1.2;
+    font-size: 1.05rem;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.best-row__meta {
+.best-item__meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: 6px;
 }
 
-.best-row__sold,
-.best-row__pick {
+.best-item__meta .price-tag {
     padding: 2px 10px;
+    font-size: var(--fs-sm);
+}
+
+.best-item__sold,
+.best-item__pick {
+    padding: 1px 9px;
     border-radius: var(--radius-pill);
     font-size: var(--fs-xs);
     font-weight: 800;
     white-space: nowrap;
 }
 
-.best-row__sold {
+.best-item__sold {
     background: var(--pistachio-bg);
     color: var(--pistachio);
 }
 
-.best-row__pick {
+.best-item__pick {
     background: var(--strawberry);
     color: var(--raspberry-deep);
 }
 
-/* bar popularitas: jumlah terjual dibanding juara #1 */
-.best-row__meter {
+/* bar popularitas: jumlah terjual dibanding yang paling laris */
+.best-item__meter {
     display: block;
-    height: 8px;
+    height: 6px;
     overflow: hidden;
     border-radius: var(--radius-pill);
     background: var(--line);
 }
 
-.best-row__meter > span {
+.best-item__meter > span {
     display: block;
     height: 100%;
     border-radius: inherit;
     background: linear-gradient(90deg, var(--strawberry-2), var(--raspberry));
 }
 
-.js-motion .best-row__meter > span {
+.best-item--first .best-item__meter > span {
+    background: linear-gradient(90deg, #FFD86B, #E0A800);
+}
+
+.js-motion .best-item__meter > span {
     animation: bc-meter 1.2s var(--ease-smooth) .3s backwards;
 }
 
@@ -1822,34 +1743,70 @@ a.social-card:hover {
     from { width: 0; }
 }
 
-.best-row__go {
-    position: relative;
-    color: var(--raspberry);
+/* ---------- Tata letak 1: podium (4 kartu berjajar) ---------- */
+.best--podium .best__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-/* angka peringkat besar samar di sisi kanan */
-.best-row__num {
-    position: absolute;
-    right: 56px;
-    bottom: -18px;
-    color: rgba(176, 39, 92, .08);
-    font-family: var(--font-display);
-    font-size: 6.5rem;
-    line-height: 1;
-    pointer-events: none;
+.best--podium .best-item__link {
+    gap: var(--space-3);
+    padding: 8px 8px var(--space-3);
 }
 
-.best-row__info {
-    position: relative;
+.best--podium .best-item__media {
+    aspect-ratio: 4 / 3;
 }
 
-.best__foot {
-    margin-top: var(--space-6);
-    text-align: center;
+.best--podium .best-item__medal {
+    top: -8px;
+    left: 14px;
+    width: 40px;
+    height: 53px;
 }
 
-.best__all {
-    --btn-bg: var(--white);
+.best--podium .best-item__body {
+    padding-inline: 6px;
+}
+
+/* ---------- Tata letak 2: papan peringkat 2 x 2 ---------- */
+.best--board .best__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+}
+
+.best--board .best-item__link {
+    grid-template-columns: 40px 76px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+    padding: 8px var(--space-4) 8px 10px;
+}
+
+.best--board .best-item__medal {
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    width: 40px;
+    height: 53px;
+}
+
+.best--board .best-item__media {
+    grid-column: 2;
+    grid-row: 1;
+    width: 76px;
+    aspect-ratio: 1;
+}
+
+.best--board .best-item__body {
+    grid-column: 3;
+    grid-row: 1;
+}
+
+.best--board .best-item__ribbon {
+    top: 9px;
+    right: -34px;
+    width: 110px;
+    padding: 2px 0;
+    font-size: 8px;
 }
 
 /* Lencana "Terlaris #1" di kartu daftar menu */
@@ -1864,72 +1821,41 @@ a.social-card:hover {
     height: 14px;
 }
 
-@media (max-width: 900px) {
-    .best__layout {
+@media (max-width: 860px) {
+    /* podium: kartu digeser ke samping */
+    .best--podium .best__list {
+        grid-auto-columns: minmax(200px, 42%);
+        grid-auto-flow: column;
+        grid-template-columns: none;
+        overflow-x: auto;
+        padding: 12px 4px var(--space-3);
+        margin: -12px -4px 0;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: thin;
+    }
+
+    .best--podium .best__list > li {
+        scroll-snap-align: start;
+    }
+
+    .best--board .best__list {
         grid-template-columns: 1fr;
-    }
-
-    .best-hero {
-        width: min(100%, 520px);
-        margin-inline: auto;
-    }
-
-    .best-rank {
-        grid-template-rows: none;
     }
 }
 
 @media (max-width: 600px) {
-    .best__band {
-        padding-block: var(--space-5);
+    .best__head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: var(--space-1);
     }
 
-    .best__script {
-        font-size: 1.8rem;
+    .best__title {
+        font-size: var(--fs-lg);
     }
 
-    .best-hero__ribbon {
-        top: 22px;
-        right: -52px;
-        width: 180px;
-        padding: 5px 0;
-    }
-
-    .best-hero__medal {
-        left: 18px;
-        width: 54px;
-        height: 72px;
-    }
-
-    .best-hero__body {
-        right: 18px;
-        bottom: 18px;
-        left: 18px;
-        padding: var(--space-3);
-    }
-
-    .best-hero__name {
-        font-size: 1.3rem;
-    }
-
-    .best-row {
-        grid-template-columns: 40px 76px minmax(0, 1fr);
-        gap: var(--space-3);
-        padding: var(--space-3);
-    }
-
-    .best-row__medal {
-        width: 40px;
-        height: 53px;
-    }
-
-    .best-row__go,
-    .best-row__num {
-        display: none;
-    }
-
-    .best-row__name {
-        font-size: 1.05rem;
+    .best--podium .best__list {
+        grid-auto-columns: 58%;
     }
 }
 

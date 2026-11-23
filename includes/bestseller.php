@@ -11,10 +11,12 @@
  *     (bukan tiap muat ulang). Pengisi tidak diberi label "terlaris", agar jujur ke pembeli.
  *     Begitu pesanan lunas masuk, kue itu otomatis naik ke daftar terlaris.
  *
- *   bestseller_render($data)  bagian "Paling laris" / "Pilihan kami" bergaya etalase juara:
- *                             pita latar pink, kue #1 tampil besar (pita TERLARIS, medali emas
- *                             bermahkota, kilau), #2-#4 di papan peringkat dengan medali dan
- *                             bar popularitas (jumlah terjual dibanding juara #1)
+ *   bestseller_render($data)  bagian "Paling laris" / "Pilihan kami" yang ringkas, di atas pita
+ *                             pink bersprinkles. Tiap kue diberi medali (emas/perak/perunggu/pink),
+ *                             jumlah terjual, dan bar popularitas; kue #1 berbingkai emas + pita
+ *                             TERLARIS. Dua tata letak (BEST_LAYOUT):
+ *                               'podium' 4 kartu berjajar (di HP digeser ke samping)
+ *                               'board'  papan peringkat 2 x 2 (paling ringkas)
  *   bestseller_ranks($data)   [product_id => peringkat] untuk lencana "Terlaris #1" di daftar menu
  */
 
@@ -24,6 +26,7 @@ require_once __DIR__ . '/stock.php';
 
 const BEST_LIMIT = 4;    // jumlah kue yang ditampilkan
 const BEST_DAYS  = 90;   // rentang penjualan yang dihitung (hari)
+const BEST_LAYOUT = 'podium';   // tata letak: 'podium' atau 'board'
 
 function bestseller_list(PDO $pdo, int $limit = BEST_LIMIT): array
 {
@@ -125,100 +128,74 @@ function bestseller_sparkle_svg(string $class): string
         . '<path d="M16 2c1.4 8 4 10.6 12 12-8 1.4-10.6 4-12 12-1.4-8-4-10.6-12-12 8-1.4 10.6-4 12-12Z" fill="#FFE08A" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
 }
 
-function bestseller_render(array $data): void
+function bestseller_render(array $data, ?string $layout = null): void
 {
     if (!$data['items']) {
         return;
     }
+    $layout   = in_array($layout ?? BEST_LAYOUT, ['podium', 'board'], true) ? ($layout ?? BEST_LAYOUT) : 'podium';
     $hasSales = $data['has_sales'];
-    $items    = $data['items'];
-    $hero     = array_shift($items);
-    $heroTop  = !$hero['pick'];
-    $maxSold  = max(1, (int) $hero['sold']);
-    $photoOf  = static fn(array $it): string => !empty($it['image']) ? asset_image('products/' . basename((string) $it['image'])) : '';
-    $heroImg  = $photoOf($hero);
+    $maxSold  = 1;
+    foreach ($data['items'] as $it) {
+        $maxSold = max($maxSold, (int) $it['sold']);
+    }
     ?>
-        <section class="best<?= $hasSales ? ' best--sales' : ' best--picks' ?>" id="terlaris" aria-labelledby="best-title">
+        <section class="best best--<?= $layout ?>" id="terlaris" aria-labelledby="best-title">
             <div class="piping piping--up best__edge" aria-hidden="true"></div>
             <div class="best__band">
                 <div class="container">
                     <div class="best__head">
-                        <p class="script best__script"><?= bestseller_sparkle_svg('best__spark') ?><?= $hasSales ? 'Best seller' : 'Pilihan kami' ?><?= bestseller_sparkle_svg('best__spark') ?></p>
-                        <h2 class="best__title" id="best-title"><?= $hasSales ? 'Paling laris di Bian’s Cake' : 'Kue favorit pilihan dapur kami' ?></h2>
-                        <p class="best__lead"><?= $hasSales ? 'Juara pilihan pelanggan, diurutkan dari pesanan yang paling sering dibeli.' : 'Belum tahu mau pesan apa? Mulai dari kue-kue kesayangan kami ini.' ?></p>
+                        <div>
+                            <p class="script best__script"><?= bestseller_sparkle_svg('best__spark') ?><?= $hasSales ? 'Best seller' : 'Pilihan kami' ?></p>
+                            <h2 class="best__title" id="best-title"><?= $hasSales ? 'Paling laris di Bian’s Cake' : 'Kue favorit pilihan dapur kami' ?></h2>
+                        </div>
+                        <a class="best__all" href="#menu">Lihat semua menu <?= icon('chevron-right', 'ico--sm') ?></a>
                     </div>
 
-                    <div class="best__layout">
-                        <a class="best-hero" href="product_detail.php?id=<?= (int) $hero['id'] ?>">
-                            <span class="best-hero__media">
-<?php if ($heroImg !== ''): ?>
-                                <img src="<?= $heroImg ?>" alt="" loading="lazy" width="300" height="375">
-<?php else: ?>
-                                <span class="product__placeholder"><?= icon('cake', 'ico--lg') ?></span>
-<?php endif; ?>
-                                <span class="best-hero__ribbon" aria-hidden="true"><?= $heroTop ? 'Terlaris' : 'Favorit' ?></span>
-                            </span>
-                            <?= bestseller_medal_svg($heroTop ? 1 : null, 'best-hero__medal') ?>
-                            <?= bestseller_sparkle_svg('best-hero__spark best-hero__spark--a') ?>
-                            <?= bestseller_sparkle_svg('best-hero__spark best-hero__spark--b') ?>
-                            <?= bestseller_sparkle_svg('best-hero__spark best-hero__spark--c') ?>
-                            <span class="best-hero__body">
-                                <span class="best-hero__kicker"><?= $heroTop ? 'Juara #1' . ((int) $hero['sold'] > 0 ? ' · ' . (int) $hero['sold'] . ' terjual' : '') : 'Pilihan dapur kami' ?></span>
-                                <span class="best-hero__name"><?= e((string) $hero['name']) ?></span>
-                                <span class="best-hero__meta">
-                                    <span class="price-tag"><?= e(rupiah($hero['price'])) ?></span>
-                                    <span class="best-hero__cta">Lihat kue <?= icon('chevron-right', 'ico--sm') ?></span>
-                                </span>
-                            </span>
-                        </a>
-
-<?php if ($items): ?>
-                        <ol class="best-rank">
-<?php foreach ($items as $item): ?>
+                    <ol class="best__list">
+<?php foreach ($data['items'] as $item): ?>
 <?php
     $isTop = !$item['pick'];
+    $rank  = $isTop ? (int) $item['rank'] : null;
     $sold  = (int) $item['sold'];
-    $img   = $photoOf($item);
+    $img   = !empty($item['image']) ? asset_image('products/' . basename((string) $item['image'])) : '';
     $pct   = $isTop ? max(8, min(100, (int) round($sold * 100 / $maxSold))) : 0;
+    $class = 'best-item' . ($isTop ? ' best-item--rank-' . min(4, $rank) : ' best-item--pick') . ($rank === 1 ? ' best-item--first' : '');
 ?>
-                            <li>
-                                <a class="best-row<?= $isTop ? ' best-row--rank-' . min(4, (int) $item['rank']) : ' best-row--pick' ?>" href="product_detail.php?id=<?= (int) $item['id'] ?>">
-                                    <?= bestseller_medal_svg($isTop ? (int) $item['rank'] : null, 'best-row__medal') ?>
-                                    <span class="best-row__thumb">
+                        <li class="<?= $class ?>">
+                            <a class="best-item__link" href="product_detail.php?id=<?= (int) $item['id'] ?>">
+                                <span class="best-item__media">
 <?php if ($img !== ''): ?>
-                                        <img src="<?= $img ?>" alt="" loading="lazy" width="300" height="375">
+                                    <img src="<?= $img ?>" alt="" loading="lazy" width="300" height="375">
 <?php else: ?>
-                                        <?= icon('cake') ?>
+                                    <?= icon('cake', 'ico--lg') ?>
 <?php endif; ?>
-                                    </span>
-                                    <span class="best-row__info">
-                                        <span class="best-row__name"><?= $isTop ? '<span class="sr-only">Peringkat ' . (int) $item['rank'] . ': </span>' : '' ?><?= e((string) $item['name']) ?></span>
-                                        <span class="best-row__meta">
-                                            <span class="price-tag"><?= e(rupiah($item['price'])) ?></span>
+<?php if ($rank === 1): ?>
+                                    <span class="best-item__ribbon" aria-hidden="true">Terlaris</span>
+<?php endif; ?>
+                                </span>
+                                <?= bestseller_medal_svg($rank, 'best-item__medal') ?>
+<?php if ($rank === 1): ?>
+                                <?= bestseller_sparkle_svg('best-item__spark') ?>
+<?php endif; ?>
+                                <span class="best-item__body">
+                                    <span class="best-item__name"><?= $isTop ? '<span class="sr-only">Peringkat ' . $rank . ': </span>' : '' ?><?= e((string) $item['name']) ?></span>
+                                    <span class="best-item__meta">
+                                        <span class="price-tag"><?= e(rupiah($item['price'])) ?></span>
 <?php if ($isTop && $sold > 0): ?>
-                                            <span class="best-row__sold"><?= $sold > 999 ? '999+' : $sold ?> terjual</span>
+                                        <span class="best-item__sold"><?= $sold > 999 ? '999+' : $sold ?> terjual</span>
 <?php elseif (!$isTop): ?>
-                                            <span class="best-row__pick">Pilihan</span>
-<?php endif; ?>
-                                        </span>
-<?php if ($isTop): ?>
-                                        <span class="best-row__meter" aria-hidden="true"><span style="width: <?= $pct ?>%"></span></span>
+                                        <span class="best-item__pick">Pilihan</span>
 <?php endif; ?>
                                     </span>
 <?php if ($isTop): ?>
-                                    <span class="best-row__num" aria-hidden="true">#<?= (int) $item['rank'] ?></span>
+                                    <span class="best-item__meter" aria-hidden="true"><span style="width: <?= $pct ?>%"></span></span>
 <?php endif; ?>
-                                    <span class="best-row__go" aria-hidden="true"><?= icon('chevron-right') ?></span>
-                                </a>
-                            </li>
+                                </span>
+                            </a>
+                        </li>
 <?php endforeach; ?>
-                        </ol>
-<?php endif; ?>
-                    </div>
-
-                    <div class="best__foot">
-                        <a class="btn btn--ghost best__all" href="#menu">Lihat semua menu <?= icon('chevron-right', 'ico--sm') ?></a>
-                    </div>
+                    </ol>
                 </div>
             </div>
             <div class="piping best__edge" aria-hidden="true"></div>
