@@ -62,6 +62,7 @@ maupun hosting PHP biasa.
 
 ### Untuk pelanggan
 - **Menu kue** per kategori (Birthday Cake dan Kue Basah), pencarian nama kue, dan halaman detail dengan deskripsi serta spesifikasi.
+- **Best seller** di beranda: 4 kue terlaris dari pesanan lunas 90 hari terakhir, lengkap dengan peringkat dan jumlah terjual, serta lencana "Terlaris #1" di daftar menu. Selama belum ada penjualan, bagian ini berjudul "Pilihan kami" dan berisi kue acak yang berganti tiap hari.
 - **Stok terlihat** di setiap kue ("Stok 10", "Sisa 2", "Stok habis"); jumlah pesanan tidak bisa melebihi stok.
 - **Lokasi toko**: bergaya etalase toko kue (kanopi bergaris, papan nama, maskot cupcake). Peta Google Maps di halaman Kontak (bagian *Lokasi toko*) dengan tombol Petunjuk arah, kartu "Mampir ke toko kami" di beranda, dan alamat di footer yang menuju peta. Titik peta, tautan Maps, dan jam buka diatur di `config/contact.php`.
 - **Menu akun** di pojok kanan atas: inisial dan "Halo, Nama" setelah masuk. Diklik untuk melihat nama lengkap, email, Pesanan saya, Keranjang, dan Keluar.

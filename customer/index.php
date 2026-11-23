@@ -17,6 +17,7 @@ require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/whatsapp.php';
 require_once __DIR__ . '/../includes/stock.php';
 require_once __DIR__ . '/../includes/location.php';
+require_once __DIR__ . '/../includes/bestseller.php';
 
 // ---------- Kategori ----------
 const DEFAULT_CATEGORY = 'birthday_cake';
@@ -69,6 +70,18 @@ try {
     $loadError = true;
 }
 
+// ---------- Best seller (dari pesanan lunas; acak harian bila belum ada penjualan) ----------
+$best      = ['items' => [], 'has_sales' => false];
+$bestRanks = [];
+if (!$loadError) {
+    try {
+        $best      = bestseller_list($pdo);
+        $bestRanks = bestseller_ranks($best);
+    } catch (PDOException $e) {
+        error_log('Gagal memuat best seller: ' . $e->getMessage());
+    }
+}
+
 // ---------- Pesan sekali tampil (mis. setelah tambah ke keranjang) ----------
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
@@ -117,6 +130,8 @@ $productCount  = count($products);
                 </figure>
             </div>
         </section>
+
+<?php if ($searchQuery === '') { bestseller_render($best); } ?>
 
         <section class="menu" id="menu" aria-labelledby="menu-title">
             <div class="container">
@@ -174,6 +189,8 @@ $productCount  = count($products);
 <?php endif; ?>
 <?php if (!$available): ?>
                             <span class="badge badge--off product__flag"><?= $product['status'] === 'active' ? 'Stok habis' : 'Tidak tersedia' ?></span>
+<?php elseif (isset($bestRanks[(int) $product['id']])): ?>
+                            <span class="badge badge--plain product__flag product__best"><?= icon('chart', 'ico--sm') ?> Terlaris #<?= $bestRanks[(int) $product['id']] ?></span>
 <?php endif; ?>
                         </a>
                         <div class="product__body">

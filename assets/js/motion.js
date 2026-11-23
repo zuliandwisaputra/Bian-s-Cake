@@ -14,7 +14,7 @@
 
   var root = document.documentElement;
   var REVEAL = [
-    ".product", ".stat",
+    ".product", ".stat", ".best-card",
     ".page-head", ".menu__head",
     ".pd__media", ".empty", ".message-card", ".pd__info > *", ".pd__spec",
     ".contact__card", ".contact__social", ".wa-card", ".shopfront",

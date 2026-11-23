@@ -585,7 +585,7 @@ button {
    Panel admin tidak dianimasikan agar terasa cepat (kecuali kartu angka dashboard).
    ---------------------------------------------------------- */
 .js-motion :is(
-    .product, .stat,
+    .product, .stat, .best-card,
     .page-head, .menu__head,
     .pd__media, .empty, .message-card, .pd__info > *, .pd__spec,
     .contact__card, .contact__social, .wa-card, .shopfront,
@@ -599,7 +599,7 @@ button {
 }
 
 .js-motion :is(
-    .product, .stat,
+    .product, .stat, .best-card,
     .page-head, .menu__head,
     .pd__media, .empty, .message-card, .pd__info > *, .pd__spec,
     .contact__card, .contact__social, .wa-card, .shopfront,

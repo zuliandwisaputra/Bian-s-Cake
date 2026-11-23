@@ -1467,6 +1467,232 @@ a.social-card:hover {
     50%      { transform: translateY(-4px) rotate(2deg); }
 }
 
+/* ==================== Best seller (beranda) ==================== */
+.best {
+    padding-top: var(--space-7);
+    scroll-margin-top: 90px;
+}
+
+.best__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+}
+
+.best__script {
+    color: var(--raspberry);
+    font-size: 1.9rem;
+    line-height: 1.1;
+}
+
+.best__title {
+    font-size: var(--fs-2xl);
+}
+
+.best__lead {
+    margin-top: var(--space-1);
+    color: var(--cocoa-2);
+}
+
+.best__all {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--raspberry);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.best__all:hover {
+    text-decoration: underline;
+}
+
+.best__list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.best-card {
+    position: relative;   /* teks .sr-only di dalamnya tetap di dalam area geser */
+    display: grid;
+    gap: var(--space-3);
+    height: 100%;
+    padding: 10px 10px var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--white);
+    box-shadow: var(--shadow-1);
+    color: var(--cocoa);
+    text-decoration: none;
+    transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
+}
+
+.best-card:hover {
+    border-color: var(--strawberry-2);
+    box-shadow: var(--shadow-2);
+    transform: translateY(-4px);
+}
+
+.best-card--first {
+    border-color: var(--strawberry-2);
+    background: linear-gradient(180deg, var(--butter-2), var(--white) 55%);
+}
+
+.best-card__media {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    border-radius: 16px;
+    background: var(--strawberry);
+}
+
+.best-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .5s var(--ease-smooth);
+}
+
+.best-card:hover .best-card__media img {
+    transform: scale(1.04);
+}
+
+/* Lingkaran peringkat; mahkota untuk #1 */
+.best-card__rank {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 3px solid var(--white);
+    border-radius: 50%;
+    background: var(--raspberry);
+    box-shadow: 0 4px 10px -2px rgba(142, 29, 73, .45);
+    color: var(--white);
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.best-card__rank--pick {
+    background: var(--white);
+    color: var(--raspberry);
+}
+
+.best-card--first .best-card__rank {
+    top: 24px;
+}
+
+.best-card__crown {
+    position: absolute;
+    top: -17px;
+    left: 50%;
+    width: 30px;
+    height: 23px;
+    transform: translateX(-50%) rotate(-10deg);
+    filter: drop-shadow(0 2px 1px rgba(58, 34, 36, .25));
+}
+
+.js-motion .best-card--first .best-card__crown {
+    animation: bc-crown 3s ease-in-out infinite;
+}
+
+@keyframes bc-crown {
+    0%, 100% { transform: translateX(-50%) rotate(-10deg); }
+    50%      { transform: translateX(-50%) translateY(-2px) rotate(6deg); }
+}
+
+.best-card__body {
+    display: grid;
+    gap: var(--space-2);
+    padding-inline: 6px;
+}
+
+.best-card__name {
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    line-height: 1.25;
+}
+
+.best-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.best-card__sold,
+.best-card__pick {
+    padding: 2px 10px;
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-xs);
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.best-card__sold {
+    background: var(--pistachio-bg);
+    color: var(--pistachio);
+}
+
+.best-card__pick {
+    background: var(--strawberry);
+    color: var(--raspberry-deep);
+}
+
+/* Lencana "Terlaris #1" di kartu daftar menu */
+.product__best {
+    background: var(--raspberry);
+    color: var(--white);
+    box-shadow: 0 3px 8px -2px rgba(142, 29, 73, .45);
+}
+
+.product__best .ico {
+    width: 14px;
+    height: 14px;
+}
+
+@media (max-width: 860px) {
+    /* tablet & HP: kartu digeser ke samping */
+    .best__list {
+        grid-auto-columns: minmax(210px, 44%);
+        grid-auto-flow: column;
+        grid-template-columns: none;
+        overflow-x: auto;
+        padding: 6px 2px var(--space-3);
+        scroll-snap-type: x mandatory;
+        scrollbar-width: thin;
+    }
+
+    .best__list > li {
+        scroll-snap-align: start;
+    }
+}
+
+@media (max-width: 600px) {
+    .best__head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+
+    .best__list {
+        grid-auto-columns: 64%;
+    }
+}
+
 /* ==================== Lokasi toko (halaman Kontak, #lokasi) ==================== */
 .location {
     margin-top: var(--space-7);
