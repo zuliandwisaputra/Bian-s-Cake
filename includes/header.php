@@ -47,6 +47,7 @@ $introName = intro_take();
     <link rel="stylesheet" href="<?= $cssHref('site.css') ?>">
     <script>/* Aktifkan animasi kecuali pengguna memilih "kurangi gerakan"; pita krim digambar sekali per kunjungan */(function(d){try{if(!window.matchMedia||!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('js-motion');if(d.classList.contains('has-intro')){d.classList.add('intro-playing');}if(!sessionStorage.getItem('bc-piped')){d.classList.add('piping-draw');sessionStorage.setItem('bc-piped','1');}}}catch(e){}})(document.documentElement);</script>
     <script src="<?= $assetUrl('js', 'motion.js') ?>" defer></script>
+    <script src="<?= $assetUrl('js', 'nav.js') ?>" defer></script>
 <?php foreach ($pageCss as $cssFile): ?>
     <link rel="stylesheet" href="<?= $cssHref($cssFile) ?>">
 <?php endforeach; ?>

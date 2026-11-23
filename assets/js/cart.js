@@ -71,6 +71,7 @@
     if (navNow && navNext) {
       navNow.replaceWith(document.importNode(navNext, true));
     }
+    swapInner(doc, ".user-menu__list"); // angka keranjang di menu akun
     return true;
   };
 

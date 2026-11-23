@@ -63,6 +63,7 @@ maupun hosting PHP biasa.
 ### Untuk pelanggan
 - **Menu kue** per kategori (Birthday Cake dan Kue Basah), pencarian nama kue, dan halaman detail dengan deskripsi serta spesifikasi.
 - **Stok terlihat** di setiap kue ("Stok 10", "Sisa 2", "Stok habis"); jumlah pesanan tidak bisa melebihi stok.
+- **Menu akun** di pojok kanan atas: inisial dan "Halo, Nama" setelah masuk. Diklik untuk melihat nama lengkap, email, Pesanan saya, Keranjang, dan Keluar.
 - **Keranjang** yang tersimpan di akun: isinya tetap ada setelah keluar lalu masuk lagi. Keranjang yang diisi sebelum login ikut digabung.
 - **Pilih produk di keranjang**: centang kue yang ingin dipesan sekarang (atau "Pilih semua"). Hanya yang dicentang ikut ke pemesanan; sisanya tetap tersimpan di keranjang. Produk yang stoknya habis otomatis tidak dicentang.
 - **Pemesanan 3 langkah**

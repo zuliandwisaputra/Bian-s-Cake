@@ -1,7 +1,10 @@
 <?php
 /**
  * Navbar customer (lengket di atas saat digulir): logo, Home, Kontak, kolom pencarian,
- * Masuk/Keluar, keranjang (dengan jumlah barang), dan tautan akun.
+ * tombol Masuk (tamu), keranjang (dengan jumlah barang), dan menu akun.
+ * Menu akun (sudah masuk): inisial + "Halo, <nama depan>" di pojok kanan atas; diklik membuka
+ * nama lengkap, email, Pesanan saya / Dashboard admin, dan Keluar. Memakai <details>, jadi
+ * tetap bisa dibuka tanpa JavaScript; assets/js/nav.js menutupnya saat klik di luar atau Esc.
  * Ikon keranjang disembunyikan untuk akun admin (admin tidak memakai keranjang).
  * Membuka <main id="main">; ditutup oleh includes/footer.php.
  *
@@ -32,17 +35,14 @@ $cartBadge = $cartCount > 99 ? '99+' : (string) $cartCount;
 
 $logoImg = asset_image('logo/logo-bians-cake.png');
 
-// Tautan akun: tamu -> login, customer -> Pesanan Saya, admin -> dashboard admin
-if (!$isLoggedIn) {
-    $accountHref  = $base . '/auth/login.php';
-    $accountLabel = 'Masuk ke akun';
-} elseif ($isAdmin) {
-    $accountHref  = $base . '/admin/index.php';
-    $accountLabel = 'Dashboard admin';
-} else {
-    $accountHref  = $base . '/customer/orders.php';
-    $accountLabel = 'Pesanan saya';
+// Data menu akun: nama lengkap, nama depan untuk sapaan, inisial, dan email (bila tersimpan di session)
+$userName  = trim((string) ($_SESSION['name'] ?? ''));
+if ($userName === '') {
+    $userName = $isAdmin ? 'Admin' : 'Pelanggan';
 }
+$userFirst = (preg_split('/\s+/u', $userName) ?: [$userName])[0];
+$userInit  = mb_strtoupper(mb_substr($userName, 0, 1));
+$userEmail = trim((string) ($_SESSION['email'] ?? ''));
 $navLink = static function (string $key, string $href, string $label) use ($navActive): string {
     $on = $navActive === $key;
     return '<a class="nav__link' . ($on ? ' is-active' : '') . '" href="' . $href . '"' . ($on ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';
@@ -76,9 +76,7 @@ $navLink = static function (string $key, string $href, string $label) use ($navA
             </form>
 
             <div class="nav__actions">
-<?php if ($isLoggedIn): ?>
-                <a class="nav__text-btn" href="<?= $base ?>/auth/logout.php">Keluar</a>
-<?php else: ?>
+<?php if (!$isLoggedIn): ?>
                 <a class="btn btn--sm" href="<?= $base ?>/auth/login.php">Masuk</a>
 <?php endif; ?>
 <?php if (!$isAdmin): ?>
@@ -90,7 +88,35 @@ $navLink = static function (string $key, string $href, string $label) use ($navA
                 </a>
 <?php endif; ?>
 <?php if ($isLoggedIn): ?>
-                <a class="nav__icon<?= $navActive === 'orders' ? ' is-active' : '' ?>" href="<?= $accountHref ?>" aria-label="<?= e($accountLabel) ?> (<?= e($_SESSION['name'] ?? '') ?>)" title="<?= e($accountLabel) ?>"><?= icon('user') ?></a>
+                <details class="user-menu">
+                    <summary class="user-menu__btn" aria-label="Akun: <?= e($userName) ?>" title="<?= e($userName) ?>">
+                        <span class="user-menu__avatar" aria-hidden="true"><?= e($userInit) ?></span>
+                        <span class="user-menu__hello" aria-hidden="true">Halo, <strong><?= e($userFirst) ?></strong></span>
+                        <?= icon('chevron-down', 'user-menu__caret') ?>
+                    </summary>
+                    <div class="user-menu__panel">
+                        <div class="user-menu__head">
+                            <span class="user-menu__avatar user-menu__avatar--lg" aria-hidden="true"><?= e($userInit) ?></span>
+                            <div class="user-menu__who">
+                                <p class="user-menu__label">Masuk sebagai <?= $isAdmin ? 'admin' : 'pelanggan' ?></p>
+                                <p class="user-menu__name"><?= e($userName) ?></p>
+<?php if ($userEmail !== ''): ?>
+                                <p class="user-menu__email"><?= e($userEmail) ?></p>
+<?php endif; ?>
+                            </div>
+                        </div>
+                        <ul class="user-menu__list">
+<?php if ($isAdmin): ?>
+                            <li><a href="<?= $base ?>/admin/index.php"><?= icon('dashboard') ?>Dashboard admin</a></li>
+                            <li><a href="<?= $base ?>/admin/account.php"><?= icon('user') ?>Akun saya</a></li>
+<?php else: ?>
+                            <li><a href="<?= $base ?>/customer/orders.php"<?= $navActive === 'orders' ? ' aria-current="page"' : '' ?>><?= icon('package') ?>Pesanan saya</a></li>
+                            <li><a href="<?= $base ?>/customer/cart.php"><?= icon('bag') ?>Keranjang<?= $cartCount > 0 ? ' <span class="user-menu__count">' . e($cartBadge) . '</span>' : '' ?></a></li>
+<?php endif; ?>
+                            <li class="user-menu__sep"><a href="<?= $base ?>/auth/logout.php"><?= icon('logout') ?>Keluar</a></li>
+                        </ul>
+                    </div>
+                </details>
 <?php endif; ?>
             </div>
         </div>

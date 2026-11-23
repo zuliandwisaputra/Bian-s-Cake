@@ -60,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $_SESSION['user_id'] = (int) $user['id'];
             $_SESSION['name']    = $user['name'];
+            $_SESSION['email']   = $user['email'];   // ditampilkan di menu akun (navbar)
             $_SESSION['role']    = $user['role'];
 
             // Keranjang customer yang tersimpan dikembalikan (digabung dengan keranjang tamu)
