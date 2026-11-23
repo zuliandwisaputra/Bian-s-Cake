@@ -15,6 +15,8 @@
 --   4. tabel password_resets (dipakai jika Lupa Password diubah ke mode 'email')
 --   5. tabel shipping_rates (ongkos kirim per kecamatan, berisi tarif contoh)
 --   6. MENGHAPUS tabel chats dan messages (fitur chat tidak dipakai; diganti WhatsApp)
+--   7. tabel store_settings & cake_quota_dates (kuota birthday cake per tanggal,
+--      diatur di Admin -> Kuota Pesanan; awalnya tidak dibatasi)
 --
 -- Cara pakai:
 --   HeidiSQL (Laragon): klik database bians_cake -> File -> Load SQL file -> pilih file ini -> F9.
@@ -158,3 +160,19 @@ ON DUPLICATE KEY UPDATE `district` = `district`;
 -- 6. Tabel yang tidak dipakai website (fitur chat tidak pernah dibuat)
 DROP TABLE IF EXISTS `messages`;
 DROP TABLE IF EXISTS `chats`;
+
+-- 7. Kuota birthday cake per tanggal (Admin -> Kuota Pesanan)
+CREATE TABLE IF NOT EXISTS `store_settings` (
+  `name`       VARCHAR(50)  NOT NULL,                 -- mis. cake_quota_default
+  `value`      VARCHAR(255) NOT NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `cake_quota_dates` (
+  `quota_date` DATE NOT NULL,                         -- tanggal ambil/antar
+  `max_cakes`  SMALLINT UNSIGNED NOT NULL,            -- 0 = toko tutup (tidak menerima birthday cake)
+  `note`       VARCHAR(100) NULL,                     -- mis. "Libur Lebaran"
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`quota_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

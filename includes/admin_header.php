@@ -36,6 +36,7 @@ $adminNav = [
     ['key' => 'dashboard', 'label' => 'Dashboard',         'icon' => 'dashboard', 'href' => $base . '/admin/index.php'],
     ['key' => 'orders',    'label' => 'Kelola Pesanan',    'icon' => 'clipboard', 'href' => $base . '/admin/orders/index.php'],
     ['key' => 'products',  'label' => 'Kelola Produk',     'icon' => 'package',   'href' => $base . '/admin/products/index.php'],
+    ['key' => 'quota',     'label' => 'Kuota Pesanan',     'icon' => 'calendar',  'href' => $base . '/admin/quota.php'],
     ['key' => 'shipping',  'label' => 'Ongkos Kirim',      'icon' => 'truck',     'href' => $base . '/admin/shipping.php'],
     ['key' => 'history',   'label' => 'Histori Pemesanan', 'icon' => 'history',   'href' => $base . '/admin/history/index.php'],
     ['key' => 'report',    'label' => 'Laporan',           'icon' => 'chart',     'href' => $base . '/admin/report.php'],

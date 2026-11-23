@@ -2615,6 +2615,50 @@ a.social-card:hover {
     box-shadow: var(--ring);
 }
 
+/* Kuota tanggal: label "Sisa 2" / "Penuh" / "Tutup" */
+.choice__tag {
+    flex: none;
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    font-size: var(--fs-xs);
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.choice__tag--low {
+    background: var(--butter);
+    color: #7A4B00;
+}
+
+.choice__tag--full {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.choice.is-full {
+    cursor: not-allowed;
+}
+
+.choice.is-full .choice__box {
+    border-style: dashed;
+    background: var(--frosting);
+}
+
+.choice.is-full .choice__box b,
+.choice.is-full .choice__box em {
+    color: var(--cocoa-2);
+}
+
+.choice.is-full .choice__box > .ico {
+    background: var(--line);
+    color: var(--cocoa-2);
+}
+
+.choice.is-full:hover .choice__box {
+    border-color: var(--line);
+}
+
 .co-store {
     display: flex;
     gap: var(--space-3);

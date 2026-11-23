@@ -83,6 +83,7 @@ maupun hosting PHP biasa.
 - **Kabari via WhatsApp**: satu klik membuka chat ke nomor pembeli dengan pesan status yang sudah terisi.
 - **Slip dapur**: halaman siap cetak berisi tanggal, kue, tulisan di kue, catatan, dan penerima.
 - **Ongkos kirim**: atur tarif tiap kecamatan, gratis ongkir, atau matikan kecamatan yang belum dilayani.
+- **Kuota pesanan**: batas birthday cake per tanggal (mis. 5 kue sehari), tanggal khusus untuk hari ramai atau libur, dan jadwal 14 hari ke depan. Tanggal yang penuh otomatis tidak bisa dipilih pembeli, dan dicek ulang saat membayar agar slot terakhir tidak terambil dua orang.
 - **Laporan penjualan**: pendapatan, produk terlaris, dan daftar pesanan per periode, plus **unduh Excel** (.xlsx).
 - **Histori pemesanan**: pesanan selesai, dibatalkan, atau ditolak, dengan pencarian dan filter tanggal.
 - **Akun saya**: ganti nama, email login, dan password admin.
@@ -141,6 +142,7 @@ terpisah, sehingga angka pendapatan di dashboard tidak berubah saat pesanan dipr
 5. Buka `http://localhost/Bian's Cake` di browser.
 6. Masuk sebagai admin, lalu **segera ganti password admin bawaan** lewat menu **Akun saya**.
 7. Atur **Ongkos Kirim** di panel admin (tarif awal hanya contoh).
+8. Atur **Kuota Pesanan** di panel admin (awalnya tidak dibatasi).
 
 Sudah punya database dari versi sebelumnya? Jangan jalankan `bians_cake.sql`. Jalankan
 `database/update_database.sql`: file ini hanya menambah tabel/kolom yang belum ada dan aman diulang.

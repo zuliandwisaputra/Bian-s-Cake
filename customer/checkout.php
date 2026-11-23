@@ -30,6 +30,7 @@ require_once __DIR__ . '/../includes/order_guard.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/checkout_panel.php';
 require_once __DIR__ . '/../includes/midtrans.php';
+require_once __DIR__ . '/../includes/quota.php';
 
 $categoryLabels = [
     'birthday_cake' => 'Birthday Cake',
@@ -131,6 +132,22 @@ if ($state === 'ok') {
 
 if ($state === 'ok') {
     $needsDate  = $co['needs_date'];
+    // Kuota birthday cake tiap pilihan tanggal (tanggal penuh/tutup tidak bisa dipilih)
+    $quota      = [];
+    $quotaError = '';
+    if ($needsDate) {
+        try {
+            $quota = quota_status($pdo, array_keys(co_date_choices()), quota_need($co['lines']));
+        } catch (PDOException $e) {
+            error_log('Gagal memeriksa kuota tanggal: ' . $e->getMessage());
+        }
+        $picked = co_draft_date();
+        if ($picked !== null && isset($quota[$picked]) && !$quota[$picked]['fits']) {
+            // Tanggal yang dipilih sebelumnya sudah penuh: minta pilih ulang
+            co_draft_set(['date' => null]);
+            $quotaError = 'Kuota tanggal ' . co_format_date($picked) . ' sudah penuh. Pilih tanggal lain.';
+        }
+    }
     $dateOk     = !$needsDate || co_draft_date() !== null;
     $rates      = shipping_rates($pdo);
     $deliveryOk = co_delivery_ready($rates);
@@ -149,6 +166,9 @@ if ($state === 'ok') {
     $coErrors = is_array($_SESSION['co_errors'] ?? null) ? $_SESSION['co_errors'] : [];
     $coOld    = is_array($_SESSION['co_old'] ?? null) ? $_SESSION['co_old'] : [];
     unset($_SESSION['co_errors'], $_SESSION['co_old']);
+    if ($quotaError !== '' && empty($coErrors['date'])) {
+        $coErrors['date'] = $quotaError;
+    }
 
     $coView = [
         'mode' => $mode, 'product_id' => (int) $productId, 'qty' => $qty,
@@ -157,7 +177,7 @@ if ($state === 'ok') {
         'pay_ready' => midtrans_ready(),
         'draft' => array_merge(co_draft(), $coOld), 'errors' => $coErrors,
         'lines' => $co['lines'], 'total' => $co['total'], 'store' => co_store_location(),
-        'rates' => $rates, 'shipping' => $shipFee,
+        'rates' => $rates, 'shipping' => $shipFee, 'quota' => $quota,
     ];
 }
 

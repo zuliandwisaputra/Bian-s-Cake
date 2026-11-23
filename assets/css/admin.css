@@ -1372,3 +1372,96 @@
 .adm-stock-field {
     max-width: 16rem;
 }
+
+/* ---------- Kuota pesanan (admin/quota.php) ---------- */
+.quota-num {
+    max-width: 160px;
+}
+
+.quota-date-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 140px;
+    gap: var(--space-3);
+    align-items: start;
+}
+
+.quota-date-row .quota-num {
+    max-width: none;
+}
+
+.quota-overrides {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3) 0 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+}
+
+.quota-overrides li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.quota-overrides form {
+    margin: 0 0 0 auto;
+}
+
+.quota-overrides__date {
+    display: grid;
+    font-weight: 600;
+}
+
+.quota-overrides__date small,
+.quota-choice {
+    display: block;
+    color: var(--cocoa-2);
+    font-size: var(--fs-xs);
+    font-weight: 500;
+}
+
+.quota-plan {
+    margin-top: var(--space-5);
+}
+
+.quota-table tr.is-choice th[scope="row"] {
+    box-shadow: inset 3px 0 0 var(--raspberry);
+}
+
+.quota-table tr.is-choice .quota-choice {
+    color: var(--raspberry);
+    font-weight: 700;
+}
+
+.quota-fill {
+    display: block;
+}
+
+.quota-bar {
+    display: block;
+    width: 120px;
+    max-width: 100%;
+    height: 6px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+}
+
+.quota-bar__in {
+    display: block;
+    height: 100%;
+    padding: 0;
+    border-radius: inherit;
+}
+
+.quota-bar__in.badge--ok { background: var(--pistachio); }
+.quota-bar__in.badge--wait { background: #E0A800; }
+.quota-bar__in.badge--danger { background: var(--danger); }
+
+@media (max-width: 600px) {
+    .quota-date-row {
+        grid-template-columns: 1fr;
+    }
+}

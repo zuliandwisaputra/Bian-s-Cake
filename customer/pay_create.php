@@ -17,6 +17,7 @@ require_once __DIR__ . '/../includes/cart.php';
 require_once __DIR__ . '/../includes/order_guard.php';
 require_once __DIR__ . '/../includes/checkout_data.php';
 require_once __DIR__ . '/../includes/midtrans.php';
+require_once __DIR__ . '/../includes/quota.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: index.php');
@@ -116,6 +117,21 @@ try {
         $back('Akun tidak ditemukan. Silakan login ulang.');
     }
 
+    // ----- Kuota birthday cake: dikunci per tanggal sampai pesanan tersimpan -----
+    // (kunci MySQL otomatis lepas bila skrip berhenti lebih awal)
+    $quotaLock = null;
+    if ($date !== null) {
+        $quotaLock = quota_lock($pdo, $date);
+        $q = quota_status($pdo, [$date], quota_need($co['lines']))[$date] ?? null;
+        if ($q !== null && !$q['fits']) {
+            quota_unlock($pdo, $quotaLock);
+            co_draft_set(['date' => null]);
+            $_SESSION['co_errors'] = ['date' => 'Maaf, kuota tanggal ' . co_format_date($date) . ' baru saja penuh. Pilih tanggal lain.'];
+            header('Location: ' . $base . '&step=1#langkah');
+            exit;
+        }
+    }
+
     // ----- Minta snap token ke Midtrans -----
     $gatewayId = 'BC-' . date('ymdHis') . '-' . bin2hex(random_bytes(4));
     $items = [];
@@ -177,8 +193,10 @@ try {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
+        quota_unlock($pdo, $quotaLock);
         throw $e;
     }
+    quota_unlock($pdo, $quotaLock);
 
     // Pesanan sudah tercatat: bersihkan draft, dan dari keranjang hapus HANYA produk yang dipesan
     // (produk yang tidak dicentang tetap di keranjang)

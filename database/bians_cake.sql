@@ -204,3 +204,23 @@ CREATE TABLE IF NOT EXISTS `password_resets` (
   CONSTRAINT `fk_pr_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- Kuota birthday cake per tanggal (Admin -> Kuota Pesanan)
+--   store_settings   : pengaturan toko, mis. cake_quota_default (0 = tidak dibatasi)
+--   cake_quota_dates : kuota khusus per tanggal (0 = tutup)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `store_settings` (
+  `name`       VARCHAR(50)  NOT NULL,                 -- mis. cake_quota_default
+  `value`      VARCHAR(255) NOT NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `cake_quota_dates` (
+  `quota_date` DATE NOT NULL,                         -- tanggal ambil/antar
+  `max_cakes`  SMALLINT UNSIGNED NOT NULL,            -- 0 = toko tutup (tidak menerima birthday cake)
+  `note`       VARCHAR(100) NULL,                     -- mis. "Libur Lebaran"
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`quota_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
