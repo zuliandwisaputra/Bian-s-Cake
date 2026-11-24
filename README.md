@@ -34,29 +34,35 @@ maupun hosting PHP biasa.
 
 ## Tampilan
 
-> Data produk dan pesanan pada gambar adalah data demo.
+> Data produk dan pesanan pada gambar adalah data demo; kunci Google pada gambar Login Google hanya contoh.
 
-| Beranda | Detail kue |
+| Beranda | Best seller |
 |:---:|:---:|
-| <img src="docs/screenshots/beranda.jpg" alt="Beranda" width="420"> | <img src="docs/screenshots/detail-kue.jpg" alt="Detail kue" width="420"> |
-| **Keranjang** | **Pemesanan: pengiriman** |
-| <img src="docs/screenshots/keranjang.jpg" alt="Keranjang" width="420"> | <img src="docs/screenshots/pemesanan-pengiriman.jpg" alt="Langkah pengiriman" width="420"> |
+| <img src="docs/screenshots/beranda.jpg" alt="Beranda" width="420"> | <img src="docs/screenshots/best-seller.jpg" alt="Best seller di beranda" width="420"> |
+| **Detail kue** | **Keranjang (pilih kue yang dipesan)** |
+| <img src="docs/screenshots/detail-kue.jpg" alt="Detail kue" width="420"> | <img src="docs/screenshots/keranjang.jpg" alt="Keranjang dengan kotak centang" width="420"> |
+| **Pemesanan: tanggal & kuota** | **Pemesanan: pengiriman** |
+| <img src="docs/screenshots/pemesanan-tanggal.jpg" alt="Langkah tanggal dengan label kuota" width="420"> | <img src="docs/screenshots/pemesanan-pengiriman.jpg" alt="Langkah pengiriman" width="420"> |
 | **Pemesanan: periksa lalu bayar** | **Pembayaran berhasil** |
 | <img src="docs/screenshots/pemesanan-bayar.jpg" alt="Langkah bayar" width="420"> | <img src="docs/screenshots/pembayaran-berhasil.jpg" alt="Pembayaran berhasil" width="420"> |
-| **Pesanan saya** | **Masuk** |
-| <img src="docs/screenshots/pesanan-saya.jpg" alt="Pesanan saya" width="420"> | <img src="docs/screenshots/login.jpg" alt="Halaman masuk" width="420"> |
+| **Pesanan saya** | **Masuk (bisa dengan Google)** |
+| <img src="docs/screenshots/pesanan-saya.jpg" alt="Pesanan saya" width="420"> | <img src="docs/screenshots/login.jpg" alt="Halaman masuk dengan tombol Masuk dengan Google" width="420"> |
+| **Menu akun** | **Lokasi toko** |
+| <img src="docs/screenshots/menu-akun.jpg" alt="Menu akun di pojok kanan atas" width="420"> | <img src="docs/screenshots/lokasi-toko.jpg" alt="Lokasi toko bergaya etalase dengan peta" width="420"> |
 
 **Tampilan HP**
 
-<img src="docs/screenshots/tampilan-hp.jpg" alt="Tampilan di HP: beranda, menu, pemesanan, pesanan saya" width="100%">
+<img src="docs/screenshots/tampilan-hp.jpg" alt="Tampilan di HP: beranda, best seller, pilih tanggal, pesanan saya" width="100%">
 
 **Panel admin**
 
 | Dashboard | Detail pesanan |
 |:---:|:---:|
 | <img src="docs/screenshots/admin-dashboard.jpg" alt="Dashboard admin" width="420"> | <img src="docs/screenshots/admin-detail-pesanan.jpg" alt="Detail pesanan" width="420"> |
-| **Kelola produk** | **Histori pemesanan** |
-| <img src="docs/screenshots/admin-produk.jpg" alt="Kelola produk" width="420"> | <img src="docs/screenshots/admin-histori.jpg" alt="Histori pemesanan" width="420"> |
+| **Kelola produk** | **Kuota pesanan** |
+| <img src="docs/screenshots/admin-produk.jpg" alt="Kelola produk" width="420"> | <img src="docs/screenshots/admin-kuota.jpg" alt="Kuota pesanan per tanggal" width="420"> |
+| **Histori pemesanan** | **Login Google** |
+| <img src="docs/screenshots/admin-histori.jpg" alt="Histori pemesanan" width="420"> | <img src="docs/screenshots/admin-login-google.jpg" alt="Status Login Google dan Redirect URI" width="420"> |
 
 ## Fitur
 
@@ -193,8 +199,11 @@ Bian's Cake/
 
 ## Tim
 
-- **Zulian Dwi Saputra**: [github.com/zuliandwisaputra](https://github.com/zuliandwisaputra)
-- **nassshivasyaja**: [github.com/nassshivasyaja](https://github.com/nassshivasyaja)
+| Nama | Peran | GitHub |
+| --- | --- | --- |
+| Zulian Dwi Saputra | Ketua kelompok | [zuliandwisaputra](https://github.com/zuliandwisaputra) |
+| Honidah Safitri | Anggota | [honidahsafitri](https://github.com/honidahsafitri) |
+| Nashiva Alsyarazanah Jasmine | Anggota | [nassshivasyaja](https://github.com/nassshivasyaja) |
 
 ---
 
