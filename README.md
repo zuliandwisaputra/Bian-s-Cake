@@ -65,6 +65,7 @@ maupun hosting PHP biasa.
 - **Best seller** di beranda (ringkas, di atas pita pink bersprinkles; medali emas/perak/perunggu, pita TERLARIS untuk #1, bar popularitas; tata letak `podium` atau `board` lewat `BEST_LAYOUT` di `includes/bestseller.php`): 4 kue terlaris dari pesanan lunas 90 hari terakhir, lengkap dengan peringkat dan jumlah terjual, serta lencana "Terlaris #1" di daftar menu. Selama belum ada penjualan, bagian ini berjudul "Pilihan kami" dan berisi kue acak yang berganti tiap hari.
 - **Stok terlihat** di setiap kue ("Stok 10", "Sisa 2", "Stok habis"); jumlah pesanan tidak bisa melebihi stok.
 - **Lokasi toko**: bergaya etalase toko kue (kanopi bergaris, papan nama, maskot cupcake). Peta Google Maps di halaman Kontak (bagian *Lokasi toko*) dengan tombol Petunjuk arah, kartu "Mampir ke toko kami" di beranda, dan alamat di footer yang menuju peta. Titik peta, tautan Maps, dan jam buka diatur di `config/contact.php`.
+- **Masuk/daftar dengan Google**: satu klik, akun pelanggan dibuat otomatis; akun lama dengan email yang sama ikut tertaut. Aktif setelah Client ID & Secret diisi ([panduan](docs/PANDUAN-GOOGLE-LOGIN.md)); akun admin tetap memakai password.
 - **Menu akun** di pojok kanan atas: inisial dan "Halo, Nama" setelah masuk. Diklik untuk melihat nama lengkap, email, Pesanan saya, Keranjang, dan Keluar.
 - **Keranjang** yang tersimpan di akun: isinya tetap ada setelah keluar lalu masuk lagi. Keranjang yang diisi sebelum login ikut digabung.
 - **Pilih produk di keranjang**: centang kue yang ingin dipesan sekarang (atau "Pilih semua"). Hanya yang dicentang ikut ke pemesanan; sisanya tetap tersimpan di keranjang. Produk yang stoknya habis otomatis tidak dicentang.
@@ -144,6 +145,7 @@ terpisah, sehingga angka pendapatan di dashboard tidak berubah saat pesanan dipr
 6. Masuk sebagai admin, lalu **segera ganti password admin bawaan** lewat menu **Akun saya**.
 7. Atur **Ongkos Kirim** di panel admin (tarif awal hanya contoh).
 8. Atur **Kuota Pesanan** di panel admin (awalnya tidak dibatasi).
+9. (Opsional) Aktifkan **Masuk dengan Google**: ikuti [docs/PANDUAN-GOOGLE-LOGIN.md](docs/PANDUAN-GOOGLE-LOGIN.md).
 
 Sudah punya database dari versi sebelumnya? Jangan jalankan `bians_cake.sql`. Jalankan
 `database/update_database.sql`: file ini hanya menambah tabel/kolom yang belum ada dan aman diulang.

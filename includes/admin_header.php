@@ -41,6 +41,7 @@ $adminNav = [
     ['key' => 'history',   'label' => 'Histori Pemesanan', 'icon' => 'history',   'href' => $base . '/admin/history/index.php'],
     ['key' => 'report',    'label' => 'Laporan',           'icon' => 'chart',     'href' => $base . '/admin/report.php'],
     ['key' => 'midtrans',  'label' => 'Midtrans',          'icon' => 'wallet',    'href' => $base . '/admin/midtrans.php'],
+    ['key' => 'google',    'label' => 'Login Google',      'icon' => 'login',     'href' => $base . '/admin/google.php'],
 ];
 $adminName = trim((string) ($_SESSION['name'] ?? 'Admin'));
 ?>

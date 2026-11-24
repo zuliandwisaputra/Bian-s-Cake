@@ -25,8 +25,10 @@ CREATE TABLE IF NOT EXISTS `users` (
   `email`    VARCHAR(150) NOT NULL,
   `password` VARCHAR(255) NOT NULL,              -- hasil password_hash()
   `role`     ENUM('customer','admin') NOT NULL DEFAULT 'customer',
+  `google_sub` VARCHAR(64) NULL,                   -- ID akun Google (Masuk dengan Google)
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_users_email` (`email`)
+  UNIQUE KEY `uq_users_email` (`email`),
+  UNIQUE KEY `uq_users_google` (`google_sub`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------

@@ -1465,3 +1465,47 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ---------- Login Google (admin/google.php) ---------- */
+.g-warn {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius);
+    background: var(--butter-2);
+    color: #6B4600;
+    font-size: var(--fs-sm);
+    list-style: none;
+}
+
+.g-warn li {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+}
+
+.g-warn .ico {
+    flex: none;
+    margin-top: 2px;
+}
+
+.g-copy {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.g-copy .input {
+    flex: 1;
+    min-width: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--fs-sm);
+}
+
+.g-steps {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-left: 1.3rem;
+    font-size: var(--fs-sm);
+}

@@ -150,6 +150,7 @@ Kerjakan dengan HP (data seluler) dan laptop.
 - [ ] Bayar sungguhan nominal kecil (mis. produk percobaan Rp 1.000). Status menjadi **Pembayaran Berhasil** dan stok berkurang.
 - [ ] Pesanan Saya → **Lacak pesanan** menampilkan langkah dan jam yang benar (WIB)
 - [ ] Lupa password berjalan sesuai mode yang dipilih
+- [ ] Masuk dengan Google (bila dipakai): Redirect URI `https://...` dari Admin → Login Google sudah ditambahkan di Google Cloud, `config/google.local.php` ikut diunggah, dan aplikasi sudah **Publish app**
 - [ ] Tombol WhatsApp dan Kue Kustom membuka nomor yang benar
 
 **Admin**
