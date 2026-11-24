@@ -248,6 +248,7 @@ function co_delivery_ready(?array $rates = null): bool
 /**
  * Baris pesanan LENGKAP dari database (harga, kategori, status terbaru).
  *   $source: ['mode' => 'product', 'product_id' => int, 'qty' => int] atau ['mode' => 'cart']
+ *   (mode cart: hanya produk yang dicentang di keranjang)
  * has_unavailable: ada produk nonaktif/stok habis/jumlah melebihi stok; short: daftar "Nama (stok tinggal N)".
  * @return array{lines: array, total: int, needs_date: bool, has_unavailable: bool, short: array, empty: bool}
  */
@@ -262,7 +263,7 @@ function co_order_lines(PDO $pdo, array $source): array
         }
     } else {
         require_once __DIR__ . '/cart.php';
-        $want = cart_items();
+        $want = cart_selected_items();
     }
 
     $result = ['lines' => [], 'total' => 0, 'needs_date' => false, 'has_unavailable' => false, 'short' => [], 'empty' => $want === []];
@@ -330,15 +331,14 @@ function co_schema_ready(PDO $pdo): bool
     return $ready;
 }
 
-/** Lokasi toko (statis) dari config/contact.php + tautan Google Maps. */
+/** Lokasi toko untuk "ambil di toko": alamat, telepon, tautan Google Maps (includes/location.php). */
 function co_store_location(): array
 {
-    $file    = __DIR__ . '/../config/contact.php';
-    $contact = is_file($file) ? (array) require $file : [];
-    $address = trim((string) ($contact['address'] ?? ''));
+    require_once __DIR__ . '/location.php';
+    $loc = store_location();
     return [
-        'address' => $address,
-        'phone'   => trim((string) ($contact['phone'] ?? '')),
-        'map_url' => $address !== '' ? 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($address) : '',
+        'address' => $loc['address'],
+        'phone'   => $loc['phone'],
+        'map_url' => $loc['maps_url'],
     ];
 }

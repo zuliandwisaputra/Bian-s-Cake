@@ -123,6 +123,57 @@
     font-weight: 600;
 }
 
+/* Tombol "Masuk dengan Google" (mengikuti panduan merek Google: putih, logo G berwarna) */
+.btn-google {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    min-height: 52px;
+    padding: 0 var(--space-5);
+    border: 1px solid #747775;
+    border-radius: var(--radius-pill);
+    background: var(--white);
+    color: #1F1F1F;
+    font-size: var(--fs-md);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+
+.btn-google:hover {
+    background: #F8F9FA;
+    box-shadow: 0 1px 3px rgba(60, 64, 67, .25);
+}
+
+.btn-google:active {
+    background: #F1F3F4;
+}
+
+.btn-google__logo {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+/* garis "atau masuk dengan email" */
+.auth__or {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: var(--space-1) 0 calc(-1 * var(--space-2));
+    color: var(--cocoa-2);
+    font-size: var(--fs-sm);
+}
+
+.auth__or::before,
+.auth__or::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+}
+
 .auth__switch {
     margin-top: var(--space-2);
     padding-top: var(--space-4);

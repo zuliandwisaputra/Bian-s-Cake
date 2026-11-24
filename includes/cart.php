@@ -15,6 +15,11 @@
  * Membutuhkan session yang sudah berjalan (includes/public_session.php).
  * Harga SELALU diambil dari database (lihat cart_lines), bukan dari input pengguna.
  * Stok juga dibaca dari database (includes/stock.php): jumlah melebihi stok menahan checkout.
+ *
+ * Pilih produk: pembeli mencentang produk yang ingin dipesan sekarang; yang tidak dicentang tetap
+ * tersimpan di keranjang. Produk yang TIDAK dicentang dicatat di $_SESSION['cart_skip'] = [id => true],
+ * jadi produk baru otomatis tercentang. Produk nonaktif/stok habis otomatis tidak dicentang.
+ * Checkout dari keranjang hanya memakai produk yang dicentang (cart_selected_items).
  */
 
 require_once __DIR__ . '/stock.php';
@@ -51,6 +56,7 @@ function cart_add(int $productId, int $quantity = 1): void
     $cart = cart_items();
     $cart[$productId] = min(CART_MAX_QTY, (int) ($cart[$productId] ?? 0) + $quantity);
     $_SESSION['cart'] = $cart;
+    cart_select($productId, true);   // produk yang baru ditambahkan langsung tercentang
 }
 
 /** Ubah jumlah produk yang sudah ada di keranjang (dibatasi 1..CART_MAX_QTY). */
@@ -71,12 +77,56 @@ function cart_remove(int $productId): void
     $cart = cart_items();
     unset($cart[$productId]);
     $_SESSION['cart'] = $cart;
+    cart_select($productId, true);
 }
 
 /** Kosongkan keranjang. */
 function cart_clear(): void
 {
     $_SESSION['cart'] = [];
+    $_SESSION['cart_skip'] = [];
+}
+
+/** Daftar produk di keranjang yang TIDAK dicentang: [product_id => true]. */
+function cart_skipped(): array
+{
+    $skip  = $_SESSION['cart_skip'] ?? [];
+    $items = cart_items();
+    $clean = [];
+    if (is_array($skip)) {
+        foreach (array_keys($skip) as $id) {
+            $id = (int) $id;
+            if (isset($items[$id])) {
+                $clean[$id] = true;
+            }
+        }
+    }
+
+    return $clean;
+}
+
+/** Centang (true) atau hapus centang (false) satu produk di keranjang. */
+function cart_select(int $productId, bool $selected): void
+{
+    $skip = cart_skipped();
+    if ($selected) {
+        unset($skip[$productId]);
+    } elseif (isset(cart_items()[$productId])) {
+        $skip[$productId] = true;
+    }
+    $_SESSION['cart_skip'] = $skip;
+}
+
+/** Centang atau hapus centang semua produk di keranjang. */
+function cart_select_all(bool $selected): void
+{
+    $_SESSION['cart_skip'] = $selected ? [] : array_fill_keys(array_keys(cart_items()), true);
+}
+
+/** Isi keranjang yang dicentang saja (yang akan dipesan): [product_id => jumlah]. */
+function cart_selected_items(): array
+{
+    return array_diff_key(cart_items(), cart_skipped());
 }
 
 /** Total jumlah barang di keranjang. */
@@ -95,16 +145,25 @@ function cart_money(int $cents): string
  * Ambil data lengkap isi keranjang dari database (harga dan status terbaru).
  * Produk yang sudah tidak ada di database otomatis dibuang dari keranjang.
  *
+ * Produk nonaktif/stok habis otomatis tidak dicentang (tidak ikut dipesan).
+ *
  * Hasil:
  *   lines           daftar baris: id, name, image, status, available, sold_out, stock,
- *                   over_stock, max_qty, qty, unit_cents, subtotal_cents
- *   total_cents     total belanja (hanya produk yang tersedia)
- *   has_unavailable true jika ada produk nonaktif/stok habis, atau jumlah melebihi stok
+ *                   over_stock, max_qty, qty, unit_cents, subtotal_cents, selected
+ *   total_cents     total belanja produk yang dicentang
+ *   selected_count  jumlah produk (baris) yang dicentang
+ *   selected_qty    jumlah barang (pcs) yang dicentang
+ *   selectable      jumlah produk yang bisa dicentang (tersedia)
+ *   all_selected    true jika semua produk yang tersedia sudah dicentang
+ *   has_unavailable true jika ada produk dicentang yang jumlahnya melebihi stok (menahan checkout)
  *   removed         jumlah produk yang dibuang karena sudah tidak ada
  */
 function cart_lines(PDO $pdo): array
 {
-    $result = ['lines' => [], 'total_cents' => 0, 'has_unavailable' => false, 'removed' => 0];
+    $result = [
+        'lines' => [], 'total_cents' => 0, 'has_unavailable' => false, 'removed' => 0,
+        'selected_count' => 0, 'selected_qty' => 0, 'selectable' => 0, 'all_selected' => false,
+    ];
 
     $items = cart_items();
     if (!$items) {
@@ -122,6 +181,7 @@ function cart_lines(PDO $pdo): array
     }
 
     $kept = [];
+    $skip = cart_skipped();
     foreach ($items as $id => $qty) {
         if (!isset($byId[$id])) {
             $result['removed']++;
@@ -135,11 +195,21 @@ function cart_lines(PDO $pdo): array
         $unit      = (int) round(((float) $product['price']) * 100);
         $subtotal  = $unit * $qty;
 
-        if ($available) {
-            $result['total_cents'] += $subtotal;
+        if (!$available) {
+            $skip[$id] = true;   // tidak tersedia: otomatis tidak dicentang
         }
-        if (!$available || $overStock) {
-            $result['has_unavailable'] = true;
+        $selected = !isset($skip[$id]);
+
+        if ($available) {
+            $result['selectable']++;
+        }
+        if ($selected) {
+            $result['total_cents'] += $subtotal;
+            $result['selected_count']++;
+            $result['selected_qty'] += $qty;
+            if ($overStock) {
+                $result['has_unavailable'] = true;
+            }
         }
 
         $result['lines'][] = [
@@ -155,9 +225,13 @@ function cart_lines(PDO $pdo): array
             'qty'            => $qty,
             'unit_cents'     => $unit,
             'subtotal_cents' => $subtotal,
+            'selected'       => $selected,
         ];
         $kept[$id] = $qty;
     }
+
+    $result['all_selected'] = $result['selectable'] > 0 && $result['selected_count'] === $result['selectable'];
+    $_SESSION['cart_skip']  = array_intersect_key($skip, $kept);
 
     if ($result['removed'] > 0) {
         $_SESSION['cart'] = $kept;
@@ -228,13 +302,20 @@ function cart_restore(PDO $pdo): void
         return;
     }
 
-    $merged = cart_items();
+    $guest  = cart_items();
+    $merged = $guest;
+    $skip   = cart_skipped();
     foreach ($rows as $row) {
         $id  = (int) $row['product_id'];
         $qty = max(1, min(CART_MAX_QTY, (int) $row['quantity']));
+        if ($guest && !isset($guest[$id])) {
+            // Tamu sudah memilih isi keranjangnya sendiri: produk lama dari akun tidak ikut tercentang
+            $skip[$id] = true;
+        }
         $merged[$id] = max($merged[$id] ?? 0, $qty);
     }
-    $_SESSION['cart'] = $merged;
+    $_SESSION['cart']      = $merged;
+    $_SESSION['cart_skip'] = $skip;
 
     cart_save($pdo);
 }

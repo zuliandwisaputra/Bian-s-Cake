@@ -62,8 +62,13 @@ maupun hosting PHP biasa.
 
 ### Untuk pelanggan
 - **Menu kue** per kategori (Birthday Cake dan Kue Basah), pencarian nama kue, dan halaman detail dengan deskripsi serta spesifikasi.
+- **Best seller** di beranda (ringkas, di atas pita pink bersprinkles; medali emas/perak/perunggu, pita TERLARIS untuk #1, bar popularitas; tata letak `podium` atau `board` lewat `BEST_LAYOUT` di `includes/bestseller.php`): 4 kue terlaris dari pesanan lunas 90 hari terakhir, lengkap dengan peringkat dan jumlah terjual, serta lencana "Terlaris #1" di daftar menu. Selama belum ada penjualan, bagian ini berjudul "Pilihan kami" dan berisi kue acak yang berganti tiap hari.
 - **Stok terlihat** di setiap kue ("Stok 10", "Sisa 2", "Stok habis"); jumlah pesanan tidak bisa melebihi stok.
+- **Lokasi toko**: bergaya etalase toko kue (kanopi bergaris, papan nama, maskot cupcake). Peta Google Maps di halaman Kontak (bagian *Lokasi toko*) dengan tombol Petunjuk arah, kartu "Mampir ke toko kami" di beranda, dan alamat di footer yang menuju peta. Titik peta, tautan Maps, dan jam buka diatur di `config/contact.php`.
+- **Masuk/daftar dengan Google**: satu klik, akun pelanggan dibuat otomatis; akun lama dengan email yang sama ikut tertaut. Aktif setelah Client ID & Secret diisi ([panduan](docs/PANDUAN-GOOGLE-LOGIN.md)); akun admin tetap memakai password.
+- **Menu akun** di pojok kanan atas: inisial dan "Halo, Nama" setelah masuk. Diklik untuk melihat nama lengkap, email, Pesanan saya, Keranjang, dan Keluar.
 - **Keranjang** yang tersimpan di akun: isinya tetap ada setelah keluar lalu masuk lagi. Keranjang yang diisi sebelum login ikut digabung.
+- **Pilih produk di keranjang**: centang kue yang ingin dipesan sekarang (atau "Pilih semua"). Hanya yang dicentang ikut ke pemesanan; sisanya tetap tersimpan di keranjang. Produk yang stoknya habis otomatis tidak dicentang.
 - **Pemesanan 3 langkah**
   1. **Tanggal**: birthday cake dijadwalkan 3 atau 7 hari setelah pesan, lengkap dengan **tulisan di kue** (mis. "Happy Birthday Zeeshan").
   2. **Pengiriman**: diantar ke seluruh Kabupaten Indramayu (kecamatan, desa, RT/RW, alamat) dengan **ongkos kirim per kecamatan**, atau ambil sendiri di toko. Bisa menambah catatan untuk toko.
@@ -74,12 +79,13 @@ maupun hosting PHP biasa.
 
 ### Untuk admin
 - **Dashboard**: total pendapatan, pesanan, pelanggan, produk, dan pesanan terbaru.
-- **Kelola produk**: tambah, edit, nonaktifkan, dan hapus. Produk yang sudah punya riwayat pesanan hanya dinonaktifkan. Unggah foto divalidasi dan dilengkapi pratinjau.
+- **Kelola produk**: tambah, edit, nonaktifkan, dan hapus. Produk yang sudah punya riwayat pesanan hanya dinonaktifkan. Unggah foto (maksimal 5 MB) divalidasi dan dilengkapi pratinjau.
 - **Stok**: diatur per produk, berkurang otomatis saat pesanan dibayar, dan dashboard memberi peringatan stok menipis.
 - **Kelola pesanan**: verifikasi pembayaran manual, batalkan pesanan, dan majukan status pengerjaan (diproses, sedang diantar / siap diambil, selesai). Pembeli langsung melihat perubahannya.
 - **Kabari via WhatsApp**: satu klik membuka chat ke nomor pembeli dengan pesan status yang sudah terisi.
 - **Slip dapur**: halaman siap cetak berisi tanggal, kue, tulisan di kue, catatan, dan penerima.
 - **Ongkos kirim**: atur tarif tiap kecamatan, gratis ongkir, atau matikan kecamatan yang belum dilayani.
+- **Kuota pesanan**: batas birthday cake per tanggal (mis. 5 kue sehari), tanggal khusus untuk hari ramai atau libur, dan jadwal 14 hari ke depan. Tanggal yang penuh otomatis tidak bisa dipilih pembeli, dan dicek ulang saat membayar agar slot terakhir tidak terambil dua orang.
 - **Laporan penjualan**: pendapatan, produk terlaris, dan daftar pesanan per periode, plus **unduh Excel** (.xlsx).
 - **Histori pemesanan**: pesanan selesai, dibatalkan, atau ditolak, dengan pencarian dan filter tanggal.
 - **Akun saya**: ganti nama, email login, dan password admin.
@@ -138,6 +144,8 @@ terpisah, sehingga angka pendapatan di dashboard tidak berubah saat pesanan dipr
 5. Buka `http://localhost/Bian's Cake` di browser.
 6. Masuk sebagai admin, lalu **segera ganti password admin bawaan** lewat menu **Akun saya**.
 7. Atur **Ongkos Kirim** di panel admin (tarif awal hanya contoh).
+8. Atur **Kuota Pesanan** di panel admin (awalnya tidak dibatasi).
+9. (Opsional) Aktifkan **Masuk dengan Google**: ikuti [docs/PANDUAN-GOOGLE-LOGIN.md](docs/PANDUAN-GOOGLE-LOGIN.md).
 
 Sudah punya database dari versi sebelumnya? Jangan jalankan `bians_cake.sql`. Jalankan
 `database/update_database.sql`: file ini hanya menambah tabel/kolom yang belum ada dan aman diulang.

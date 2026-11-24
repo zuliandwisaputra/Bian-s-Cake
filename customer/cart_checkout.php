@@ -4,7 +4,9 @@
  *
  *  - Admin                -> ditolak (admin tidak memakai checkout customer)
  *  - Keranjang kosong     -> kembali ke keranjang dengan pesan
- *  - Ada produk nonaktif  -> kembali ke keranjang dengan pesan
+ *  - Tidak ada yang dicentang -> kembali ke keranjang dengan pesan
+ *  - Produk dicentang melebihi stok -> kembali ke keranjang dengan pesan
+ * Hanya produk yang dicentang yang dipesan; sisanya tetap di keranjang.
  *  - Belum login (tamu)   -> diarahkan ke halaman login (isi keranjang tetap tersimpan)
  *  - Customer login       -> diarahkan ke checkout.php?from=cart (halaman pemesanan)
  * Hanya POST dengan token CSRF.
@@ -47,8 +49,12 @@ if (empty($data['lines'])) {
     $back('Keranjang masih kosong.');
 }
 
+if ($data['selected_count'] === 0) {
+    $back('Centang minimal satu produk yang ingin dipesan.');
+}
+
 if ($data['has_unavailable']) {
-    $back('Ada produk yang tidak tersedia atau melebihi stok. Sesuaikan keranjang sebelum melanjutkan.');
+    $back('Jumlah produk yang dicentang melebihi stok. Kurangi jumlahnya atau hapus centangnya.');
 }
 
 if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'customer') {

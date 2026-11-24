@@ -1,7 +1,8 @@
 <?php
 /**
  * Login (Customer dan Admin memakai halaman yang sama).
- * Setelah berhasil, pengguna diarahkan sesuai role di database.
+ * Setelah berhasil, pengguna diarahkan sesuai role di database (includes/auth_login.php).
+ * Tombol "Masuk dengan Google" tampil bila config/google.local.php sudah diisi (auth/google_start.php).
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
@@ -12,6 +13,8 @@ require_once __DIR__ . '/../includes/order_guard.php';
 require_once __DIR__ . '/../includes/cart.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/rate_limit.php';
+require_once __DIR__ . '/../includes/auth_login.php';
+require_once __DIR__ . '/../includes/google_auth.php';
 
 // Batas percobaan masuk yang gagal (dalam 15 menit): per IP+email, dan per IP (lebih longgar
 // karena banyak pengguna HP berbagi satu IP).
@@ -25,7 +28,7 @@ if (!empty($_SESSION['user_id']) && !empty($_SESSION['role'])) {
     exit;
 }
 
-$error      = '';
+$error      = auth_flash_pull();   // mis. pesan dari Masuk dengan Google
 $email      = '';
 $registered = isset($_GET['registered']);
 $resetDone  = isset($_GET['reset']);
@@ -54,32 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($user && password_verify($password, $user['password'])) {
             rate_limit_clear('login', $acctKey);
-
-            // Cegah session fixation
-            session_regenerate_id(true);
-
-            $_SESSION['user_id'] = (int) $user['id'];
-            $_SESSION['name']    = $user['name'];
-            $_SESSION['role']    = $user['role'];
-
-            // Keranjang customer yang tersimpan dikembalikan (digabung dengan keranjang tamu)
-            cart_restore($pdo);
-
-            // Jika sebelumnya ingin memesan, customer kembali ke halaman pemesanan
-            // (alamat dibangun server dari niat pesan di session, bukan dari URL).
-            $intent = order_intent_get();
-            order_intent_clear();
-
-            if ($user['role'] === 'customer' && $intent !== null) {
-                header('Location: ../customer/' . order_intent_path($intent));
-            } else {
-                // Animasi pembuka "kue dihias" sekali di halaman berikutnya (includes/intro.php).
-                // Tidak dipakai saat melanjutkan pemesanan agar checkout tidak disela.
-                if ($user['role'] === 'customer') {
-                    $_SESSION['bc_intro'] = true;
-                }
-                header('Location: ' . ($user['role'] === 'admin' ? '../admin/index.php' : '../customer/index.php'));
-            }
+            // Ganti ID sesi, simpan data pengguna, kembalikan keranjang, tentukan halaman berikutnya
+            header('Location: ' . auth_complete_login($pdo, $user));
             exit;
         }
 
@@ -111,6 +90,10 @@ auth_layout_start("Masuk - Bian's Cake");
             <p class="alert alert--error" role="alert"><?= icon('alert') ?><span><?= e($error) ?></span></p>
 <?php endif; ?>
 
+<?php if (google_ready()): ?>
+            <a class="btn-google" href="google_start.php"><?= google_logo_svg() ?><span>Masuk dengan Google</span></a>
+            <p class="auth__or"><span>atau masuk dengan email</span></p>
+<?php endif; ?>
             <form class="auth__form" method="post" action="login.php" novalidate>
                 <?= csrf_field() ?>
                 <div class="field">

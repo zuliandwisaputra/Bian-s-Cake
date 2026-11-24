@@ -2,6 +2,7 @@
 /**
  * Register Customer.
  * Role selalu 'customer' (tidak pernah diambil dari input pengguna).
+ * Tombol "Daftar dengan Google" tampil bila config/google.local.php sudah diisi (auth/google_start.php).
  */
 
 require_once __DIR__ . '/../includes/bootstrap.php';
@@ -11,6 +12,8 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/order_guard.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/rate_limit.php';
+require_once __DIR__ . '/../includes/auth_login.php';
+require_once __DIR__ . '/../includes/google_auth.php';
 
 const REGISTER_WINDOW = 3600;   // maks. 10 akun baru per IP per jam (cegah akun spam)
 const REGISTER_MAX_IP = 10;
@@ -22,6 +25,10 @@ if (!empty($_SESSION['user_id']) && !empty($_SESSION['role'])) {
 }
 
 $errors = [];
+$googleError = auth_flash_pull();   // mis. pesan dari Daftar dengan Google
+if ($googleError !== '') {
+    $errors['general'] = $googleError;
+}
 $name   = '';
 $email  = '';
 
@@ -111,6 +118,10 @@ $invalid    = static fn(string $k): string => !empty($errors[$k]) ? ' aria-inval
             <p class="alert alert--error" role="alert"><?= icon('alert') ?><span><?= e($errors['general']) ?></span></p>
 <?php endif; ?>
 
+<?php if (google_ready()): ?>
+            <a class="btn-google" href="google_start.php?from=register"><?= google_logo_svg() ?><span>Daftar dengan Google</span></a>
+            <p class="auth__or"><span>atau daftar dengan email</span></p>
+<?php endif; ?>
             <form class="auth__form" method="post" action="register.php" novalidate>
                 <?= csrf_field() ?>
                 <div class="field">

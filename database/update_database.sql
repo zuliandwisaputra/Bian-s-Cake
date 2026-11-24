@@ -15,6 +15,9 @@
 --   4. tabel password_resets (dipakai jika Lupa Password diubah ke mode 'email')
 --   5. tabel shipping_rates (ongkos kirim per kecamatan, berisi tarif contoh)
 --   6. MENGHAPUS tabel chats dan messages (fitur chat tidak dipakai; diganti WhatsApp)
+--   7. tabel store_settings & cake_quota_dates (kuota birthday cake per tanggal,
+--      diatur di Admin -> Kuota Pesanan; awalnya tidak dibatasi)
+--   8. users: kolom google_sub (Masuk dengan Google)
 --
 -- Cara pakai:
 --   HeidiSQL (Laragon): klik database bians_cake -> File -> Load SQL file -> pilih file ini -> F9.
@@ -68,6 +71,9 @@ CALL bc_tambah_kolom('payments', 'snap_token',       "VARCHAR(64) NULL AFTER `ga
 CALL bc_tambah_kolom('payments', 'payment_type',     "VARCHAR(40) NULL AFTER `snap_token`");
 CALL bc_tambah_kolom('payments', 'gateway_status',   "VARCHAR(30) NULL AFTER `payment_type`");
 
+-- 8. Masuk dengan Google: ID akun Google per pengguna
+CALL bc_tambah_kolom('users', 'google_sub', "VARCHAR(64) NULL AFTER `role`");
+
 DROP PROCEDURE IF EXISTS bc_tambah_kolom;
 
 -- Index unik gateway_order_id (hanya jika belum ada)
@@ -75,6 +81,16 @@ SET @bc_ada := (SELECT COUNT(*) FROM information_schema.STATISTICS
                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments' AND INDEX_NAME = 'uq_pay_gateway_order');
 SET @bc_sql := IF(@bc_ada = 0,
     'ALTER TABLE `payments` ADD UNIQUE KEY `uq_pay_gateway_order` (`gateway_order_id`)',
+    'DO 0');
+PREPARE bc_st FROM @bc_sql;
+EXECUTE bc_st;
+DEALLOCATE PREPARE bc_st;
+
+-- Index unik google_sub (satu akun Google untuk satu pengguna; hanya jika belum ada)
+SET @bc_ada := (SELECT COUNT(*) FROM information_schema.STATISTICS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND INDEX_NAME = 'uq_users_google');
+SET @bc_sql := IF(@bc_ada = 0,
+    'ALTER TABLE `users` ADD UNIQUE KEY `uq_users_google` (`google_sub`)',
     'DO 0');
 PREPARE bc_st FROM @bc_sql;
 EXECUTE bc_st;
@@ -119,8 +135,9 @@ CREATE TABLE IF NOT EXISTS `shipping_rates` (
   PRIMARY KEY (`district`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Tarif awal (CONTOH, ubah di Admin -> Ongkos Kirim). INSERT IGNORE: tarif yang sudah diubah tidak ditimpa.
-INSERT IGNORE INTO `shipping_rates` (`district`, `fee`) VALUES
+-- Tarif awal (CONTOH, ubah di Admin -> Ongkos Kirim). Kecamatan yang sudah ada dilewati,
+-- jadi tarif yang sudah diubah admin tidak ditimpa (tanpa pesan peringatan).
+INSERT INTO `shipping_rates` (`district`, `fee`) VALUES
   ('Anjatan', 25000),
   ('Arahan', 15000),
   ('Balongan', 10000),
@@ -151,8 +168,25 @@ INSERT IGNORE INTO `shipping_rates` (`district`, `fee`) VALUES
   ('Sukra', 25000),
   ('Terisi', 25000),
   ('Tukdana', 25000),
-  ('Widasari', 25000);
+  ('Widasari', 25000)
+ON DUPLICATE KEY UPDATE `district` = `district`;
 
 -- 6. Tabel yang tidak dipakai website (fitur chat tidak pernah dibuat)
 DROP TABLE IF EXISTS `messages`;
 DROP TABLE IF EXISTS `chats`;
+
+-- 7. Kuota birthday cake per tanggal (Admin -> Kuota Pesanan)
+CREATE TABLE IF NOT EXISTS `store_settings` (
+  `name`       VARCHAR(50)  NOT NULL,                 -- mis. cake_quota_default
+  `value`      VARCHAR(255) NOT NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `cake_quota_dates` (
+  `quota_date` DATE NOT NULL,                         -- tanggal ambil/antar
+  `max_cakes`  SMALLINT UNSIGNED NOT NULL,            -- 0 = toko tutup (tidak menerima birthday cake)
+  `note`       VARCHAR(100) NULL,                     -- mis. "Libur Lebaran"
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`quota_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

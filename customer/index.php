@@ -16,6 +16,8 @@ require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/whatsapp.php';
 require_once __DIR__ . '/../includes/stock.php';
+require_once __DIR__ . '/../includes/location.php';
+require_once __DIR__ . '/../includes/bestseller.php';
 
 // ---------- Kategori ----------
 const DEFAULT_CATEGORY = 'birthday_cake';
@@ -68,6 +70,18 @@ try {
     $loadError = true;
 }
 
+// ---------- Best seller (dari pesanan lunas; acak harian bila belum ada penjualan) ----------
+$best      = ['items' => [], 'has_sales' => false];
+$bestRanks = [];
+if (!$loadError) {
+    try {
+        $best      = bestseller_list($pdo);
+        $bestRanks = bestseller_ranks($best);
+    } catch (PDOException $e) {
+        error_log('Gagal memuat best seller: ' . $e->getMessage());
+    }
+}
+
 // ---------- Pesan sekali tampil (mis. setelah tambah ke keranjang) ----------
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
@@ -116,6 +130,8 @@ $productCount  = count($products);
                 </figure>
             </div>
         </section>
+
+<?php if ($searchQuery === '') { bestseller_render($best); } ?>
 
         <section class="menu" id="menu" aria-labelledby="menu-title">
             <div class="container">
@@ -173,6 +189,8 @@ $productCount  = count($products);
 <?php endif; ?>
 <?php if (!$available): ?>
                             <span class="badge badge--off product__flag"><?= $product['status'] === 'active' ? 'Stok habis' : 'Tidak tersedia' ?></span>
+<?php elseif (isset($bestRanks[(int) $product['id']])): ?>
+                            <span class="badge badge--plain product__flag product__best"><?= icon('chart', 'ico--sm') ?> Terlaris #<?= $bestRanks[(int) $product['id']] ?></span>
 <?php endif; ?>
                         </a>
                         <div class="product__body">
@@ -203,5 +221,26 @@ $productCount  = count($products);
 <?php endif; ?>
             </div>
         </section>
+
+<?php $loc = store_location(); ?>
+<?php if ($loc['address'] !== ''): ?>
+        <section class="visit" aria-labelledby="visit-title">
+            <div class="container shopfront shopfront--sm">
+                <div class="shopfront__awning" aria-hidden="true"></div>
+                <div class="visit__card">
+                    <span class="visit__icon" aria-hidden="true"><?= store_mascot_svg() ?></span>
+                    <div class="visit__text">
+                        <h2 class="visit__title" id="visit-title">Mampir ke toko kami</h2>
+                        <p class="visit__address"><?= icon('pin', 'ico--sm') ?> <?= e($loc['address']) ?></p>
+                        <p class="visit__note">Ambil pesananmu langsung di toko, atau kami antar ke seluruh Kabupaten Indramayu.</p>
+                    </div>
+                    <div class="visit__actions">
+                        <a class="btn" href="contact.php#lokasi"><?= icon('map') ?> Lihat lokasi</a>
+                        <a class="btn btn--ghost" href="<?= e($loc['directions_url']) ?>" target="_blank" rel="noopener noreferrer">Petunjuk arah</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

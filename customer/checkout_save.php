@@ -14,6 +14,7 @@ require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/cart.php';
 require_once __DIR__ . '/../includes/order_guard.php';
 require_once __DIR__ . '/../includes/checkout_data.php';
+require_once __DIR__ . '/../includes/quota.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: index.php');
@@ -67,6 +68,20 @@ if ($step === 'date') {
         error_log('Gagal memuat pesanan saat menyimpan tulisan kue: ' . $e->getMessage());
         $co = ['lines' => []];
     }
+    // Kuota birthday cake pada tanggal itu
+    try {
+        $q = quota_status($pdo, [$date], quota_need($co['lines']))[$date] ?? null;
+    } catch (PDOException $e) {
+        error_log('Gagal memeriksa kuota tanggal: ' . $e->getMessage());
+        $q = null;
+    }
+    if ($q !== null && !$q['fits']) {
+        $_SESSION['co_errors'] = ['date' => $q['closed']
+            ? 'Toko tidak menerima birthday cake pada tanggal itu. Pilih tanggal lain.'
+            : 'Kuota tanggal itu sudah penuh. Pilih tanggal lain.'];
+        $goto(1);
+    }
+
     [$messages, $msgError] = co_clean_messages($_POST['messages'] ?? null, co_birthday_ids($co['lines']));
     if ($msgError !== '') {
         $_SESSION['co_errors'] = ['messages' => $msgError];

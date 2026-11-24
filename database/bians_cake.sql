@@ -25,8 +25,10 @@ CREATE TABLE IF NOT EXISTS `users` (
   `email`    VARCHAR(150) NOT NULL,
   `password` VARCHAR(255) NOT NULL,              -- hasil password_hash()
   `role`     ENUM('customer','admin') NOT NULL DEFAULT 'customer',
+  `google_sub` VARCHAR(64) NULL,                   -- ID akun Google (Masuk dengan Google)
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_users_email` (`email`)
+  UNIQUE KEY `uq_users_email` (`email`),
+  UNIQUE KEY `uq_users_google` (`google_sub`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------
@@ -135,8 +137,9 @@ CREATE TABLE IF NOT EXISTS `shipping_rates` (
   PRIMARY KEY (`district`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Tarif awal (CONTOH, ubah di Admin -> Ongkos Kirim). INSERT IGNORE: tarif yang sudah diubah tidak ditimpa.
-INSERT IGNORE INTO `shipping_rates` (`district`, `fee`) VALUES
+-- Tarif awal (CONTOH, ubah di Admin -> Ongkos Kirim). Kecamatan yang sudah ada dilewati,
+-- jadi tarif yang sudah diubah admin tidak ditimpa (tanpa pesan peringatan).
+INSERT INTO `shipping_rates` (`district`, `fee`) VALUES
   ('Anjatan', 25000),
   ('Arahan', 15000),
   ('Balongan', 10000),
@@ -167,7 +170,8 @@ INSERT IGNORE INTO `shipping_rates` (`district`, `fee`) VALUES
   ('Sukra', 25000),
   ('Terisi', 25000),
   ('Tukdana', 25000),
-  ('Widasari', 25000);
+  ('Widasari', 25000)
+ON DUPLICATE KEY UPDATE `district` = `district`;
 
 -- ------------------------------------------------------------
 -- cart_items (keranjang customer login; tetap ada setelah keluar lalu masuk lagi)
@@ -201,4 +205,24 @@ CREATE TABLE IF NOT EXISTS `password_resets` (
   KEY `idx_pr_user` (`user_id`),
   CONSTRAINT `fk_pr_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- Kuota birthday cake per tanggal (Admin -> Kuota Pesanan)
+--   store_settings   : pengaturan toko, mis. cake_quota_default (0 = tidak dibatasi)
+--   cake_quota_dates : kuota khusus per tanggal (0 = tutup)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `store_settings` (
+  `name`       VARCHAR(50)  NOT NULL,                 -- mis. cake_quota_default
+  `value`      VARCHAR(255) NOT NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `cake_quota_dates` (
+  `quota_date` DATE NOT NULL,                         -- tanggal ambil/antar
+  `max_cakes`  SMALLINT UNSIGNED NOT NULL,            -- 0 = toko tutup (tidak menerima birthday cake)
+  `note`       VARCHAR(100) NULL,                     -- mis. "Libur Lebaran"
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`quota_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

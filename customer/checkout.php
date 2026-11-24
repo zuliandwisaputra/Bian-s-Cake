@@ -30,6 +30,7 @@ require_once __DIR__ . '/../includes/order_guard.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/checkout_panel.php';
 require_once __DIR__ . '/../includes/midtrans.php';
+require_once __DIR__ . '/../includes/quota.php';
 
 $categoryLabels = [
     'birthday_cake' => 'Birthday Cake',
@@ -95,8 +96,13 @@ if ($mode === 'product') {
         header('Location: cart.php');
         exit;
     }
+    if ($state === 'ok' && $cartData['selected_count'] === 0) {
+        $_SESSION['flash'] = ['type' => 'error', 'message' => 'Centang minimal satu produk yang ingin dipesan.'];
+        header('Location: cart.php');
+        exit;
+    }
     if ($state === 'ok' && $cartData['has_unavailable']) {
-        $_SESSION['flash'] = ['type' => 'error', 'message' => 'Ada produk yang tidak tersedia atau melebihi stok. Sesuaikan keranjang sebelum melanjutkan.'];
+        $_SESSION['flash'] = ['type' => 'error', 'message' => 'Jumlah produk yang dicentang melebihi stok. Kurangi jumlahnya atau hapus centangnya.'];
         header('Location: cart.php');
         exit;
     }
@@ -126,6 +132,22 @@ if ($state === 'ok') {
 
 if ($state === 'ok') {
     $needsDate  = $co['needs_date'];
+    // Kuota birthday cake tiap pilihan tanggal (tanggal penuh/tutup tidak bisa dipilih)
+    $quota      = [];
+    $quotaError = '';
+    if ($needsDate) {
+        try {
+            $quota = quota_status($pdo, array_keys(co_date_choices()), quota_need($co['lines']));
+        } catch (PDOException $e) {
+            error_log('Gagal memeriksa kuota tanggal: ' . $e->getMessage());
+        }
+        $picked = co_draft_date();
+        if ($picked !== null && isset($quota[$picked]) && !$quota[$picked]['fits']) {
+            // Tanggal yang dipilih sebelumnya sudah penuh: minta pilih ulang
+            co_draft_set(['date' => null]);
+            $quotaError = 'Kuota tanggal ' . co_format_date($picked) . ' sudah penuh. Pilih tanggal lain.';
+        }
+    }
     $dateOk     = !$needsDate || co_draft_date() !== null;
     $rates      = shipping_rates($pdo);
     $deliveryOk = co_delivery_ready($rates);
@@ -144,6 +166,9 @@ if ($state === 'ok') {
     $coErrors = is_array($_SESSION['co_errors'] ?? null) ? $_SESSION['co_errors'] : [];
     $coOld    = is_array($_SESSION['co_old'] ?? null) ? $_SESSION['co_old'] : [];
     unset($_SESSION['co_errors'], $_SESSION['co_old']);
+    if ($quotaError !== '' && empty($coErrors['date'])) {
+        $coErrors['date'] = $quotaError;
+    }
 
     $coView = [
         'mode' => $mode, 'product_id' => (int) $productId, 'qty' => $qty,
@@ -152,7 +177,7 @@ if ($state === 'ok') {
         'pay_ready' => midtrans_ready(),
         'draft' => array_merge(co_draft(), $coOld), 'errors' => $coErrors,
         'lines' => $co['lines'], 'total' => $co['total'], 'store' => co_store_location(),
-        'rates' => $rates, 'shipping' => $shipFee,
+        'rates' => $rates, 'shipping' => $shipFee, 'quota' => $quota,
     ];
 }
 
@@ -264,6 +289,7 @@ require __DIR__ . '/../includes/navbar_logo.php';
 <?php else: ?>
                     <ul class="co-lines">
 <?php foreach ($cartData['lines'] as $line): ?>
+<?php if (!$line['selected']) { continue; } ?>
 <?php $linePhoto = $line['image'] !== '' ? asset_image('products/' . basename($line['image'])) : ''; ?>
                         <li class="co-line">
                             <span class="co-line__thumb">
@@ -278,6 +304,10 @@ require __DIR__ . '/../includes/navbar_logo.php';
                         </li>
 <?php endforeach; ?>
                     </ul>
+<?php $leftInCart = count($cartData['lines']) - (int) $cartData['selected_count']; ?>
+<?php if ($leftInCart > 0): ?>
+                    <p class="co-left"><?= icon('bag', 'ico--sm') ?><span><?= $leftInCart ?> produk lain tidak dicentang dan tetap di keranjang. <a href="cart.php">Ubah pilihan</a></span></p>
+<?php endif; ?>
 <?php co_summary_totals((int) $cartData['total_cents'], $coView); ?>
 <?php endif; ?>
                 </aside>

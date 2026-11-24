@@ -77,7 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $user) {
             try {
                 $pdo->prepare('UPDATE users SET name = :n, email = :e WHERE id = :id')
                     ->execute(['n' => $name, 'e' => $email, 'id' => $userId]);
-                $_SESSION['name'] = $name;
+                $_SESSION['name']  = $name;
+                $_SESSION['email'] = $email;
                 admin_flash('success', $emailChanged
                     ? 'Profil disimpan. Mulai sekarang masuk dengan email ' . $email . '.'
                     : 'Profil disimpan.');

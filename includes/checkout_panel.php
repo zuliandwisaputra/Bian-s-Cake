@@ -6,12 +6,15 @@
  *
  * $v (disiapkan checkout.php): mode, product_id, qty, needs_date, date_ok, delivery_ok, step,
  *   max_step, schema_ready, pay_ready, draft, errors, lines, total, store,
- *   rates (tarif ongkir per kecamatan), shipping (ongkir pesanan ini, null bila belum dipilih)
+ *   rates (tarif ongkir per kecamatan), shipping (ongkir pesanan ini, null bila belum dipilih),
+ *   quota (kuota birthday cake per pilihan tanggal, includes/quota.php)
  * Form dikirim ke customer/checkout_save.php (langkah 1-2) dan customer/pay_create.php (langkah 3).
  */
 
 require_once __DIR__ . '/checkout_data.php';
 require_once __DIR__ . '/icons.php';
+require_once __DIR__ . '/quota.php';
+require_once __DIR__ . '/whatsapp.php';
 
 /** URL checkout untuk langkah tertentu (relatif terhadap folder customer/). */
 function co_url(array $v, ?int $step = null): string
@@ -90,18 +93,40 @@ function co_render_panel(array $v): void
         <form method="post" action="checkout_save.php" class="co-form">
             <?= co_context_fields($v) ?>
             <input type="hidden" name="step" value="date">
+<?php
+            $quota   = $v['quota'] ?? [];
+            $open    = 0;
+            foreach (co_date_choices() as $ymd => $days) {
+                $open += (int) (!isset($quota[$ymd]) || $quota[$ymd]['fits']);
+            }
+?>
             <fieldset class="choices">
                 <legend class="sr-only">Pilih tanggal</legend>
 <?php $selected = co_draft_date(); foreach (co_date_choices() as $ymd => $days): ?>
-                <label class="choice">
-                    <input type="radio" name="date" value="<?= e($ymd) ?>" required<?= $selected === $ymd ? ' checked' : '' ?>>
+<?php
+                $q     = $quota[$ymd] ?? null;
+                $fits  = $q === null || $q['fits'];
+                $label = $q !== null ? quota_label($q) : '';
+                if ($q !== null && !$q['fits'] && $label === '') {
+                    $label = 'Sisa ' . (int) $q['left'];   // masih ada slot, tetapi kurang untuk pesanan ini
+                }
+                $tagClass = !$fits ? 'choice__tag--full' : 'choice__tag--low';
+?>
+                <label class="choice<?= $fits ? '' : ' is-full' ?>">
+                    <input type="radio" name="date" value="<?= e($ymd) ?>" required<?= $selected === $ymd && $fits ? ' checked' : '' ?><?= $fits ? '' : ' disabled' ?>>
                     <span class="choice__box">
                         <?= icon('calendar') ?>
-                        <span><b><?= e(co_format_date($ymd)) ?></b><em><?= (int) $days ?> hari lagi</em></span>
+                        <span><b><?= e(co_format_date($ymd)) ?></b><em><?= (int) $days ?> hari lagi<?= ($q !== null && $q['note'] !== '') ? ' · ' . e($q['note']) : '' ?></em></span>
+<?php if ($label !== ''): ?>
+                        <span class="choice__tag <?= $tagClass ?>"><?= e($label) ?></span>
+<?php endif; ?>
                     </span>
                 </label>
 <?php endforeach; ?>
             </fieldset>
+<?php if ($open === 0): ?>
+            <p class="alert alert--info" role="status"><?= icon('calendar') ?><span>Semua tanggal yang bisa dipilih sudah penuh.<?= whatsapp_url() !== '' ? ' <a href="' . e(whatsapp_url("Halo Bian's Cake, saya ingin memesan birthday cake. Apakah ada jadwal lain yang masih tersedia?")) . '" target="_blank" rel="noopener noreferrer">Tanya jadwal lain lewat WhatsApp</a>.' : '' ?></span></p>
+<?php endif; ?>
 
 <?php $messages = co_draft_messages(); $cakes = array_values(array_filter($v['lines'], static fn($l) => ($l['category'] ?? '') === 'birthday_cake')); ?>
 <?php if ($cakes): ?>

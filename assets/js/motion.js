@@ -14,10 +14,10 @@
 
   var root = document.documentElement;
   var REVEAL = [
-    ".product", ".stat",
+    ".product", ".stat", ".best-item",
     ".page-head", ".menu__head",
     ".pd__media", ".empty", ".message-card", ".pd__info > *", ".pd__spec",
-    ".contact__card", ".contact__social", ".wa-card",
+    ".contact__card", ".contact__social", ".wa-card", ".shopfront",
     ".cart-list", ".cart-summary", ".co-summary", ".stepper", ".co-panel", ".pay-card", ".order-row",
     ".site-footer__grid > *", ".site-footer .piping--up",
     ".auth__inner > *"

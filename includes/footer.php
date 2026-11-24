@@ -78,6 +78,9 @@ if ($showSiteFooter) {
                     <h2 class="site-footer__title">Bantuan</h2>
                     <ul>
                         <li><a href="<?= $footerBase ?>/customer/contact.php">Kontak</a></li>
+<?php if ($footerAddress !== ''): ?>
+                        <li><a href="<?= $footerBase ?>/customer/contact.php#lokasi">Lokasi toko</a></li>
+<?php endif; ?>
 <?php if ($footerWaReady): ?>
                         <li><a href="<?= $footerBase ?>/customer/whatsapp.php">Tanya via WhatsApp</a></li>
 <?php endif; ?>
@@ -89,7 +92,7 @@ if ($showSiteFooter) {
                     <h2 class="site-footer__title">Hubungi Kami</h2>
                     <ul class="site-footer__contact">
 <?php if ($footerAddress !== ''): ?>
-                        <li><?= icon('pin', 'ico--sm') ?><span><?= e($footerAddress) ?></span></li>
+                        <li><?= icon('pin', 'ico--sm') ?><a href="<?= $footerBase ?>/customer/contact.php#lokasi" title="Lihat lokasi toko di peta"><?= e($footerAddress) ?></a></li>
 <?php endif; ?>
 <?php if ($footerWaReady): ?>
                         <li><?= icon('chat', 'ico--sm') ?><a href="<?= $footerBase ?>/customer/whatsapp.php">WhatsApp <?= e(whatsapp_display()) ?></a></li>
