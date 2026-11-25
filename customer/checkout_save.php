@@ -13,6 +13,7 @@ require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/cart.php';
 require_once __DIR__ . '/../includes/order_guard.php';
+require_once __DIR__ . '/../includes/product_code.php';
 require_once __DIR__ . '/../includes/checkout_data.php';
 require_once __DIR__ . '/../includes/quota.php';
 
@@ -24,28 +25,36 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 // ---------- Konteks pesanan (produk atau keranjang) ----------
 $fromCart = (($_POST['from'] ?? '') === 'cart');
 $productId = false;
+$productKey = '';
 $qty = 1;
 if (!$fromCart) {
-    $rawId  = $_POST['product_id'] ?? null;
-    $productId = is_string($rawId) ? filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+    // Produk dikirim sebagai kode acak (kolom "kue"), bukan ID angka
+    try {
+        $found = product_find($pdo, $_POST['kue'] ?? null, 'id, name');
+    } catch (PDOException $e) {
+        error_log('Gagal memuat produk saat menyimpan langkah pemesanan: ' . $e->getMessage());
+        $found = null;
+    }
     $rawQty = $_POST['qty'] ?? null;
     $parsed = is_string($rawQty) ? filter_var($rawQty, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => ORDER_MAX_QTY]]) : false;
     $qty    = $parsed !== false ? $parsed : 1;
-    if ($productId === false) {
+    if (!$found) {
         $_SESSION['flash'] = ['type' => 'error', 'message' => 'Produk tidak valid.'];
         header('Location: index.php');
         exit;
     }
+    $productId  = (int) $found['id'];
+    $productKey = product_key($found);
 }
 
-$base = $fromCart ? 'checkout.php?from=cart' : 'checkout.php?product_id=' . (int) $productId . '&qty=' . (int) $qty;
+$base = $fromCart ? 'checkout.php?from=cart' : 'checkout.php?' . http_build_query(['kue' => $productKey, 'qty' => (int) $qty]);
 $goto = static function (?int $step = null) use ($base): void {
     header('Location: ' . $base . ($step !== null ? '&step=' . $step : '') . '#langkah');
     exit;
 };
 
 // ---------- Penjagaan akses: login wajib, admin ditolak ----------
-order_guard($fromCart ? ['mode' => 'cart'] : ['mode' => 'product', 'product_id' => (int) $productId, 'qty' => $qty]);
+order_guard($fromCart ? ['mode' => 'cart'] : ['mode' => 'product', 'product_id' => (int) $productId, 'key' => $productKey, 'qty' => $qty]);
 
 if (!csrf_verify($_POST['csrf_token'] ?? null)) {
     $_SESSION['co_errors'] = ['pay' => 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.'];

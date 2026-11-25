@@ -141,6 +141,7 @@ Kerjakan dengan HP (data seluler) dan laptop.
 - [ ] `https://domainkamu.com/database/bians_cake.sql` menampilkan **404** (tidak terunduh)
 - [ ] `https://domainkamu.com/config/database.php` dan `/.git/config` menampilkan **404**
 - [ ] Ikon gembok (https) tampil, dan `http://` otomatis pindah ke `https://`
+- [ ] Buka satu produk, lalu ubah satu huruf kode di akhir alamatnya (`?kue=...`). Muncul **Produk tidak ditemukan**.
 
 **Pembeli**
 - [ ] Daftar akun baru, lalu masuk. Animasi pembuka tampil dengan nama yang benar.

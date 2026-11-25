@@ -23,6 +23,7 @@
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/icons.php';
 require_once __DIR__ . '/stock.php';
+require_once __DIR__ . '/product_code.php';
 
 const BEST_LIMIT = 4;    // jumlah kue yang ditampilkan
 const BEST_DAYS  = 90;   // rentang penjualan yang dihitung (hari)
@@ -32,7 +33,7 @@ function bestseller_list(PDO $pdo, int $limit = BEST_LIMIT): array
 {
     $result  = ['items' => [], 'has_sales' => false];
     $inStock = stock_ready($pdo) ? ' AND p.stock > 0' : '';
-    $cols    = 'p.id, p.name, p.price, p.image, p.category, p.status' . stock_select($pdo, 'p');
+    $cols    = 'p.id, p.name, p.price, p.image, p.category, p.status' . stock_select($pdo, 'p') . product_code_select($pdo, 'p');
 
     // 1. Terlaris dari pesanan lunas
     $stmt = $pdo->prepare(
@@ -163,7 +164,7 @@ function bestseller_render(array $data, ?string $layout = null): void
     $class = 'best-item' . ($isTop ? ' best-item--rank-' . min(4, $rank) : ' best-item--pick') . ($rank === 1 ? ' best-item--first' : '');
 ?>
                         <li class="<?= $class ?>">
-                            <a class="best-item__link" href="product_detail.php?id=<?= (int) $item['id'] ?>">
+                            <a class="best-item__link" href="<?= e(product_url($item)) ?>">
                                 <span class="best-item__media">
 <?php if ($img !== ''): ?>
                                     <img src="<?= $img ?>" alt="" loading="lazy" width="300" height="375">

@@ -16,6 +16,7 @@ require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/whatsapp.php';
 require_once __DIR__ . '/../includes/stock.php';
+require_once __DIR__ . '/../includes/product_code.php';
 require_once __DIR__ . '/../includes/location.php';
 require_once __DIR__ . '/../includes/bestseller.php';
 
@@ -55,7 +56,7 @@ if ($searchQuery !== '') {
     $params['q'] = '%' . addcslashes($searchQuery, '\\%_') . '%';
 }
 
-$sql = 'SELECT id, name, price, image, status' . stock_select($pdo) . ' FROM products WHERE '
+$sql = 'SELECT id, name, price, image, status' . stock_select($pdo) . product_code_select($pdo) . ' FROM products WHERE '
      . implode(' AND ', $where) . ' ORDER BY id ASC';
 
 $products  = [];
@@ -178,12 +179,12 @@ $productCount  = count($products);
     $available = stock_can_buy($product);
     $stockTag  = $product['status'] === 'active' ? stock_label($product) : null;
     $photo     = !empty($product['image']) ? asset_image('products/' . basename($product['image'])) : '';
-    $detailUrl = 'product_detail.php?id=' . (int) $product['id'];
+    $detailUrl = e(product_url($product));   // ?kue=<nama>-<kode acak>, bukan ID angka
 ?>
                     <article class="product<?= $available ? '' : ' is-unavailable' ?>">
                         <a class="product__media" href="<?= $detailUrl ?>" tabindex="-1" aria-hidden="true">
 <?php if ($photo !== ''): ?>
-                            <img src="<?= $photo ?>" alt="" loading="lazy" width="300" height="375" style="view-transition-name: kue-<?= (int) $product['id'] ?>">
+                            <img src="<?= $photo ?>" alt="" loading="lazy" width="300" height="375" style="view-transition-name: kue-<?= e(product_key($product)) ?>">
 <?php else: ?>
                             <span class="product__placeholder"><?= icon($categories[$category]['icon'], 'ico--lg') ?></span>
 <?php endif; ?>
@@ -204,12 +205,12 @@ $productCount  = count($products);
                             <div class="product__actions">
                                 <form method="post" action="cart_add.php">
                                     <?= csrf_field() ?>
-                                    <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
+                                    <input type="hidden" name="kue" value="<?= e(product_key($product)) ?>">
                                     <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
                                     <button class="btn btn--soft btn--icon" type="submit" aria-label="Tambah <?= e($product['name']) ?> ke keranjang" title="Tambah ke keranjang"<?= $available ? '' : ' disabled' ?>><?= icon('bag-plus') ?></button>
                                 </form>
 <?php if ($available): ?>
-                                <a class="btn btn--block" href="checkout.php?product_id=<?= (int) $product['id'] ?>">Beli Sekarang</a>
+                                <a class="btn btn--block" href="<?= e(product_url($product, 'checkout.php')) ?>">Beli Sekarang</a>
 <?php else: ?>
                                 <button class="btn btn--block" type="button" disabled>Beli Sekarang</button>
 <?php endif; ?>

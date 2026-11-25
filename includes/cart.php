@@ -23,6 +23,7 @@
  */
 
 require_once __DIR__ . '/stock.php';
+require_once __DIR__ . '/product_code.php';
 
 const CART_MAX_QTY = 99;
 
@@ -172,7 +173,7 @@ function cart_lines(PDO $pdo): array
 
     $ids  = array_keys($items);
     $in   = implode(',', array_fill(0, count($ids), '?'));
-    $stmt = $pdo->prepare('SELECT id, name, price, image, status' . stock_select($pdo) . ' FROM products WHERE id IN (' . $in . ')');
+    $stmt = $pdo->prepare('SELECT id, name, price, image, status' . stock_select($pdo) . product_code_select($pdo) . ' FROM products WHERE id IN (' . $in . ')');
     $stmt->execute($ids);
 
     $byId = [];
@@ -215,6 +216,7 @@ function cart_lines(PDO $pdo): array
         $result['lines'][] = [
             'id'             => $id,
             'name'           => (string) $product['name'],
+            'url'            => product_url($product),   // alamat detail (kode acak, bukan ID)
             'image'          => (string) $product['image'],
             'status'         => $product['status'],
             'available'      => $available,

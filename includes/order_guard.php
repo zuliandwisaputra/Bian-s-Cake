@@ -5,7 +5,7 @@
  * "Niat pesan" disimpan di SESSION, bukan di URL. Alamat tujuan setelah login selalu
  * dibangun server dari angka yang sudah divalidasi, sehingga tidak ada open redirect
  * dan harga tidak pernah dipercaya dari pengguna.
- *   ['mode' => 'product', 'product_id' => int, 'qty' => int, 'at' => waktu]
+ *   ['mode' => 'product', 'product_id' => int, 'key' => kode produk di alamat, 'qty' => int, 'at' => waktu]
  *   ['mode' => 'cart', 'at' => waktu]
  * Berlaku 30 menit. Dibersihkan setelah login berhasil atau saat logout (session dihancurkan).
  *
@@ -28,12 +28,14 @@ function order_intent_set(array $intent): void
 
     if ($mode === 'product') {
         $productId = (int) ($intent['product_id'] ?? 0);
-        if ($productId < 1) {
+        $key       = (string) ($intent['key'] ?? '');
+        if ($productId < 1 || !order_intent_key_ok($key)) {
             return;
         }
         $clean = [
             'mode'       => 'product',
             'product_id' => $productId,
+            'key'        => $key,
             'qty'        => max(1, min(ORDER_MAX_QTY, (int) ($intent['qty'] ?? 1))),
         ];
     } elseif ($mode === 'cart') {
@@ -64,6 +66,7 @@ function order_intent_get(): ?array
 
     if (($intent['mode'] ?? '') === 'product'
         && is_int($intent['product_id'] ?? null) && $intent['product_id'] >= 1
+        && is_string($intent['key'] ?? null) && order_intent_key_ok($intent['key'])
         && is_int($intent['qty'] ?? null) && $intent['qty'] >= 1 && $intent['qty'] <= ORDER_MAX_QTY) {
         return $intent;
     }
@@ -77,11 +80,17 @@ function order_intent_clear(): void
     unset($_SESSION['order_intent']);
 }
 
-/** Alamat halaman pemesanan (relatif terhadap folder customer/), dibangun dari angka valid. */
+/** Penanda produk di alamat (kode acak, mis. "hello-kitty-pinky-k7q2xm9a") berbentuk wajar? */
+function order_intent_key_ok(string $key): bool
+{
+    return preg_match('/^[a-z0-9-]{1,100}$/', $key) === 1;
+}
+
+/** Alamat halaman pemesanan (relatif terhadap folder customer/), dibangun dari data yang sudah divalidasi. */
 function order_intent_path(array $intent): string
 {
     if (($intent['mode'] ?? '') === 'product') {
-        return 'checkout.php?product_id=' . (int) $intent['product_id'] . '&qty=' . (int) $intent['qty'];
+        return 'checkout.php?' . http_build_query(['kue' => (string) $intent['key'], 'qty' => (int) $intent['qty']]);
     }
 
     return 'checkout.php?from=cart';

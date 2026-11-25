@@ -120,7 +120,7 @@ foreach ($lines as $line) {
                                 <input class="pick" type="checkbox" id="pick-<?= (int) $line['id'] ?>" name="picked" value="1" data-autosubmit aria-label="Pesan <?= e($line['name']) ?>"<?= $line['selected'] ? ' checked' : '' ?><?= $line['available'] ? '' : ' disabled' ?>>
                                 <noscript><button class="link-btn" type="submit">Terapkan</button></noscript>
                             </form>
-                            <a class="cart-item__thumb" href="product_detail.php?id=<?= (int) $line['id'] ?>" tabindex="-1" aria-hidden="true">
+                            <a class="cart-item__thumb" href="<?= e($line['url']) ?>" tabindex="-1" aria-hidden="true">
 <?php if ($photo !== ''): ?>
                                 <img src="<?= $photo ?>" alt="" loading="lazy">
 <?php else: ?>
@@ -128,7 +128,7 @@ foreach ($lines as $line) {
 <?php endif; ?>
                             </a>
                             <div class="cart-item__info">
-                                <a class="cart-item__name" href="product_detail.php?id=<?= (int) $line['id'] ?>"><?= e($line['name']) ?></a>
+                                <a class="cart-item__name" href="<?= e($line['url']) ?>"><?= e($line['name']) ?></a>
                                 <p class="cart-item__unit"><?= e(cart_money($line['unit_cents'])) ?> / pcs</p>
 <?php if (!$line['available']): ?>
                                 <p class="cart-item__off"><?= icon('alert', 'ico--sm') ?> <?= $line['sold_out'] ? 'Stok habis.' : 'Tidak tersedia.' ?> Tidak ikut dipesan.</p>

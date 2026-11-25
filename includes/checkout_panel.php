@@ -4,7 +4,7 @@
  *   co_render_steps($v)  penunjuk langkah 1-3 (tanggal, pengiriman, bayar)
  *   co_render_panel($v)  panel isi langkah yang sedang dibuka
  *
- * $v (disiapkan checkout.php): mode, product_id, qty, needs_date, date_ok, delivery_ok, step,
+ * $v (disiapkan checkout.php): mode, product_id, key (kode acak produk di alamat), qty, needs_date, date_ok, delivery_ok, step,
  *   max_step, schema_ready, pay_ready, draft, errors, lines, total, store,
  *   rates (tarif ongkir per kecamatan), shipping (ongkir pesanan ini, null bila belum dipilih),
  *   quota (kuota birthday cake per pilihan tanggal, includes/quota.php)
@@ -20,7 +20,7 @@ require_once __DIR__ . '/whatsapp.php';
 function co_url(array $v, ?int $step = null): string
 {
     $q = $v['mode'] === 'product'
-        ? 'product_id=' . (int) $v['product_id'] . '&qty=' . (int) $v['qty']
+        ? http_build_query(['kue' => (string) $v['key'], 'qty' => (int) $v['qty']])
         : 'from=cart';
     return 'checkout.php?' . $q . ($step !== null ? '&step=' . $step : '');
 }
@@ -30,7 +30,7 @@ function co_context_fields(array $v): string
 {
     $html = csrf_field();
     if ($v['mode'] === 'product') {
-        $html .= '<input type="hidden" name="product_id" value="' . (int) $v['product_id'] . '">'
+        $html .= '<input type="hidden" name="kue" value="' . e((string) $v['key']) . '">'
                . '<input type="hidden" name="qty" value="' . (int) $v['qty'] . '">';
     } else {
         $html .= '<input type="hidden" name="from" value="cart">';

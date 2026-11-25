@@ -102,6 +102,7 @@ maupun hosting PHP biasa.
 - `.htaccess` menutup folder `config`, `database`, `includes`, `storage`, `docs`, `vendor`, dan `.git` dari browser, serta menambahkan header keamanan.
 - Password disimpan dengan `password_hash()`, dan session diperbarui saat login untuk mencegah *session fixation*.
 - Harga dan status produk selalu dibaca ulang dari database, tidak pernah dipercaya dari browser.
+- Alamat produk memakai kode acak, bukan ID angka urut (`product_detail.php?kue=hello-kitty-pinky-k7q2xm9a`). Mengganti kodenya menampilkan "Produk tidak ditemukan", jadi produk lain tidak bisa ditebak satu per satu. Pesanan hanya bisa dibuka oleh pemiliknya.
 - Status pembayaran diambil langsung dari server Midtrans, notifikasi diverifikasi dengan *signature*, dan jumlah bayar dicocokkan dengan total pesanan.
 - Unggahan foto dicek dari isi file (bukan dari nama file), dan nama file dibuat acak oleh server.
 - Kunci Midtrans, password email, dan password database hosting disimpan di `config/*.local.php` yang tidak ikut ke Git.
