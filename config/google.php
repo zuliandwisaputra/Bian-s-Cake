@@ -29,12 +29,8 @@ $config = [
     'token_url'     => '',
 ];
 
-$localFile = __DIR__ . '/google.local.php';
-if (is_file($localFile)) {
-    $local = require $localFile;
-    if (is_array($local)) {
-        $config = array_merge($config, $local);
-    }
-}
+// Kunci rahasia dibaca dari google.local.php: di folder bianscake-secrets (di luar folder
+// website) atau di config/. Tidak disimpan di database dan tidak dikirim ke browser.
+require_once __DIR__ . '/secrets.php';
 
-return $config;
+return bc_secret_config('google', $config);

@@ -1,8 +1,12 @@
 <?php
 /**
  * CONTOH pengaturan database untuk HOSTING.
- * Salin file ini menjadi config/database.local.php (di server hosting), lalu isi dengan data
- * dari panel hosting (menu "MySQL Databases" / "Database"). File database.local.php tidak ikut ke GitHub.
+ * Salin file ini menjadi database.local.php (di server hosting), lalu isi dengan data
+ * dari panel hosting (menu "MySQL Databases" / "Database").
+ * Letak file (lihat config/secrets.php):
+ *   - Laragon : config/database.local.php
+ *   - Hosting : bianscake-secrets/database.local.php, folder DI LUAR public_html (paling aman)
+ * Isinya rahasia: tidak ikut GitHub, tidak disimpan di database, tidak dikirim ke browser.
  * Kunci yang tidak diisi memakai nilai di config/database.php.
  */
 return [

@@ -209,6 +209,11 @@ require __DIR__ . '/../includes/navbar_logo.php';
                 <p class="co-total co-total--grand"><span>Total pembayaran</span><strong><?= e(rupiah($order['total'])) ?></strong></p>
 
 <?php if ($canPay): ?>
+<?php
+    // Client Key memang dirancang Midtrans untuk browser (membuka popup Snap) dan tidak bisa
+    // dipakai menarik uang. Server Key yang rahasia TIDAK pernah dikirim ke browser; hanya
+    // dipakai includes/midtrans.php di server.
+?>
                 <div id="pay-root"
                      data-token="<?= e((string) $order['snap_token']) ?>"
                      data-client-key="<?= e((string) $cfg['client_key']) ?>"

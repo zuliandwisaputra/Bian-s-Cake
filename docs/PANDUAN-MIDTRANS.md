@@ -41,7 +41,11 @@ Mulai dengan mode **Sandbox** (uji coba, uang tidak sungguhan), lalu pindah ke
    'is_production' => false,
    ```
 
-   File ini otomatis diabaikan Git, jadi kuncinya tidak ikut ke GitHub.
+   File ini otomatis diabaikan Git, jadi kuncinya tidak ikut ke GitHub. Kunci juga tidak disimpan
+   di database. Server Key hanya dipakai di server dan tidak pernah dikirim ke browser. Client Key
+   memang dirancang Midtrans untuk browser (membuka popup pembayaran) dan tidak bisa dipakai
+   menarik uang. Saat online di hosting, simpan file ini di folder `bianscake-secrets` di luar
+   `public_html` (lihat [panduan hosting](PANDUAN-HOSTING.md) bagian 4).
 
 3. Jika muncul error SSL "certificate" (sering terjadi di Laragon), hapus `//` di depan baris
    `'ca_bundle' => 'C:/laragon/etc/ssl/cacert.pem',` pada file yang sama.
@@ -86,7 +90,7 @@ website mengecek status langsung ke Midtrans setiap kali halaman pembayaran dibu
    Metode lain diajukan lewat menu **+ Payment Method**. Kartu kredit butuh waktu lebih lama.
 3. Pindah ke lingkungan **Production** (menu biru), buka **Settings → Access Keys**, lalu salin
    kunci Production. Kunci ini berbeda dari kunci Sandbox.
-4. Di `config/midtrans.local.php`, ganti kedua kunci dengan kunci Production dan ubah
+4. Di `midtrans.local.php` (di hosting: folder `bianscake-secrets`), ganti kedua kunci dengan kunci Production dan ubah
    `'is_production' => true`. Coba satu transaksi kecil dengan uang sungguhan.
 5. Jangan mencampur kunci Sandbox dengan kunci Production.
 

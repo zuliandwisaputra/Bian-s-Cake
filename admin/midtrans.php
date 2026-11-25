@@ -1,12 +1,13 @@
 <?php
 /**
- * Admin - Status Midtrans: memeriksa pengaturan pembayaran online tanpa menampilkan kunci utuh.
- *  - mode Sandbox / Production, kunci terisi atau belum (disamarkan), kunci tertukar
- *  - ekstensi cURL, file config/midtrans.local.php, ca_bundle
+ * Admin - Status Midtrans: memeriksa pengaturan pembayaran online TANPA menampilkan kunci.
+ *  - mode Sandbox / Production, kunci sudah diisi atau belum, kunci tertukar
+ *    (isi kunci tidak pernah dikirim ke browser, sebagian pun tidak)
+ *  - ekstensi cURL, letak file midtrans.local.php (config/secrets.php), ca_bundle
  *  - tombol "Tes koneksi" (POST + CSRF): menanyakan transaksi yang pasti tidak ada ke Midtrans.
  *    Jawaban "transaksi tidak ditemukan" berarti tersambung dan Server Key diterima.
  * Halaman ini hanya membaca pengaturan; tidak mengubah data apa pun.
- * Kunci diisi di config/midtrans.local.php (lihat docs/PANDUAN-MIDTRANS.md).
+ * Kunci diisi di midtrans.local.php (lihat config/secrets.php dan docs/PANDUAN-MIDTRANS.md).
  */
 
 require_once __DIR__ . '/../includes/admin_check.php';
@@ -19,25 +20,21 @@ $cfg        = midtrans_config();
 $serverKey  = trim((string) $cfg['server_key']);
 $clientKey  = trim((string) $cfg['client_key']);
 $production = !empty($cfg['is_production']);
-$localFile  = is_file(__DIR__ . '/../config/midtrans.local.php');
+$place      = bc_secret_place('midtrans');   // outside | config | none
+$localFile  = $place !== 'none';
 $caBundle   = trim((string) $cfg['ca_bundle']);
-
-/** Kunci disamarkan: awalan (mis. "SB-Mid-server-") + 4 karakter terakhir. */
-$mask = static function (string $key): string {
-    if ($key === '') {
-        return '';
-    }
-    $prefix = preg_match('/^((?:SB-)?Mid-(?:server|client)-)/i', $key, $m) === 1 ? $m[1] : '';
-    return $prefix . '••••••' . substr($key, -4);
-};
 
 // ---------- Pemeriksaan pengaturan ----------
 $warnings = [];
+$placeOk  = $place === 'outside' || ($place === 'config' && bc_is_local_host());   // config/ wajar di Laragon
+if ($place === 'config' && !bc_is_local_host()) {
+    $warnings[] = 'File kunci masih di folder config/ di dalam website. Saat online, pindahkan ke folder bianscake-secrets yang sejajar dengan public_html (di luar folder website) agar tidak bisa dijangkau dari internet.';
+}
 if (!$localFile) {
-    $warnings[] = 'File config/midtrans.local.php belum ada. Salin dari config/midtrans.local.example.php lalu isi kuncinya.';
+    $warnings[] = 'File midtrans.local.php belum ada. Salin config/midtrans.local.example.php menjadi midtrans.local.php di folder bianscake-secrets (di luar folder website) atau di config/, lalu isi kuncinya.';
 }
 if ($serverKey === '' || $clientKey === '') {
-    $warnings[] = 'Server Key dan Client Key harus diisi keduanya di config/midtrans.local.php.';
+    $warnings[] = 'Server Key dan Client Key harus diisi keduanya di midtrans.local.php.';
 }
 if ($serverKey !== '' && stripos($serverKey, 'client') !== false) {
     $warnings[] = 'Isi server_key terlihat seperti Client Key. Periksa apakah kedua kunci tertukar.';
@@ -126,9 +123,9 @@ require __DIR__ . '/../includes/admin_header.php';
                         <h2 class="adm-card__title" id="mt-setting"><?= icon('wallet') ?> Pengaturan</h2>
                         <dl class="adm-dl">
                             <div><dt>Mode</dt><dd><span class="badge <?= $production ? 'badge--ok' : 'badge--wait' ?>"><?= $production ? 'Production (uang sungguhan)' : 'Sandbox (uji coba)' ?></span></dd></div>
-                            <div><dt>Server Key</dt><dd><?= $serverKey !== '' ? '<code class="mt-key">' . e($mask($serverKey)) . '</code>' : '<span class="badge badge--danger">Belum diisi</span>' ?></dd></div>
-                            <div><dt>Client Key</dt><dd><?= $clientKey !== '' ? '<code class="mt-key">' . e($mask($clientKey)) . '</code>' : '<span class="badge badge--danger">Belum diisi</span>' ?></dd></div>
-                            <div><dt>File kunci</dt><dd><?= $localFile ? '<span class="badge badge--ok">config/midtrans.local.php ada</span>' : '<span class="badge badge--danger">config/midtrans.local.php belum ada</span>' ?></dd></div>
+                            <div><dt>Server Key</dt><dd><?= $serverKey !== '' ? '<span class="badge badge--ok">Sudah diisi</span>' : '<span class="badge badge--danger">Belum diisi</span>' ?></dd></div>
+                            <div><dt>Client Key</dt><dd><?= $clientKey !== '' ? '<span class="badge badge--ok">Sudah diisi</span>' : '<span class="badge badge--danger">Belum diisi</span>' ?></dd></div>
+                            <div><dt>File kunci</dt><dd><?= $place === 'outside' ? '<span class="badge badge--ok">Di luar folder website</span>' : ($place === 'config' ? '<span class="badge ' . ($placeOk ? 'badge--ok' : 'badge--wait') . '">Di folder config/</span>' : '<span class="badge badge--danger">Belum ada</span>') ?></dd></div>
                             <div><dt>Ekstensi cURL</dt><dd><?= $curlOk ? '<span class="badge badge--ok">Aktif</span>' : '<span class="badge badge--danger">Belum aktif</span>' ?></dd></div>
                             <div><dt>Batas bayar</dt><dd><?= (int) max(1, (int) $cfg['expiry_hours']) ?> jam setelah pesanan dibuat</dd></div>
                         </dl>
