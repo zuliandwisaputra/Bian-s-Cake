@@ -96,7 +96,7 @@ $navBump     = $flash && ($flash['type'] ?? '') === 'success' && !empty($flash['
 require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/navbar.php';
 
-$heroImg = asset_image('banner/hero-home.png');
+$heroImg = asset_image('banner/hero-banner-baru.png');
 
 // Tombol "Kue Kustom": langsung ke WhatsApp toko (nomor di config/whatsapp.php)
 $customCakeUrl = whatsapp_url("Halo Bian's Cake, saya ingin memesan kue kustom. Boleh saya konsultasikan desain, ukuran, tanggal, dan harganya?");
