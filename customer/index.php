@@ -5,7 +5,7 @@
  * (lihat includes/public_session.php).
  *
  * File gambar yang dipakai (letakkan sendiri):
- *   assets/images/banner/hero-home.jpg               foto di hero
+ *   assets/images/<HERO_IMAGE>                       foto di hero (nama file diatur di includes/helpers.php)
  *   assets/images/products/<nama file di kolom products.image>
  * Ikon memakai includes/icons.php (SVG inline).
  */
@@ -97,7 +97,7 @@ $navBump     = $flash && ($flash['type'] ?? '') === 'success' && !empty($flash['
 require __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/navbar.php';
 
-$heroImg = asset_image('banner/hero-baru-home.png');
+$heroImg = asset_image(HERO_IMAGE);   // foto banner: ganti di includes/helpers.php
 
 // Tombol "Kue Kustom": langsung ke WhatsApp toko (nomor di config/whatsapp.php)
 $customCakeUrl = whatsapp_url("Halo Bian's Cake, saya ingin memesan kue kustom. Boleh saya konsultasikan desain, ukuran, tanggal, dan harganya?");

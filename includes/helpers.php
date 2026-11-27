@@ -4,6 +4,14 @@
  * Di-include oleh includes/header.php dan includes/navbar.php.
  */
 
+/**
+ * FOTO BANNER (assets/images/<nama ini>). Ganti fotonya cukup di sini saja: dipakai di
+ * beranda (customer/index.php) dan halaman Masuk/Daftar/Lupa password (includes/auth_layout.php).
+ */
+if (!defined('HERO_IMAGE')) {
+    define('HERO_IMAGE', 'banner/hero-baru-home.png');
+}
+
 if (!function_exists('e')) {
     /** Escape teks sebelum dicetak ke HTML. */
     function e($value): string
@@ -27,6 +35,9 @@ if (!function_exists('asset_image')) {
      * sebelum foto asli diletakkan di folder yang benar.
      *
      * Contoh: asset_image('products/pink-cutie.jpg')
+     *
+     * Di belakang alamat ditambah ?v=<waktu file diubah>. Jadi bila foto diganti dengan
+     * nama file yang SAMA, browser langsung memuat foto baru (tidak memakai simpanan lama).
      */
     function asset_image(string $relative): string
     {
@@ -43,7 +54,9 @@ if (!function_exists('asset_image')) {
 
         $encoded = implode('/', array_map('rawurlencode', explode('/', $relative)));
 
-        return e(($baseUrl ?? '') . '/assets/images/' . $encoded);
+        $version = (int) @filemtime(dirname(__DIR__) . '/assets/images/' . $relative);
+
+        return e(($baseUrl ?? '') . '/assets/images/' . $encoded . '?v=' . $version);
     }
 }
 
