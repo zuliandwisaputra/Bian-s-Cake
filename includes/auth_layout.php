@@ -11,6 +11,7 @@
  */
 
 require_once __DIR__ . '/icons.php';
+require_once __DIR__ . '/helpers.php';   // HERO_IMAGE: foto banner yang sama dengan beranda
 
 if (!function_exists('auth_asset')) {
     /** URL aset (relatif dari auth/) + nomor versi agar browser memuat versi terbaru. */
@@ -28,7 +29,7 @@ if (!function_exists('auth_layout_start')) {
         $back    = (string) ($opts['back'] ?? '../customer/index.php');
         $label   = (string) ($opts['back_label'] ?? 'Kembali ke menu');
         $extra   = (array) ($opts['head'] ?? []);
-        $hasHero = is_file(dirname(__DIR__) . '/assets/images/banner/hero-home.jpg');
+        $hasHero = is_file(dirname(__DIR__) . '/assets/images/' . HERO_IMAGE);
         ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -56,7 +57,7 @@ if (!function_exists('auth_layout_start')) {
         <a class="brand brand--light" href="../customer/index.php">Bian’s Cake</a>
 <?php if ($hasHero): ?>
         <figure class="auth__photo">
-            <img src="<?= $h(auth_asset('images/banner/hero-home.jpg')) ?>" alt="" width="360" height="450">
+            <img src="<?= $h(auth_asset('images/' . HERO_IMAGE)) ?>" alt="" width="360" height="450">
         </figure>
 <?php endif; ?>
         <div class="auth__tagline">

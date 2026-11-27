@@ -3,10 +3,13 @@
  * CONTOH pengaturan Midtrans lokal (rahasia).
  *
  * Cara pakai:
- *   1. Salin file ini menjadi config/midtrans.local.php (di folder yang sama).
+ *   1. Salin file ini menjadi midtrans.local.php.
  *   2. Isi Server Key dan Client Key dari dashboard Midtrans
  *      (Sandbox: https://dashboard.sandbox.midtrans.com -> Settings -> Access Keys).
- * File midtrans.local.php otomatis diabaikan git, jadi kunci tidak ikut ke GitHub.
+ * Letak file (lihat config/secrets.php):
+ *   - Laragon : config/midtrans.local.php
+ *   - Hosting : bianscake-secrets/midtrans.local.php, folder DI LUAR public_html (paling aman)
+ * Isinya rahasia: tidak ikut GitHub, tidak disimpan di database, tidak dikirim ke browser.
  */
 
 return [

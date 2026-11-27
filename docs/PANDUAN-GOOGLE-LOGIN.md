@@ -70,7 +70,7 @@ return [
 3. Simpan. Buka menu **Login Google** di admin: status harus **Aktif**.
 4. Buka halaman **Masuk**: tombol **Masuk dengan Google** sudah muncul.
 
-`config/google.local.php` otomatis diabaikan git, jadi kunci **tidak** ikut ke GitHub.
+`config/google.local.php` otomatis diabaikan git, jadi kunci **tidak** ikut ke GitHub. Kunci juga tidak disimpan di database dan Client Secret tidak pernah dikirim ke browser. Saat online di hosting, simpan file ini di folder `bianscake-secrets` di luar `public_html` (lihat [panduan hosting](PANDUAN-HOSTING.md) bagian 4).
 Jangan bagikan Client secret di grup atau di repository.
 
 ## 5. Cara kerja

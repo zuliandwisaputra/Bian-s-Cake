@@ -4,30 +4,24 @@
  * WhatsApp BUKAN untuk checkout, pemesanan, atau pembayaran.
  *
  * URL: customer/whatsapp.php            (pertanyaan umum)
- *      customer/whatsapp.php?id=<id>    (pertanyaan tentang satu produk)
+ *      customer/whatsapp.php?kue=<nama-produk>-<kode acak>   (pertanyaan tentang satu produk)
  *
  * Nomor diatur di config/whatsapp.php.
  *
- * File gambar: assets/images/products/<foto produk> (jika halaman dibuka dengan ?id=).
+ * File gambar: assets/images/products/<foto produk> (jika halaman dibuka dengan ?kue=).
  */
 
 require_once __DIR__ . '/../includes/public_session.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/whatsapp.php';
+require_once __DIR__ . '/../includes/product_code.php';
 
 // ---------- Produk (opsional) ----------
-$rawId     = $_GET['id'] ?? null;
-$productId = is_string($rawId)
-    ? filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
-    : false;
-
 $product = null;
-if ($productId !== false) {
+if (isset($_GET['kue'])) {
     try {
-        $stmt = $pdo->prepare('SELECT id, name, price, image FROM products WHERE id = :id LIMIT 1');
-        $stmt->execute(['id' => $productId]);
-        $product = $stmt->fetch() ?: null;
+        $product = product_find($pdo, $_GET['kue'], 'id, name, price, image');   // kode acak, bukan ID
     } catch (PDOException $e) {
         error_log('Gagal memuat produk untuk halaman WhatsApp: ' . $e->getMessage());
     }
@@ -38,7 +32,7 @@ $message = $product
     : 'Halo Bian\'s Cake, saya ingin bertanya tentang produk dan website Bian\'s Cake.';
 
 $waUrl     = whatsapp_url($message);
-$backUrl   = $product ? 'product_detail.php?id=' . (int) $product['id'] : 'index.php';
+$backUrl   = $product ? product_url($product) : 'index.php';
 $photo     = ($product && !empty($product['image'])) ? asset_image('products/' . basename($product['image'])) : '';
 
 // ---------- Layout ----------

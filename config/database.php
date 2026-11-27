@@ -21,8 +21,9 @@ if (PHP_SAPI !== 'cli' && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$
 
 // ---------- Konfigurasi ----------
 // Nilai di bawah untuk Laragon. Di hosting, JANGAN ubah file ini: salin
-// config/database.local.example.php menjadi config/database.local.php lalu isi data database
-// dari panel hosting. File .local.php tidak ikut ke GitHub.
+// config/database.local.example.php menjadi database.local.php lalu isi data database
+// dari panel hosting. Simpan di folder bianscake-secrets di luar folder website
+// (lihat config/secrets.php). File .local.php tidak ikut ke GitHub.
 $dbConfig = [
     'host'    => 'localhost',
     'port'    => '3306',
@@ -31,10 +32,8 @@ $dbConfig = [
     'pass'    => '',          // ganti jika MySQL kamu memakai password
     'charset' => 'utf8mb4',
 ];
-$dbLocal = __DIR__ . '/database.local.php';
-if (is_file($dbLocal)) {
-    $dbConfig = array_merge($dbConfig, (array) require $dbLocal);
-}
+require_once __DIR__ . '/secrets.php';
+$dbConfig = bc_secret_config('database', $dbConfig);
 
 define('DB_HOST', (string) $dbConfig['host']);
 define('DB_PORT', (string) $dbConfig['port']);
@@ -42,7 +41,7 @@ define('DB_NAME', (string) $dbConfig['name']);
 define('DB_USER', (string) $dbConfig['user']);
 define('DB_PASS', (string) $dbConfig['pass']);
 define('DB_CHARSET', (string) $dbConfig['charset']);
-unset($dbConfig, $dbLocal);
+unset($dbConfig);
 
 // ---------- Koneksi ----------
 $dsn = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET;

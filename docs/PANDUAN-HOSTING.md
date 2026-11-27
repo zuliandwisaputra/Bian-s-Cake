@@ -21,7 +21,7 @@ Di komputer sendiri ini tidak masalah, tetapi di internet sebaiknya diganti.
 Untuk mode `email` dengan email hosting:
 
 1. Di panel hosting, buat akun email, misalnya `noreply@domainkamu.com`, lalu catat passwordnya.
-2. Buat file `config/mail.local.php` di server:
+2. Buat file `mail.local.php` di folder rahasia `bianscake-secrets` (lihat bagian 4 langkah 3):
    ```php
    <?php
    return [
@@ -41,7 +41,7 @@ Untuk mode `email` dengan email hosting:
 
 1. Lengkapi data bisnis di dashboard Midtrans sampai akun **Production** disetujui.
 2. Di dashboard **Production** (sidebar biru): Settings → Access Keys, lalu ambil Server Key dan Client Key.
-3. Buat `config/midtrans.local.php` di server:
+3. Buat `midtrans.local.php` di folder rahasia `bianscake-secrets` (lihat bagian 4 langkah 3):
    ```php
    <?php
    return [
@@ -102,7 +102,22 @@ Untuk mode `email` dengan email hosting:
 2. Buka panel hosting → *File Manager* → `public_html`, unggah zip, lalu *Extract*. Isi folder proyek
    (`admin`, `assets`, `customer`, `index.php`, `.htaccess`, ...) harus langsung berada di `public_html`.
    - File `.htaccess` diawali titik dan kadang tersembunyi. Aktifkan "Show hidden files" untuk memastikan file itu ikut.
-3. Buat `config/database.local.php` (salin dari `config/database.local.example.php`):
+3. **Buat folder rahasia di luar website.** Di *File Manager*, naik satu tingkat dari `public_html`
+   (folder `/home/namaakun`), lalu buat folder **`bianscake-secrets`**:
+   ```
+   /home/namaakun/
+   ├── bianscake-secrets/     <- kunci rahasia di sini (tidak punya alamat web)
+   │   ├── database.local.php
+   │   ├── midtrans.local.php
+   │   ├── google.local.php   (bila memakai Masuk dengan Google)
+   │   └── mail.local.php     (bila memakai mode email)
+   └── public_html/           <- website (bisa dibuka dari internet)
+   ```
+   Website otomatis membaca file di folder ini (`config/secrets.php`). Karena berada di luar
+   `public_html`, file ini tidak bisa dibuka dari browser sama sekali. Kunci juga **tidak** disimpan
+   di database dan **tidak** pernah dikirim ke browser.
+
+   Buat `bianscake-secrets/database.local.php` (contoh isi ada di `config/database.local.example.php`):
    ```php
    <?php
    return [
@@ -112,7 +127,9 @@ Untuk mode `email` dengan email hosting:
        'pass' => 'password-database',
    ];
    ```
-4. Buat `config/midtrans.local.php` (bagian 1b) dan, bila memakai mode email, `config/mail.local.php` (bagian 1a).
+4. Di folder yang sama buat `midtrans.local.php` (bagian 1b), `google.local.php` bila memakai Masuk
+   dengan Google (isi seperti `config/google.local.example.php`), dan `mail.local.php` bila memakai mode
+   email (bagian 1a). Jangan menaruh file-file ini di `public_html/config/`.
 5. Pastikan folder `assets/images/products` dan `storage` bisa ditulis (permission **755**; kalau upload
    foto gagal, coba 775).
 6. Foto produk boleh sampai **5 MB**. File `.htaccess` dan `.user.ini` sudah menaikkan batas PHP
@@ -141,6 +158,9 @@ Kerjakan dengan HP (data seluler) dan laptop.
 - [ ] `https://domainkamu.com/database/bians_cake.sql` menampilkan **404** (tidak terunduh)
 - [ ] `https://domainkamu.com/config/database.php` dan `/.git/config` menampilkan **404**
 - [ ] Ikon gembok (https) tampil, dan `http://` otomatis pindah ke `https://`
+- [ ] Admin → **Midtrans** dan Admin → **Login Google**: baris *File kunci* bertuliskan **Di luar folder website**, dan kunci hanya tampil sebagai "Sudah diisi"
+- [ ] Buka halaman mana pun → klik kanan → *View page source* → tekan Ctrl+F, cari `Mid-server` dan `GOCSPX`. Hasilnya **tidak ditemukan**.
+- [ ] Buka satu produk, lalu ubah satu huruf kode di akhir alamatnya (`?kue=...`). Muncul **Produk tidak ditemukan**.
 
 **Pembeli**
 - [ ] Daftar akun baru, lalu masuk. Animasi pembuka tampil dengan nama yang benar.
@@ -150,7 +170,7 @@ Kerjakan dengan HP (data seluler) dan laptop.
 - [ ] Bayar sungguhan nominal kecil (mis. produk percobaan Rp 1.000). Status menjadi **Pembayaran Berhasil** dan stok berkurang.
 - [ ] Pesanan Saya → **Lacak pesanan** menampilkan langkah dan jam yang benar (WIB)
 - [ ] Lupa password berjalan sesuai mode yang dipilih
-- [ ] Masuk dengan Google (bila dipakai): Redirect URI `https://...` dari Admin → Login Google sudah ditambahkan di Google Cloud, `config/google.local.php` ikut diunggah, dan aplikasi sudah **Publish app**
+- [ ] Masuk dengan Google (bila dipakai): Redirect URI `https://...` dari Admin → Login Google sudah ditambahkan di Google Cloud, `google.local.php` ada di folder `bianscake-secrets`, dan aplikasi sudah **Publish app**
 - [ ] Tombol WhatsApp dan Kue Kustom membuka nomor yang benar
 
 **Admin**

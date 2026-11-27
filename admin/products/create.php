@@ -7,6 +7,7 @@
 require_once __DIR__ . '/../../includes/admin_check.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/products_admin.php';
+require_once __DIR__ . '/../../includes/product_code.php';
 
 $errors = [];
 $values = ['name' => '', 'category' => 'birthday_cake', 'price_raw' => '', 'stock_raw' => '10', 'description' => '', 'status' => 'active'];
@@ -38,6 +39,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'image'       => $image,
                         'status'      => $values['status'],
                     ]);
+
+                    // Kode acak untuk alamat produk di toko (product_detail.php?kue=...)
+                    $newId = (int) $pdo->lastInsertId();
+                    if (product_code_ready($pdo)) {
+                        product_code_assign($pdo, $newId);
+                    }
 
                     admin_flash('success', 'Produk "' . $values['name'] . '" berhasil ditambahkan.');
                     header('Location: index.php');

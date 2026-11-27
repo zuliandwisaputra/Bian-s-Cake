@@ -18,6 +18,8 @@
 --   7. tabel store_settings & cake_quota_dates (kuota birthday cake per tanggal,
 --      diatur di Admin -> Kuota Pesanan; awalnya tidak dibatasi)
 --   8. users: kolom google_sub (Masuk dengan Google)
+--   9. products: kolom code (kode acak di alamat produk, menggantikan ID angka yang mudah
+--      ditebak). Kode produk lama diisi otomatis oleh website saat toko dibuka.
 --
 -- Cara pakai:
 --   HeidiSQL (Laragon): klik database bians_cake -> File -> Load SQL file -> pilih file ini -> F9.
@@ -74,6 +76,9 @@ CALL bc_tambah_kolom('payments', 'gateway_status',   "VARCHAR(30) NULL AFTER `pa
 -- 8. Masuk dengan Google: ID akun Google per pengguna
 CALL bc_tambah_kolom('users', 'google_sub', "VARCHAR(64) NULL AFTER `role`");
 
+-- 9. Kode acak produk untuk alamat (product_detail.php?kue=nama-kue-k7q2xm9a)
+CALL bc_tambah_kolom('products', 'code', "CHAR(8) NULL AFTER `status`");
+
 DROP PROCEDURE IF EXISTS bc_tambah_kolom;
 
 -- Index unik gateway_order_id (hanya jika belum ada)
@@ -91,6 +96,16 @@ SET @bc_ada := (SELECT COUNT(*) FROM information_schema.STATISTICS
                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND INDEX_NAME = 'uq_users_google');
 SET @bc_sql := IF(@bc_ada = 0,
     'ALTER TABLE `users` ADD UNIQUE KEY `uq_users_google` (`google_sub`)',
+    'DO 0');
+PREPARE bc_st FROM @bc_sql;
+EXECUTE bc_st;
+DEALLOCATE PREPARE bc_st;
+
+-- Index unik kode produk (tidak ada dua produk dengan kode sama; hanya jika belum ada)
+SET @bc_ada := (SELECT COUNT(*) FROM information_schema.STATISTICS
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'products' AND INDEX_NAME = 'uq_products_code');
+SET @bc_sql := IF(@bc_ada = 0,
+    'ALTER TABLE `products` ADD UNIQUE KEY `uq_products_code` (`code`)',
     'DO 0');
 PREPARE bc_st FROM @bc_sql;
 EXECUTE bc_st;

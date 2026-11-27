@@ -43,7 +43,10 @@ CREATE TABLE IF NOT EXISTS `products` (
   `description` TEXT NULL,
   `image`       VARCHAR(255) NULL,               -- nama file di assets/images/products/
   `status`      ENUM('active','inactive') NOT NULL DEFAULT 'active',
+  `code`        CHAR(8) NULL,                    -- kode acak untuk alamat produk (product_detail.php?kue=...),
+                                                 -- diisi otomatis oleh website; ID angka tidak tampil di alamat
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_products_code` (`code`),
   KEY `idx_products_category` (`category`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

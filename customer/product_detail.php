@@ -3,7 +3,10 @@
  * Detail Produk (PUBLIK) - mengikuti desain Figma "Detail Produk".
  * Bisa dibuka tamu, customer, dan admin tanpa login.
  *
- * URL: customer/product_detail.php?id=<id produk>
+ * URL: customer/product_detail.php?kue=<nama-produk>-<kode acak>
+ *      contoh: product_detail.php?kue=hello-kitty-pinky-k7q2xm9a
+ *      Produk dicari dari KODE ACAK, bukan ID angka, sehingga alamat produk lain tidak
+ *      bisa ditebak dengan mengganti angka (lihat includes/product_code.php).
  *
  * Deskripsi produk (kolom products.description):
  *   - Teks sebelum baris "Detail Spesifikasi Produk:" tampil di samping foto.
@@ -21,6 +24,7 @@ require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/whatsapp.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/stock.php';
+require_once __DIR__ . '/../includes/product_code.php';
 
 $categoryLabels = [
     'birthday_cake' => 'Birthday Cake',
@@ -56,30 +60,26 @@ function split_product_description(?string $text): array
     return [$paragraphs, $specTitle, $specBody];
 }
 
-// ---------- Validasi ID dari URL ----------
-$rawId     = $_GET['id'] ?? null;
-$productId = is_string($rawId)
-    ? filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
-    : false;
-
+// ---------- Cari produk dari kode di URL ----------
+$rawKey  = $_GET['kue'] ?? null;   // ?id=<angka> (alamat lama) tidak lagi diterima
 $state   = 'ok';   // ok | invalid | notfound | error
 $product = null;
 
-if ($productId === false) {
+if (!is_string($rawKey) || $rawKey === '') {
     $state = 'invalid';
     http_response_code(400);
 } else {
     try {
-        $stmt = $pdo->prepare(
-            'SELECT id, name, category, price, description, image, status' . stock_select($pdo) . '
-               FROM products WHERE id = :id LIMIT 1'
-        );
-        $stmt->execute(['id' => $productId]);
-        $product = $stmt->fetch();
+        $product = product_find($pdo, $rawKey, 'id, name, category, price, description, image, status' . stock_select($pdo));
 
         if (!$product) {
             $state = 'notfound';
             http_response_code(404);
+        } elseif ($rawKey !== product_key($product)) {
+            // Kode benar tetapi nama di alamat berbeda (mis. nama produk sudah diganti):
+            // arahkan ke alamat yang benar.
+            header('Location: ' . product_url($product), true, 301);
+            exit;
         }
     } catch (PDOException $e) {
         error_log('Gagal memuat detail produk: ' . $e->getMessage());
@@ -158,7 +158,7 @@ $categoryLabel = $state === 'ok' ? ($categoryLabels[$product['category']] ?? '')
             <article class="pd<?= $available ? '' : ' is-unavailable' ?>">
                 <div class="pd__media">
 <?php if ($photo !== ''): ?>
-                    <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>" width="560" height="700" style="view-transition-name: kue-<?= (int) $product['id'] ?>">
+                    <img src="<?= $photo ?>" alt="<?= e($product['name']) ?>" width="560" height="700" style="view-transition-name: kue-<?= e(product_key($product)) ?>">
 <?php else: ?>
                     <span class="product__placeholder"><?= icon('cake', 'ico--lg') ?></span>
 <?php endif; ?>
@@ -191,14 +191,14 @@ $categoryLabel = $state === 'ok' ? ($categoryLabels[$product['category']] ?? '')
 
                     <div class="pd__actions">
 <?php if ($available): ?>
-                        <a class="btn btn--lg" href="checkout.php?product_id=<?= (int) $product['id'] ?>">Beli Sekarang</a>
+                        <a class="btn btn--lg" href="<?= e(product_url($product, 'checkout.php')) ?>">Beli Sekarang</a>
 <?php else: ?>
                         <button class="btn btn--lg" type="button" disabled>Beli Sekarang</button>
 <?php endif; ?>
                         <form method="post" action="cart_add.php">
                             <?= csrf_field() ?>
                             <input type="hidden" name="return" value="detail">
-                            <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
+                            <input type="hidden" name="kue" value="<?= e(product_key($product)) ?>">
                             <button class="btn btn--lg btn--soft" type="submit"<?= $available ? '' : ' disabled' ?>><?= icon('bag-plus') ?> Tambah ke keranjang</button>
                         </form>
                     </div>
@@ -212,7 +212,7 @@ $categoryLabel = $state === 'ok' ? ($categoryLabels[$product['category']] ?? '')
 <?php endif; ?>
                         <li><?= icon('truck') ?><span>Diantar ke seluruh Kabupaten Indramayu, atau ambil sendiri di toko.</span></li>
 <?php if ($waReady): ?>
-                        <li><?= icon('chat') ?><span>Ada pertanyaan? <a href="whatsapp.php?id=<?= (int) $product['id'] ?>">Tanya tentang kue ini via WhatsApp</a></span></li>
+                        <li><?= icon('chat') ?><span>Ada pertanyaan? <a href="<?= e(product_url($product, 'whatsapp.php')) ?>">Tanya tentang kue ini via WhatsApp</a></span></li>
 <?php endif; ?>
                     </ul>
                 </div>

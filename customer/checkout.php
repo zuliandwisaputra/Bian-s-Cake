@@ -9,7 +9,7 @@
  *   - customer login      -> halaman tampil
  * Harga dan status produk selalu dibaca dari database; parameter URL divalidasi ulang.
  *
- * URL: customer/checkout.php?product_id=<id>&qty=<jumlah 1-99>   (Beli Sekarang)
+ * URL: customer/checkout.php?kue=<nama-produk>-<kode acak>&qty=<jumlah 1-99>   (Beli Sekarang)
  *      customer/checkout.php?from=cart                           (dari keranjang)
  *
  * Langkah pemesanan (tersimpan sementara di session, divalidasi di server):
@@ -25,6 +25,7 @@ require_once __DIR__ . '/../includes/public_session.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/stock.php';
+require_once __DIR__ . '/../includes/product_code.php';
 require_once __DIR__ . '/../includes/cart.php';
 require_once __DIR__ . '/../includes/order_guard.php';
 require_once __DIR__ . '/../includes/csrf.php';
@@ -40,16 +41,14 @@ $categoryLabels = [
 // ---------- 1. Validasi parameter + data dari database ----------
 $mode      = (($_GET['from'] ?? '') === 'cart') ? 'cart' : 'product';
 $productId = false;
+$productKey = '';   // penanda produk di alamat (kode acak), lihat includes/product_code.php
 $qty       = 1;
 $state     = 'ok';   // ok | invalid | notfound | unavailable | error
 $product   = null;
 $cartData  = null;
 
 if ($mode === 'product') {
-    $rawId     = $_GET['product_id'] ?? null;
-    $productId = is_string($rawId)
-        ? filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
-        : false;
+    $rawKey = $_GET['kue'] ?? null;
 
     $rawQty    = $_GET['qty'] ?? null;
     $parsedQty = is_string($rawQty)
@@ -57,14 +56,17 @@ if ($mode === 'product') {
         : false;
     $qty = $parsedQty !== false ? $parsedQty : 1;
 
-    if ($productId === false) {
+    if (!is_string($rawKey) || $rawKey === '') {
         $state = 'invalid';
         http_response_code(400);
     } else {
         try {
-            $stmt = $pdo->prepare('SELECT id, name, category, price, description, image, status' . stock_select($pdo) . ' FROM products WHERE id = :id LIMIT 1');
-            $stmt->execute(['id' => $productId]);
-            $product = $stmt->fetch();
+            $product = product_find($pdo, $rawKey, 'id, name, category, price, description, image, status' . stock_select($pdo));
+
+            if ($product) {
+                $productId  = (int) $product['id'];   // ID hanya dipakai di dalam server
+                $productKey = product_key($product);  // yang tampil di alamat: kode acak
+            }
 
             if (!$product) {
                 $state = 'notfound';
@@ -111,7 +113,7 @@ if ($mode === 'product') {
 // ---------- 2. Penjagaan akses (server-side): login wajib, admin ditolak ----------
 if ($state === 'ok') {
     order_guard($mode === 'product'
-        ? ['mode' => 'product', 'product_id' => (int) $productId, 'qty' => $qty]
+        ? ['mode' => 'product', 'product_id' => (int) $productId, 'key' => $productKey, 'qty' => $qty]
         : ['mode' => 'cart']);
 }
 
@@ -171,7 +173,7 @@ if ($state === 'ok') {
     }
 
     $coView = [
-        'mode' => $mode, 'product_id' => (int) $productId, 'qty' => $qty,
+        'mode' => $mode, 'product_id' => (int) $productId, 'key' => $productKey, 'qty' => $qty,
         'needs_date' => $needsDate, 'date_ok' => $dateOk, 'delivery_ok' => $deliveryOk,
         'step' => $step, 'max_step' => $maxStep, 'schema_ready' => $schemaReady,
         'pay_ready' => midtrans_ready(),
@@ -195,7 +197,7 @@ function co_summary_totals(int $itemsCents, ?array $coView): void
 }
 
 // ---------- 3. Data tampilan ----------
-$backUrl = ($mode === 'product' && $productId !== false) ? 'product_detail.php?id=' . (int) $productId : 'cart.php';
+$backUrl = ($mode === 'product' && $product) ? product_url($product) : 'cart.php';
 $title   = $mode === 'product' ? 'Beli Sekarang' : 'Pemesanan';
 
 $photo = '';
@@ -269,13 +271,13 @@ require __DIR__ . '/../includes/navbar_logo.php';
                         <span class="co-qty-row__label">Jumlah</span>
                         <div class="qty" role="group" aria-label="Jumlah">
 <?php if ($qty > 1): ?>
-                            <a href="checkout.php?product_id=<?= (int) $product['id'] ?>&amp;qty=<?= $qty - 1 ?>" aria-label="Kurangi jumlah"><?= icon('minus', 'ico--sm') ?></a>
+                            <a href="<?= e(product_url($product, 'checkout.php', ['qty' => $qty - 1])) ?>" aria-label="Kurangi jumlah"><?= icon('minus', 'ico--sm') ?></a>
 <?php else: ?>
                             <span class="is-off" aria-hidden="true"><?= icon('minus', 'ico--sm') ?></span>
 <?php endif; ?>
                             <span class="qty__num" aria-label="Jumlah"><?= $qty ?></span>
 <?php if ($qty < ($maxQty ?? ORDER_MAX_QTY)): ?>
-                            <a href="checkout.php?product_id=<?= (int) $product['id'] ?>&amp;qty=<?= $qty + 1 ?>" aria-label="Tambah jumlah"><?= icon('plus', 'ico--sm') ?></a>
+                            <a href="<?= e(product_url($product, 'checkout.php', ['qty' => $qty + 1])) ?>" aria-label="Tambah jumlah"><?= icon('plus', 'ico--sm') ?></a>
 <?php else: ?>
                             <span class="is-off" aria-hidden="true"><?= icon('plus', 'ico--sm') ?></span>
 <?php endif; ?>

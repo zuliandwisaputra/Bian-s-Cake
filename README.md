@@ -102,9 +102,10 @@ maupun hosting PHP biasa.
 - `.htaccess` menutup folder `config`, `database`, `includes`, `storage`, `docs`, `vendor`, dan `.git` dari browser, serta menambahkan header keamanan.
 - Password disimpan dengan `password_hash()`, dan session diperbarui saat login untuk mencegah *session fixation*.
 - Harga dan status produk selalu dibaca ulang dari database, tidak pernah dipercaya dari browser.
+- Alamat produk memakai kode acak, bukan ID angka urut (`product_detail.php?kue=hello-kitty-pinky-k7q2xm9a`). Mengganti kodenya menampilkan "Produk tidak ditemukan", jadi produk lain tidak bisa ditebak satu per satu. Pesanan hanya bisa dibuka oleh pemiliknya.
 - Status pembayaran diambil langsung dari server Midtrans, notifikasi diverifikasi dengan *signature*, dan jumlah bayar dicocokkan dengan total pesanan.
 - Unggahan foto dicek dari isi file (bukan dari nama file), dan nama file dibuat acak oleh server.
-- Kunci Midtrans, password email, dan password database hosting disimpan di `config/*.local.php` yang tidak ikut ke Git.
+- Kunci rahasia (Server Key Midtrans, Client Secret Google, password database dan email) hanya ada di file `*.local.php` di server: tidak ikut ke Git, tidak disimpan di database, dan tidak pernah dikirim ke browser. Halaman admin hanya menampilkan "Sudah diisi". Saat online, file ini disimpan di folder `bianscake-secrets` di luar `public_html` (lihat `config/secrets.php`).
 
 ### Tampilan dan aksesibilitas
 - Responsif untuk HP, tablet, dan desktop. Area sentuh minimal 44px, fokus keyboard terlihat, dan label form jelas.
@@ -169,7 +170,7 @@ Mau online-kan di hosting? Ikuti [docs/PANDUAN-HOSTING.md](docs/PANDUAN-HOSTING.
 | `config/midtrans.local.php` | Kunci Midtrans. Salin dari `midtrans.local.example.php`. Panduan lengkap ada di [docs/PANDUAN-MIDTRANS.md](docs/PANDUAN-MIDTRANS.md) |
 | `config/mail.local.php` | Password SMTP. Hanya untuk mode Lupa Password `email`; salin dari `mail.local.example.php` |
 
-File `*.local.php` berisi rahasia dan otomatis diabaikan Git (lihat `.gitignore`).
+File `*.local.php` berisi rahasia dan otomatis diabaikan Git (lihat `.gitignore`). Di Laragon simpan di `config/`; di hosting simpan di folder `bianscake-secrets` yang sejajar dengan `public_html` (di luar folder website), lihat [panduan hosting](docs/PANDUAN-HOSTING.md).
 
 ## Struktur folder
 

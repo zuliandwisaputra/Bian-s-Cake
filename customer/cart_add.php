@@ -5,6 +5,7 @@
  * - Hanya POST dengan token CSRF yang sah.
  * - Akun admin tidak dapat menggunakan keranjang.
  * - Produk harus ada, berstatus 'active', dan stoknya cukup (includes/stock.php).
+ * - Produk dikirim sebagai KODE ACAK (kolom "kue"), bukan ID angka (includes/product_code.php).
  * Keranjang disimpan di session (includes/cart.php). Setelah itu pengguna dikembalikan
  * ke halaman asal (katalog atau detail produk) dengan pesan konfirmasi.
  */
@@ -14,16 +15,16 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/csrf.php';
 require_once __DIR__ . '/../includes/cart.php';
+require_once __DIR__ . '/../includes/product_code.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: index.php');
     exit;
 }
 
-$returnTo  = (($_POST['return'] ?? '') === 'detail') ? 'detail' : 'catalog';
-$productId = is_string($_POST['product_id'] ?? null)
-    ? filter_var($_POST['product_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
-    : false;
+$returnTo = (($_POST['return'] ?? '') === 'detail') ? 'detail' : 'catalog';
+$rawKey   = $_POST['kue'] ?? null;
+$product  = null;
 
 $q = $_POST['q'] ?? '';
 $q = is_string($q) ? mb_substr(trim($q), 0, 100) : '';
@@ -35,11 +36,9 @@ if (!csrf_verify($_POST['csrf_token'] ?? null)) {
     $flash = ['type' => 'error', 'message' => 'Sesi tidak valid. Muat ulang halaman lalu coba lagi.'];
 } elseif (($_SESSION['role'] ?? '') === 'admin') {
     $flash = ['type' => 'error', 'message' => 'Akun admin tidak dapat menggunakan keranjang.'];
-} elseif ($productId !== false) {
+} elseif (is_string($rawKey) && $rawKey !== '') {
     try {
-        $stmt = $pdo->prepare('SELECT id, name, status, category' . stock_select($pdo) . ' FROM products WHERE id = :id LIMIT 1');
-        $stmt->execute(['id' => $productId]);
-        $product = $stmt->fetch();
+        $product = product_find($pdo, $rawKey, 'id, name, status, category' . stock_select($pdo));
 
         if ($product) {
             $category = $product['category'];
@@ -74,8 +73,15 @@ if (!csrf_verify($_POST['csrf_token'] ?? null)) {
 cart_save($pdo);   // customer login: simpan juga ke database
 $_SESSION['flash'] = $flash;
 
-if ($returnTo === 'detail' && $productId !== false) {
-    header('Location: product_detail.php?id=' . (int) $productId);
+if ($returnTo === 'detail' && !$product && is_string($rawKey) && $rawKey !== '') {
+    try {
+        $product = product_find($pdo, $rawKey, 'id, name');   // mis. sesi habis: tetap kembali ke kue yang sama
+    } catch (PDOException $e) {
+        $product = null;
+    }
+}
+if ($returnTo === 'detail' && $product) {
+    header('Location: ' . product_url($product));
     exit;
 }
 
