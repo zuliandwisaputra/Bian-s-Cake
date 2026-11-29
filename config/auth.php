@@ -8,8 +8,7 @@
  *              RISIKO: siapa pun yang tahu email seorang pelanggan bisa mengganti password
  *              pelanggan itu. Akun admin TIDAK bisa direset lewat cara ini.
  *   'email'  = lebih aman: link reset sekali pakai dikirim ke email pelanggan. Butuh tabel
- *              password_resets dan password SMTP di config/mail.local.php
- *              (lihat config/mail.local.example.php).
+ *              password_resets dan password SMTP di file .env (MAIL_PASSWORD, lihat .env.example).
  */
 
 return [

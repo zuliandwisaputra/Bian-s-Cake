@@ -1,4 +1,9 @@
-# Rahasia lokal (password email, kunci Midtrans). Lihat config/*.local.example.php
+# KUNCI RAHASIA: file .env tidak boleh ikut GitHub (contoh isinya: .env.example)
+.env
+.env.*
+!.env.example
+
+# Cara lama menyimpan kunci (sudah diganti .env)
 config/*.local.php
 
 # Log & file sementara

@@ -105,7 +105,7 @@ maupun hosting PHP biasa.
 - Alamat produk memakai kode acak, bukan ID angka urut (`product_detail.php?kue=hello-kitty-pinky-k7q2xm9a`). Mengganti kodenya menampilkan "Produk tidak ditemukan", jadi produk lain tidak bisa ditebak satu per satu. Pesanan hanya bisa dibuka oleh pemiliknya.
 - Status pembayaran diambil langsung dari server Midtrans, notifikasi diverifikasi dengan *signature*, dan jumlah bayar dicocokkan dengan total pesanan.
 - Unggahan foto dicek dari isi file (bukan dari nama file), dan nama file dibuat acak oleh server.
-- Kunci rahasia (Server Key Midtrans, Client Secret Google, password database dan email) hanya ada di file `*.local.php` di server: tidak ikut ke Git, tidak disimpan di database, dan tidak pernah dikirim ke browser. Halaman admin hanya menampilkan "Sudah diisi". Saat online, file ini disimpan di folder `bianscake-secrets` di luar `public_html` (lihat `config/secrets.php`).
+- Kunci rahasia (Server Key Midtrans, Client Secret Google, password database dan email) disimpan di file **`.env`** di server: tidak ikut ke Git, tidak disimpan di database, tidak bisa dibuka dari browser, dan isinya tidak pernah dikirim ke browser. Halaman admin hanya menampilkan "Sudah diisi". Saat online, `.env` disimpan di folder `bianscake-secrets` di luar `public_html` (lihat `config/secrets.php`).
 
 ### Tampilan dan aksesibilitas
 - Responsif untuk HP, tablet, dan desktop. Area sentuh minimal 44px, fokus keyboard terlihat, dan label form jelas.
@@ -163,14 +163,15 @@ Mau online-kan di hosting? Ikuti [docs/PANDUAN-HOSTING.md](docs/PANDUAN-HOSTING.
 
 | File | Isi |
 |---|---|
-| `config/database.php` | Koneksi MySQL untuk Laragon. Di hosting, buat `config/database.local.php` (salin dari `database.local.example.php`) |
+| `.env` | **Kunci rahasia**: Midtrans, Google, database hosting, email. Salin dari `.env.example` lalu isi. Tidak ikut ke Git |
+| `config/database.php` | Koneksi MySQL untuk Laragon. Di hosting, isi `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` di `.env` |
 | `config/contact.php` | Alamat, email, telepon, Instagram, dan Facebook (tampil di halaman Kontak dan footer) |
 | `config/whatsapp.php` | Nomor WhatsApp toko (tombol Kue Kustom dan Tanya via WhatsApp) |
 | `config/auth.php` | Cara kerja Lupa Password: `direct` (langsung) atau `email` (link reset) |
-| `config/midtrans.local.php` | Kunci Midtrans. Salin dari `midtrans.local.example.php`. Panduan lengkap ada di [docs/PANDUAN-MIDTRANS.md](docs/PANDUAN-MIDTRANS.md) |
-| `config/mail.local.php` | Password SMTP. Hanya untuk mode Lupa Password `email`; salin dari `mail.local.example.php` |
+| `config/midtrans.php` | Pengaturan Midtrans (tanpa kunci). Kunci diisi di `.env`; panduan lengkap ada di [docs/PANDUAN-MIDTRANS.md](docs/PANDUAN-MIDTRANS.md) |
+| `config/mail.php` | Pengaturan email. Password SMTP (`MAIL_PASSWORD`) diisi di `.env`, hanya untuk mode Lupa Password `email` |
 
-File `*.local.php` berisi rahasia dan otomatis diabaikan Git (lihat `.gitignore`). Di Laragon simpan di `config/`; di hosting simpan di folder `bianscake-secrets` yang sejajar dengan `public_html` (di luar folder website), lihat [panduan hosting](docs/PANDUAN-HOSTING.md).
+File `.env` berisi rahasia dan otomatis diabaikan Git (lihat `.gitignore`). Di Laragon taruh di folder proyek (sejajar `index.php`); di hosting taruh di folder `bianscake-secrets` yang sejajar dengan `public_html` (di luar folder website), lihat [panduan hosting](docs/PANDUAN-HOSTING.md).
 
 ## Struktur folder
 

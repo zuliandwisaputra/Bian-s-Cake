@@ -26,29 +26,30 @@ Mulai dengan mode **Sandbox** (uji coba, uang tidak sungguhan), lalu pindah ke
 
 ## Tahap C: Pasang kunci di website
 
-1. Di folder proyek, salin `config/midtrans.local.example.php` menjadi
-   `config/midtrans.local.php`. Di PowerShell:
+1. Di folder proyek (sejajar `index.php`), salin `.env.example` menjadi `.env`. Di PowerShell:
 
    ```powershell
-   Copy-Item config\midtrans.local.example.php config\midtrans.local.php
+   Copy-Item .env.example .env
    ```
 
-2. Buka `config/midtrans.local.php`, isi kuncinya, lalu simpan:
+   Atau di VS Code: klik kanan `.env.example` → *Copy*, lalu *Paste*, lalu ganti namanya menjadi `.env`.
 
-   ```php
-   'server_key'    => 'SB-Mid-server-....',
-   'client_key'    => 'SB-Mid-client-....',
-   'is_production' => false,
+2. Buka `.env`, isi kuncinya, lalu simpan:
+
+   ```
+   MIDTRANS_SERVER_KEY=SB-Mid-server-....
+   MIDTRANS_CLIENT_KEY=SB-Mid-client-....
+   MIDTRANS_IS_PRODUCTION=false
    ```
 
-   File ini otomatis diabaikan Git, jadi kuncinya tidak ikut ke GitHub. Kunci juga tidak disimpan
-   di database. Server Key hanya dipakai di server dan tidak pernah dikirim ke browser. Client Key
-   memang dirancang Midtrans untuk browser (membuka popup pembayaran) dan tidak bisa dipakai
-   menarik uang. Saat online di hosting, simpan file ini di folder `bianscake-secrets` di luar
-   `public_html` (lihat [panduan hosting](PANDUAN-HOSTING.md) bagian 4).
+   File `.env` otomatis diabaikan Git, jadi kuncinya tidak ikut ke GitHub. Kunci juga tidak disimpan
+   di database dan file ini tidak bisa dibuka dari browser. Server Key hanya dipakai di server dan
+   tidak pernah dikirim ke browser. Client Key memang dirancang Midtrans untuk browser (membuka
+   popup pembayaran) dan tidak bisa dipakai menarik uang. Saat online di hosting, taruh `.env` di
+   folder `bianscake-secrets` di luar `public_html` (lihat [panduan hosting](PANDUAN-HOSTING.md) bagian 4).
 
-3. Jika muncul error SSL "certificate" (sering terjadi di Laragon), hapus `//` di depan baris
-   `'ca_bundle' => 'C:/laragon/etc/ssl/cacert.pem',` pada file yang sama.
+3. Jika muncul error SSL "certificate" (sering terjadi di Laragon), hapus `#` di depan baris
+   `MIDTRANS_CA_BUNDLE=C:/laragon/etc/ssl/cacert.pem` di file `.env`.
 
 ## Tahap D: Coba bayar (uang tidak sungguhan)
 
@@ -90,8 +91,8 @@ website mengecek status langsung ke Midtrans setiap kali halaman pembayaran dibu
    Metode lain diajukan lewat menu **+ Payment Method**. Kartu kredit butuh waktu lebih lama.
 3. Pindah ke lingkungan **Production** (menu biru), buka **Settings → Access Keys**, lalu salin
    kunci Production. Kunci ini berbeda dari kunci Sandbox.
-4. Di `midtrans.local.php` (di hosting: folder `bianscake-secrets`), ganti kedua kunci dengan kunci Production dan ubah
-   `'is_production' => true`. Coba satu transaksi kecil dengan uang sungguhan.
+4. Di file `.env` (di hosting: `bianscake-secrets/.env`), ganti kedua kunci dengan kunci Production dan ubah
+   `MIDTRANS_IS_PRODUCTION=true`. Coba satu transaksi kecil dengan uang sungguhan.
 5. Jangan mencampur kunci Sandbox dengan kunci Production.
 
 ## Sumber
