@@ -57,20 +57,18 @@ Catatan penting:
 
 ## 4. Isi kunci di website
 
-1. Salin `config/google.local.example.php` menjadi `config/google.local.php` (folder yang sama).
+1. Buka file `.env` di folder proyek (sejajar `index.php`). Kalau belum ada, salin `.env.example` menjadi `.env`.
 2. Isi:
 
-```php
-return [
-    'client_id'     => '1234567890-abcdef.apps.googleusercontent.com',
-    'client_secret' => 'GOCSPX-xxxxxxxxxxxxxxxx',
-];
+```
+GOOGLE_CLIENT_ID=1234567890-abcdef.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxxxxxxxxxx
 ```
 
 3. Simpan. Buka menu **Login Google** di admin: status harus **Aktif**.
 4. Buka halaman **Masuk**: tombol **Masuk dengan Google** sudah muncul.
 
-`config/google.local.php` otomatis diabaikan git, jadi kunci **tidak** ikut ke GitHub. Kunci juga tidak disimpan di database dan Client Secret tidak pernah dikirim ke browser. Saat online di hosting, simpan file ini di folder `bianscake-secrets` di luar `public_html` (lihat [panduan hosting](PANDUAN-HOSTING.md) bagian 4).
+File `.env` otomatis diabaikan git, jadi kunci **tidak** ikut ke GitHub. Kunci juga tidak disimpan di database, file ini tidak bisa dibuka dari browser, dan Client Secret tidak pernah dikirim ke browser. Saat online di hosting, taruh `.env` di folder `bianscake-secrets` di luar `public_html` (lihat [panduan hosting](PANDUAN-HOSTING.md) bagian 4).
 Jangan bagikan Client secret di grup atau di repository.
 
 ## 5. Cara kerja
@@ -94,7 +92,7 @@ ingin masuk dengan email juga.
 | Halaman Google: **Error 400: redirect_uri_mismatch** | Redirect URI belum didaftarkan atau berbeda satu karakter. Salin ulang dari menu Login Google. |
 | Halaman Google: **Access blocked / app not verified** | Aplikasi masih **Testing** dan email belum ada di Test users. Tambahkan, atau **Publish app**. |
 | "Pengaturan Google belum benar (Client ID/Secret)" | Client ID atau secret salah salin / tertukar. Periksa menu Login Google. |
-| "Server belum bisa terhubung aman ke Google (sertifikat SSL)" | Di Laragon/Windows isi `'ca_bundle' => 'C:/laragon/etc/ssl/cacert.pem'` di `config/google.local.php`. |
+| "Server belum bisa terhubung aman ke Google (sertifikat SSL)" | Di Laragon/Windows tambahkan `MIDTRANS_CA_BUNDLE=C:/laragon/etc/ssl/cacert.pem` (atau `GOOGLE_CA_BUNDLE=...`) di file `.env`. |
 | "Server belum bisa terhubung ke Google" | Koneksi internet server/komputer bermasalah. |
 | "Sesi masuk dengan Google sudah berakhir" | Terlalu lama di halaman Google (lebih dari 10 menit) atau tombol Back ditekan. Ulangi. |
-| Tombol Google tidak muncul | Client ID / secret belum diisi lengkap di `config/google.local.php`. |
+| Tombol Google tidak muncul | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` belum diisi lengkap di file `.env`. |

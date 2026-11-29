@@ -21,19 +21,17 @@ Di komputer sendiri ini tidak masalah, tetapi di internet sebaiknya diganti.
 Untuk mode `email` dengan email hosting:
 
 1. Di panel hosting, buat akun email, misalnya `noreply@domainkamu.com`, lalu catat passwordnya.
-2. Buat file `mail.local.php` di folder rahasia `bianscake-secrets` (lihat bagian 4 langkah 3):
-   ```php
-   <?php
-   return [
-       'base_url'   => 'https://domainkamu.com',      // alamat website (untuk link di email)
-       'host'       => 'mail.domainkamu.com',          // lihat "Connect Devices"/"Email Settings" di panel
-       'port'       => 465,
-       'secure'     => 'ssl',
-       'username'   => 'noreply@domainkamu.com',
-       'password'   => 'password-email-tadi',
-       'from_email' => 'noreply@domainkamu.com',
-   ];
+2. Di file `.env` (bagian 4 langkah 3), hapus `#` di depan baris email lalu isi:
    ```
+   MAIL_BASE_URL=https://domainkamu.com
+   MAIL_HOST=mail.domainkamu.com
+   MAIL_PORT=465
+   MAIL_SECURE=ssl
+   MAIL_USERNAME=noreply@domainkamu.com
+   MAIL_PASSWORD=password-email-tadi
+   MAIL_FROM_EMAIL=noreply@domainkamu.com
+   ```
+   `MAIL_HOST` bisa dilihat di menu *Connect Devices* / *Email Settings* di panel hosting.
 3. Ubah `config/auth.php` menjadi `'reset_mode' => 'email'`.
 4. Coba "Lupa password" dengan akun pelanggan percobaan, lalu pastikan emailnya masuk (cek juga folder Spam).
 
@@ -41,15 +39,13 @@ Untuk mode `email` dengan email hosting:
 
 1. Lengkapi data bisnis di dashboard Midtrans sampai akun **Production** disetujui.
 2. Di dashboard **Production** (sidebar biru): Settings → Access Keys, lalu ambil Server Key dan Client Key.
-3. Buat `midtrans.local.php` di folder rahasia `bianscake-secrets` (lihat bagian 4 langkah 3):
-   ```php
-   <?php
-   return [
-       'server_key'    => 'Mid-server-xxxx',   // tanpa "SB-"
-       'client_key'    => 'Mid-client-xxxx',
-       'is_production' => true,
-   ];
+3. Di file `.env` (bagian 4 langkah 3), ganti kuncinya dengan kunci Production:
    ```
+   MIDTRANS_SERVER_KEY=Mid-server-xxxx
+   MIDTRANS_CLIENT_KEY=Mid-client-xxxx
+   MIDTRANS_IS_PRODUCTION=true
+   ```
+   Kunci Production tidak diawali `SB-`.
 4. Settings → Payment → **Notification URL**: `https://domainkamu.com/customer/midtrans_notify.php`
    (dengan notifikasi ini, pesanan yang tidak dibayar otomatis dibatalkan saat kedaluwarsa).
 5. Buka Admin → **Midtrans**, lalu tekan **Tes koneksi** sampai hasilnya hijau.
@@ -96,40 +92,37 @@ Untuk mode `email` dengan email hosting:
 
 1. Kompres folder proyek menjadi `.zip`, **tanpa** folder berikut:
    - `.git`
-   - `config/*.local.php` (dibuat baru di server)
+   - file `.env` (dibuat baru di server, di luar `public_html`)
    - `storage/*.log.php` dan `storage/ratelimit`
    - folder `docs` (boleh ikut, karena sudah diblokir `.htaccess`)
 2. Buka panel hosting → *File Manager* → `public_html`, unggah zip, lalu *Extract*. Isi folder proyek
    (`admin`, `assets`, `customer`, `index.php`, `.htaccess`, ...) harus langsung berada di `public_html`.
    - File `.htaccess` diawali titik dan kadang tersembunyi. Aktifkan "Show hidden files" untuk memastikan file itu ikut.
-3. **Buat folder rahasia di luar website.** Di *File Manager*, naik satu tingkat dari `public_html`
-   (folder `/home/namaakun`), lalu buat folder **`bianscake-secrets`**:
+3. **Buat file `.env` di luar website.** Di *File Manager*, naik satu tingkat dari `public_html`
+   (folder `/home/namaakun`), buat folder **`bianscake-secrets`**, lalu di dalamnya buat file **`.env`**:
    ```
    /home/namaakun/
-   ├── bianscake-secrets/     <- kunci rahasia di sini (tidak punya alamat web)
-   │   ├── database.local.php
-   │   ├── midtrans.local.php
-   │   ├── google.local.php   (bila memakai Masuk dengan Google)
-   │   └── mail.local.php     (bila memakai mode email)
+   ├── bianscake-secrets/
+   │   └── .env               <- semua kunci rahasia di sini (tidak punya alamat web)
    └── public_html/           <- website (bisa dibuka dari internet)
    ```
-   Website otomatis membaca file di folder ini (`config/secrets.php`). Karena berada di luar
-   `public_html`, file ini tidak bisa dibuka dari browser sama sekali. Kunci juga **tidak** disimpan
-   di database dan **tidak** pernah dikirim ke browser.
-
-   Buat `bianscake-secrets/database.local.php` (contoh isi ada di `config/database.local.example.php`):
-   ```php
-   <?php
-   return [
-       'host' => 'localhost',
-       'name' => 'namaakun_bianscake',
-       'user' => 'namaakun_bianscake',
-       'pass' => 'password-database',
-   ];
+   Salin isi `.env.example` ke file `.env` itu, lalu isi:
    ```
-4. Di folder yang sama buat `midtrans.local.php` (bagian 1b), `google.local.php` bila memakai Masuk
-   dengan Google (isi seperti `config/google.local.example.php`), dan `mail.local.php` bila memakai mode
-   email (bagian 1a). Jangan menaruh file-file ini di `public_html/config/`.
+   MIDTRANS_SERVER_KEY=SB-Mid-server-...
+   MIDTRANS_CLIENT_KEY=SB-Mid-client-...
+   MIDTRANS_IS_PRODUCTION=false
+   GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=GOCSPX-...
+   DB_HOST=localhost
+   DB_NAME=namaakun_bianscake
+   DB_USER=namaakun_bianscake
+   DB_PASS=password-database
+   ```
+   Website otomatis membaca file ini (`config/secrets.php`). Karena berada di luar `public_html`,
+   file ini tidak bisa dibuka dari browser sama sekali. Kunci juga **tidak** disimpan di database
+   dan **tidak** pernah dikirim ke browser. Jangan menaruh `.env` di dalam `public_html`.
+   - File berawalan titik kadang tersembunyi. Aktifkan *Settings → Show Hidden Files* di File Manager.
+4. Hapus file `.env.example` dari `public_html` bila ikut terunggah (tidak berbahaya, tetapi tidak diperlukan).
 5. Pastikan folder `assets/images/products` dan `storage` bisa ditulis (permission **755**; kalau upload
    foto gagal, coba 775).
 6. Foto produk boleh sampai **5 MB**. File `.htaccess` dan `.user.ini` sudah menaikkan batas PHP
@@ -158,7 +151,8 @@ Kerjakan dengan HP (data seluler) dan laptop.
 - [ ] `https://domainkamu.com/database/bians_cake.sql` menampilkan **404** (tidak terunduh)
 - [ ] `https://domainkamu.com/config/database.php` dan `/.git/config` menampilkan **404**
 - [ ] Ikon gembok (https) tampil, dan `http://` otomatis pindah ke `https://`
-- [ ] Admin → **Midtrans** dan Admin → **Login Google**: baris *File kunci* bertuliskan **Di luar folder website**, dan kunci hanya tampil sebagai "Sudah diisi"
+- [ ] Admin → **Midtrans** dan Admin → **Login Google**: baris *Sumber kunci* bertuliskan **File .env di luar folder website**, dan kunci hanya tampil sebagai "Sudah diisi"
+- [ ] `https://domainkamu.com/.env` menampilkan **404**
 - [ ] Buka halaman mana pun → klik kanan → *View page source* → tekan Ctrl+F, cari `Mid-server` dan `GOCSPX`. Hasilnya **tidak ditemukan**.
 - [ ] Buka satu produk, lalu ubah satu huruf kode di akhir alamatnya (`?kue=...`). Muncul **Produk tidak ditemukan**.
 
@@ -170,7 +164,7 @@ Kerjakan dengan HP (data seluler) dan laptop.
 - [ ] Bayar sungguhan nominal kecil (mis. produk percobaan Rp 1.000). Status menjadi **Pembayaran Berhasil** dan stok berkurang.
 - [ ] Pesanan Saya → **Lacak pesanan** menampilkan langkah dan jam yang benar (WIB)
 - [ ] Lupa password berjalan sesuai mode yang dipilih
-- [ ] Masuk dengan Google (bila dipakai): Redirect URI `https://...` dari Admin → Login Google sudah ditambahkan di Google Cloud, `google.local.php` ada di folder `bianscake-secrets`, dan aplikasi sudah **Publish app**
+- [ ] Masuk dengan Google (bila dipakai): Redirect URI `https://...` dari Admin → Login Google sudah ditambahkan di Google Cloud, `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` ada di `bianscake-secrets/.env`, dan aplikasi sudah **Publish app**
 - [ ] Tombol WhatsApp dan Kue Kustom membuka nomor yang benar
 
 **Admin**

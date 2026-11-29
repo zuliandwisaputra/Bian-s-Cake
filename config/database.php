@@ -20,10 +20,8 @@ if (PHP_SAPI !== 'cli' && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$
 }
 
 // ---------- Konfigurasi ----------
-// Nilai di bawah untuk Laragon. Di hosting, JANGAN ubah file ini: salin
-// config/database.local.example.php menjadi database.local.php lalu isi data database
-// dari panel hosting. Simpan di folder bianscake-secrets di luar folder website
-// (lihat config/secrets.php). File .local.php tidak ikut ke GitHub.
+// Nilai di bawah untuk Laragon. Di hosting, JANGAN ubah file ini: isi DB_HOST, DB_NAME,
+// DB_USER, dan DB_PASS di file .env (contoh: .env.example; letaknya: config/secrets.php).
 $dbConfig = [
     'host'    => 'localhost',
     'port'    => '3306',

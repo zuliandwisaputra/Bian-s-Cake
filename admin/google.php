@@ -3,7 +3,7 @@
  * Admin - Login Google: status "Masuk dengan Google" TANPA menampilkan kunci.
  *  - Client ID / Client Secret sudah diisi atau belum, format kunci, kunci tertukar
  *    (isi kunci tidak pernah dikirim ke browser, sebagian pun tidak)
- *  - letak file google.local.php (config/secrets.php), ekstensi cURL, kolom users.google_sub
+ *  - sumber kunci (file .env, lihat config/secrets.php), ekstensi cURL, kolom users.google_sub
  *  - Redirect URI yang harus didaftarkan di Google Cloud (bisa disalin)
  *  - jumlah pelanggan yang sudah tertaut dengan akun Google
  * Halaman ini hanya membaca pengaturan. Langkah lengkap: docs/PANDUAN-GOOGLE-LOGIN.md.
@@ -17,8 +17,7 @@ require_once __DIR__ . '/../includes/google_auth.php';
 $cfg       = google_config();
 $clientId  = trim((string) $cfg['client_id']);
 $secret    = trim((string) $cfg['client_secret']);
-$place     = bc_secret_place('google');   // outside | config | none
-$localFile = $place !== 'none';
+$source    = bc_secret_source_view('google', 'GOOGLE_CLIENT_SECRET');   // dari mana kunci dibaca
 $hasCurl   = function_exists('curl_init');
 $dbReady   = google_db_ready($pdo);
 $ready     = google_ready() && $hasCurl && $dbReady;
@@ -34,15 +33,11 @@ if ($dbReady) {
 }
 
 $warnings = [];
-$placeOk  = $place === 'outside' || ($place === 'config' && bc_is_local_host());   // config/ wajar di Laragon
-if ($place === 'config' && !bc_is_local_host()) {
-    $warnings[] = 'File kunci masih di folder config/ di dalam website. Saat online, pindahkan ke folder bianscake-secrets yang sejajar dengan public_html (di luar folder website) agar tidak bisa dijangkau dari internet.';
-}
-if (!$localFile) {
-    $warnings[] = 'File google.local.php belum ada. Salin config/google.local.example.php menjadi google.local.php di folder bianscake-secrets (di luar folder website) atau di config/, lalu isi Client ID dan Client Secret.';
+if ($source['warn'] !== '') {
+    $warnings[] = $source['warn'];
 }
 if ($clientId === '' || $secret === '') {
-    $warnings[] = 'Client ID dan Client Secret harus diisi keduanya. Selama belum lengkap, tombol "Masuk dengan Google" tidak ditampilkan.';
+    $warnings[] = 'Isi GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di file .env (salin dari .env.example). Selama belum lengkap, tombol "Masuk dengan Google" tidak ditampilkan.';
 }
 if ($clientId !== '' && !preg_match('/\.apps\.googleusercontent\.com$/', $clientId)) {
     $warnings[] = 'Client ID biasanya diakhiri ".apps.googleusercontent.com". Periksa apakah yang disalin sudah benar.';
@@ -88,7 +83,7 @@ $row = static function (string $label, string $value, bool $ok) {
                     <dl class="adm-dl">
                         <?php $row('Client ID', $clientId !== '' ? 'Sudah diisi' : 'Belum diisi', $clientId !== ''); ?>
                         <?php $row('Client Secret', $secret !== '' ? 'Sudah diisi' : 'Belum diisi', $secret !== ''); ?>
-                        <?php $row('File kunci', $place === 'outside' ? 'Di luar folder website' : ($place === 'config' ? 'Di folder config/' : 'Belum ada'), $placeOk); ?>
+                        <?php $row('Sumber kunci', $source['text'], $source['ok']); ?>
                         <?php $row('Ekstensi cURL', $hasCurl ? 'Aktif' : 'Belum aktif', $hasCurl); ?>
                         <?php $row('Database', $dbReady ? 'Siap' : 'Perlu update_database.sql', $dbReady); ?>
 <?php if ($linked !== null): ?>
@@ -116,7 +111,7 @@ $row = static function (string $label, string $value, bool $ok) {
                         <li>Buka <strong>console.cloud.google.com</strong>, buat atau pilih project.</li>
                         <li><strong>Google Auth Platform</strong> &rarr; isi nama aplikasi &amp; email dukungan, pilih <strong>External</strong>.</li>
                         <li><strong>Clients</strong> &rarr; <strong>Create client</strong> &rarr; tipe <strong>Web application</strong> &rarr; tempel Redirect URI di atas.</li>
-                        <li>Salin <strong>Client ID</strong> dan <strong>Client secret</strong> ke <code>google.local.php</code> (folder <code>bianscake-secrets</code> di luar folder website, atau <code>config/</code> saat di Laragon).</li>
+                        <li>Salin <strong>Client ID</strong> dan <strong>Client secret</strong> ke file <code>.env</code>: <code>GOOGLE_CLIENT_ID=...</code> dan <code>GOOGLE_CLIENT_SECRET=...</code> (contoh di <code>.env.example</code>).</li>
                         <li><strong>Audience</strong> &rarr; <strong>Publish app</strong> agar semua akun Google bisa masuk (selama mode Testing, hanya test users).</li>
                     </ol>
                     <p class="adm-note">Panduan lengkap: <code>docs/PANDUAN-GOOGLE-LOGIN.md</code>. Akun admin tetap masuk dengan email dan password.</p>
