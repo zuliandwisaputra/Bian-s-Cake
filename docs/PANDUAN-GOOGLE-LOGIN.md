@@ -16,19 +16,25 @@ Jalankan `database/update_database.sql` di HeidiSQL (aman diulang). File ini men
 
 ## 2. Lihat Redirect URI
 
-Masuk sebagai admin, buka menu **Login Google**. Salin alamat di kotak **Redirect URI**, contohnya:
+Redirect URI = **alamat website kamu + `/auth/google_callback.php`**. Cara mengetahuinya: buka beranda
+website di browser, salin alamatnya sampai sebelum `/customer/...`, lalu tambahkan `/auth/google_callback.php`.
+Contoh:
 
 ```
-http://localhost/Bian-s-Cake/auth/google_callback.php
+http://localhost/Bian-s-Cake/auth/google_callback.php        (Laragon, folder Bian-s-Cake)
+https://domainkamu.com/auth/google_callback.php               (hosting)
 ```
+
+Kalau nama folder di Laragon mengandung spasi atau tanda petik (mis. `Bian's Cake`), salin persis seperti
+yang tampil di kolom alamat browser, misalnya `http://localhost/Bian%27s%20Cake/auth/google_callback.php`.
 
 Catatan penting:
 
 - Google hanya menerima alamat **https**, kecuali **localhost**. Di Laragon, buka website lewat
   `http://localhost/<nama-folder>/...`, bukan lewat alamat `.test` (mis. `bian-s-cake.test`),
   karena alamat `.test` ditolak Google.
-- Saat sudah online di hosting dengan HTTPS, buka lagi menu **Login Google** dari alamat hosting
-  dan daftarkan juga Redirect URI yang muncul (berawalan `https://`).
+- Saat sudah online di hosting dengan HTTPS, daftarkan juga Redirect URI hosting
+  (`https://domainkamu.com/auth/google_callback.php`).
 
 ## 3. Buat Client ID di Google Cloud Console
 
@@ -65,7 +71,7 @@ GOOGLE_CLIENT_ID=1234567890-abcdef.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxxxxxxxxxx
 ```
 
-3. Simpan. Buka menu **Login Google** di admin: status harus **Aktif**.
+3. Simpan.
 4. Buka halaman **Masuk**: tombol **Masuk dengan Google** sudah muncul.
 
 File `.env` otomatis diabaikan git, jadi kunci **tidak** ikut ke GitHub. Kunci juga tidak disimpan di database, file ini tidak bisa dibuka dari browser, dan Client Secret tidak pernah dikirim ke browser. Saat online di hosting, taruh `.env` di folder `bianscake-secrets` di luar `public_html` (lihat [panduan hosting](PANDUAN-HOSTING.md) bagian 4).
@@ -89,9 +95,9 @@ ingin masuk dengan email juga.
 
 | Pesan / gejala | Penyebab & solusi |
 | --- | --- |
-| Halaman Google: **Error 400: redirect_uri_mismatch** | Redirect URI belum didaftarkan atau berbeda satu karakter. Salin ulang dari menu Login Google. |
+| Halaman Google: **Error 400: redirect_uri_mismatch** | Redirect URI belum didaftarkan atau berbeda satu karakter. Klik *error details* di halaman Google untuk melihat alamat yang dikirim website, lalu daftarkan alamat itu persis. |
 | Halaman Google: **Access blocked / app not verified** | Aplikasi masih **Testing** dan email belum ada di Test users. Tambahkan, atau **Publish app**. |
-| "Pengaturan Google belum benar (Client ID/Secret)" | Client ID atau secret salah salin / tertukar. Periksa menu Login Google. |
+| "Pengaturan Google belum benar (Client ID/Secret)" | Client ID atau secret salah salin / tertukar. Periksa `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` di `.env`. |
 | "Server belum bisa terhubung aman ke Google (sertifikat SSL)" | Di Laragon/Windows tambahkan `MIDTRANS_CA_BUNDLE=C:/laragon/etc/ssl/cacert.pem` (atau `GOOGLE_CA_BUNDLE=...`) di file `.env`. |
 | "Server belum bisa terhubung ke Google" | Koneksi internet server/komputer bermasalah. |
 | "Sesi masuk dengan Google sudah berakhir" | Terlalu lama di halaman Google (lebih dari 10 menit) atau tombol Back ditekan. Ulangi. |

@@ -1471,7 +1471,7 @@ a.social-card:hover {
 /* ==================== Best seller (beranda), ringkas ====================
    Pita latar pink bersprinkles + pinggiran krim. Tiap kue: medali (emas/perak/perunggu/pink),
    jumlah terjual, bar popularitas; kue #1 berbingkai emas + pita TERLARIS.
-   Tata letak: .best--podium (4 kartu berjajar) atau .best--board (papan 2 x 2). */
+   Foto kue selalu utuh (potret 3:4). Tata letak: .best--polaroid, .best--etalase, .best--papan. */
 .best {
     --best-bg: var(--strawberry);
     margin-top: var(--space-6);
@@ -1539,56 +1539,57 @@ a.social-card:hover {
     list-style: none;
 }
 
-/* ---------- Kartu (dipakai kedua tata letak) ---------- */
+/* ---------- Kartu (dipakai semua tata letak) ---------- */
+.best__lead {
+    margin-top: 4px;
+    color: var(--cocoa-2);
+    font-size: var(--fs-sm);
+}
+
+.best-item {
+    position: relative;
+}
+
 .best-item__link {
     position: relative;
     display: grid;
     height: 100%;
-    border: 2px solid var(--white);
-    border-radius: 20px;
-    background: var(--white);
-    box-shadow: 0 12px 24px -18px rgba(142, 29, 73, .6);
     color: var(--cocoa);
     text-decoration: none;
-    transition: transform .25s var(--ease), box-shadow .25s var(--ease);
 }
 
-.best-item__link:hover {
-    box-shadow: 0 16px 28px -16px rgba(142, 29, 73, .6);
-    transform: translateY(-3px);
-}
-
-.best-item--rank-2 .best-item__link { background: linear-gradient(170deg, #EEF2F7, var(--white) 60%); }
-.best-item--rank-3 .best-item__link { background: linear-gradient(170deg, #FBE6D6, var(--white) 60%); }
-.best-item--rank-4 .best-item__link,
-.best-item--pick .best-item__link   { background: linear-gradient(170deg, #FFF0F4, var(--white) 60%); }
-
-/* juara #1: bingkai emas */
-.best-item--first .best-item__link {
-    border-color: #FFF4D1;
-    background: linear-gradient(170deg, #FFF1C2, var(--white) 60%);
-    box-shadow: 0 0 0 2px #F6C443, 0 14px 26px -16px rgba(201, 138, 0, .7);
-}
-
+/* Foto selalu UTUH: bingkai potret 3:4 (sama dengan foto produk). Foto berukuran lain tidak
+   dipotong: ditampilkan utuh dengan latar foto yang sama dibuat buram. */
 .best-item__media {
     position: relative;
     display: grid;
     place-items: center;
     overflow: hidden;
-    border-radius: 14px;
+    aspect-ratio: 3 / 4;
     background: var(--strawberry);
     color: var(--raspberry);
+    isolation: isolate;
+}
+
+.best-item__media::before {
+    content: "";
+    position: absolute;
+    inset: -12%;
+    z-index: -1;
+    background: var(--photo, none) center / cover;
+    filter: blur(14px) saturate(1.1);
+    opacity: .55;
 }
 
 .best-item__media img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     transition: transform .5s var(--ease-smooth);
 }
 
 .best-item__link:hover .best-item__media img {
-    transform: scale(1.05);
+    transform: scale(1.04);
 }
 
 /* kilau pelan di foto juara #1 */
@@ -1613,15 +1614,15 @@ a.social-card:hover {
 /* pita sudut TERLARIS */
 .best-item__ribbon {
     position: absolute;
-    top: 16px;
-    right: -38px;
+    top: 14px;
+    right: -40px;
     width: 140px;
-    padding: 4px 0;
+    padding: 3px 0;
     border-block: 1.5px dashed rgba(255, 255, 255, .7);
     background: var(--raspberry);
     box-shadow: 0 3px 8px -2px rgba(58, 34, 36, .4);
     color: var(--white);
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 800;
     letter-spacing: .16em;
     text-align: center;
@@ -1631,6 +1632,7 @@ a.social-card:hover {
 
 .best-item__medal {
     position: absolute;
+    z-index: 2;
     filter: drop-shadow(0 3px 3px rgba(58, 34, 36, .25));
 }
 
@@ -1654,8 +1656,9 @@ a.social-card:hover {
 }
 
 .best-item__spark {
-    top: -10px;
-    right: 22%;
+    z-index: 3;
+    top: -12px;
+    right: 18%;
     width: 22px;
     height: 22px;
 }
@@ -1671,14 +1674,14 @@ a.social-card:hover {
 
 .best-item__body {
     display: grid;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
 }
 
 .best-item__name {
     overflow: hidden;
     font-family: var(--font-display);
-    font-size: 1.05rem;
+    font-size: 1rem;
     line-height: 1.25;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1718,7 +1721,7 @@ a.social-card:hover {
 /* bar popularitas: jumlah terjual dibanding yang paling laris */
 .best-item__meter {
     display: block;
-    height: 6px;
+    height: 5px;
     overflow: hidden;
     border-radius: var(--radius-pill);
     background: var(--line);
@@ -1743,70 +1746,234 @@ a.social-card:hover {
     from { width: 0; }
 }
 
-/* ---------- Tata letak 1: podium (4 kartu berjajar) ---------- */
-.best--podium .best__list {
+/* Judul di kiri, kue di kanan (layar lebar): bagian ini tetap pendek walau fotonya utuh */
+@media (min-width: 1024px) {
+    .best--polaroid .best__wrap,
+    .best--etalase .best__wrap {
+        display: grid;
+        grid-template-columns: 230px minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-6);
+    }
+
+    .best--polaroid .best__head,
+    .best--etalase .best__head {
+        flex-direction: column;
+        align-items: flex-start;
+        margin-bottom: 0;
+    }
+}
+
+/* ---------- Tata letak 1: polaroid ---------- */
+.best--polaroid .best__list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-5);
+    align-items: start;
+    padding-top: 14px;
 }
 
-.best--podium .best-item__link {
-    gap: var(--space-3);
-    padding: 8px 8px var(--space-3);
+.best--polaroid .best-item:nth-child(4n + 1) { --tilt: -2.5deg; --tape: rgba(255, 224, 138, .85); }
+.best--polaroid .best-item:nth-child(4n + 2) { --tilt: 1.8deg;  --tape: rgba(246, 202, 215, .9); }
+.best--polaroid .best-item:nth-child(4n + 3) { --tilt: -1.2deg; --tape: rgba(191, 227, 205, .9); }
+.best--polaroid .best-item:nth-child(4n + 4) { --tilt: 2.4deg;  --tape: rgba(204, 214, 245, .9); }
+
+.best--polaroid .best-item__link {
+    gap: 10px;
+    padding: 9px 9px 12px;
+    border-radius: 4px;
+    background: var(--white);
+    box-shadow: 0 16px 26px -18px rgba(58, 34, 36, .6), 0 1px 3px rgba(58, 34, 36, .08);
+    transform: rotate(var(--tilt, 0deg));
+    transition: transform .35s var(--ease), box-shadow .35s var(--ease);
 }
 
-.best--podium .best-item__media {
-    aspect-ratio: 4 / 3;
+.best--polaroid .best-item__link:hover,
+.best--polaroid .best-item__link:focus-visible {
+    box-shadow: 0 22px 30px -18px rgba(58, 34, 36, .65), 0 1px 3px rgba(58, 34, 36, .08);
+    transform: rotate(0deg) translateY(-6px);
 }
 
-.best--podium .best-item__medal {
-    top: -8px;
-    left: 14px;
-    width: 40px;
-    height: 53px;
+/* selotip di atas foto */
+.best--polaroid .best-item__link::before {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    top: -11px;
+    left: 50%;
+    width: 74px;
+    height: 22px;
+    margin-left: -37px;
+    border-inline: 2px dotted rgba(255, 255, 255, .6);
+    background: var(--tape);
+    box-shadow: 0 2px 4px -2px rgba(58, 34, 36, .3);
+    transform: rotate(-4deg);
 }
 
-.best--podium .best-item__body {
-    padding-inline: 6px;
+.best--polaroid .best-item__media {
+    border-radius: 2px;
 }
 
-/* ---------- Tata letak 2: papan peringkat 2 x 2 ---------- */
-.best--board .best__list {
+.best--polaroid .best-item--first .best-item__link {
+    background: linear-gradient(180deg, #FFF8DE, var(--white) 70%);
+    box-shadow: 0 0 0 2px #F6C443, 0 16px 26px -16px rgba(201, 138, 0, .7);
+}
+
+.best--polaroid .best-item__medal {
+    top: -16px;
+    left: -12px;
+    width: 38px;
+    height: 50px;
+}
+
+.best--polaroid .best-item__body {
+    justify-items: center;
+    padding-inline: 2px;
+    text-align: center;
+}
+
+.best--polaroid .best-item__meta {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+}
+
+.best--polaroid .best-item__meter {
+    width: 70%;
+}
+
+/* ---------- Tata letak 2: etalase (bingkai lengkung di atas rak) ---------- */
+.best--etalase .best__list {
+    position: relative;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.best--etalase .best-item__link {
+    gap: 0;
+}
+
+.best--etalase .best-item__media {
+    border: 5px solid var(--white);
+    border-bottom-width: 0;
+    border-radius: 999px 999px 0 0;
+    box-shadow: 0 -6px 18px -12px rgba(142, 29, 73, .5);
+}
+
+.best--etalase .best-item--first .best-item__media {
+    border-color: #FFF1C2;
+    box-shadow: 0 0 0 2px #F6C443, 0 -6px 18px -10px rgba(201, 138, 0, .6);
+}
+
+/* papan rak di bawah foto, sedikit lebih lebar dari bingkai */
+.best--etalase .best-item__body {
+    position: relative;
+    justify-items: center;
+    margin-inline: -10px;
+    padding: 14px 10px 12px;
+    border-radius: 6px 6px 16px 16px;
+    background: var(--white);
+    box-shadow: 0 12px 22px -16px rgba(142, 29, 73, .55);
+    text-align: center;
+}
+
+.best--etalase .best-item__body::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 8px;
+    border-radius: 6px 6px 0 0;
+    background:
+        radial-gradient(circle at 6px 8px, transparent 5px, #E99BB3 5.5px) 0 0 / 12px 8px repeat-x;
+}
+
+.best--etalase .best-item__link:hover {
+    transform: translateY(-4px);
+}
+
+.best--etalase .best-item__link {
+    transition: transform .3s var(--ease);
+}
+
+.best--etalase .best-item__meta {
+    justify-content: center;
+}
+
+.best--etalase .best-item__meter {
+    width: 70%;
+}
+
+.best--etalase .best-item__medal {
+    top: 8px;
+    left: 4px;
+    width: 38px;
+    height: 50px;
+}
+
+/* ---------- Tata letak 3: papan peringkat 2 x 2 (paling ringkas) ---------- */
+.best--papan .best__list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3) var(--space-4);
 }
 
-.best--board .best-item__link {
-    grid-template-columns: 40px 76px minmax(0, 1fr);
+.best--papan .best-item__link {
+    grid-template-columns: 38px 78px minmax(0, 1fr);
     align-items: center;
     gap: var(--space-3);
     padding: 8px var(--space-4) 8px 10px;
+    border: 2px solid var(--white);
+    border-radius: 18px;
+    background: var(--white);
+    box-shadow: 0 12px 24px -18px rgba(142, 29, 73, .6);
+    transition: transform .25s var(--ease), box-shadow .25s var(--ease);
 }
 
-.best--board .best-item__medal {
+.best--papan .best-item__link:hover {
+    box-shadow: 0 16px 28px -16px rgba(142, 29, 73, .6);
+    transform: translateY(-3px);
+}
+
+.best--papan .best-item--rank-2 .best-item__link { background: linear-gradient(100deg, #EEF2F7, var(--white) 55%); }
+.best--papan .best-item--rank-3 .best-item__link { background: linear-gradient(100deg, #FBE6D6, var(--white) 55%); }
+.best--papan .best-item--rank-4 .best-item__link,
+.best--papan .best-item--pick .best-item__link   { background: linear-gradient(100deg, #FFF0F4, var(--white) 55%); }
+
+.best--papan .best-item--first .best-item__link {
+    border-color: #FFF4D1;
+    background: linear-gradient(100deg, #FFF1C2, var(--white) 55%);
+    box-shadow: 0 0 0 2px #F6C443, 0 14px 26px -16px rgba(201, 138, 0, .7);
+}
+
+.best--papan .best-item__medal {
     position: static;
     grid-column: 1;
     grid-row: 1;
-    width: 40px;
-    height: 53px;
+    width: 38px;
+    height: 50px;
 }
 
-.best--board .best-item__media {
+.best--papan .best-item__media {
     grid-column: 2;
     grid-row: 1;
-    width: 76px;
-    aspect-ratio: 1;
+    width: 78px;
+    border-radius: 12px;
 }
 
-.best--board .best-item__body {
+.best--papan .best-item__body {
     grid-column: 3;
     grid-row: 1;
 }
 
-.best--board .best-item__ribbon {
-    top: 9px;
-    right: -34px;
+.best--papan .best-item__ribbon {
+    top: 8px;
+    right: -38px;
     width: 110px;
     padding: 2px 0;
-    font-size: 8px;
+    font-size: 7px;
+}
+
+.best--papan .best-item__spark {
+    top: -10px;
+    right: 14px;
 }
 
 /* Lencana "Terlaris #1" di kartu daftar menu */
@@ -1821,24 +1988,36 @@ a.social-card:hover {
     height: 14px;
 }
 
-@media (max-width: 860px) {
-    /* podium: kartu digeser ke samping */
-    .best--podium .best__list {
-        grid-auto-columns: minmax(200px, 42%);
+@media (max-width: 1023px) {
+    /* polaroid & etalase: kartu digeser ke samping */
+    .best--polaroid .best__list,
+    .best--etalase .best__list {
+        grid-auto-columns: minmax(170px, 30%);
         grid-auto-flow: column;
         grid-template-columns: none;
         overflow-x: auto;
-        padding: 12px 4px var(--space-3);
-        margin: -12px -4px 0;
+        padding: 22px 14px var(--space-3);
+        margin: -8px -14px 0;
+        scroll-padding-inline: 14px;
         scroll-snap-type: x mandatory;
         scrollbar-width: thin;
     }
 
-    .best--podium .best__list > li {
+    .best--polaroid .best__list > li,
+    .best--etalase .best__list > li {
         scroll-snap-align: start;
     }
+}
 
-    .best--board .best__list {
+@media (max-width: 1023px) {
+    .best--etalase .best-item__meta {
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+
+@media (max-width: 860px) {
+    .best--papan .best__list {
         grid-template-columns: 1fr;
     }
 }
@@ -1854,8 +2033,17 @@ a.social-card:hover {
         font-size: var(--fs-lg);
     }
 
-    .best--podium .best__list {
-        grid-auto-columns: 58%;
+    .best--polaroid .best__list,
+    .best--etalase .best__list {
+        grid-auto-columns: 46%;
+    }
+
+    .best--papan .best-item__link {
+        grid-template-columns: 34px 66px minmax(0, 1fr);
+    }
+
+    .best--papan .best-item__media {
+        width: 66px;
     }
 }
 

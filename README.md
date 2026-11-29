@@ -34,7 +34,7 @@ maupun hosting PHP biasa.
 
 ## Tampilan
 
-> Data produk dan pesanan pada gambar adalah data demo; kunci Google pada gambar Login Google hanya contoh.
+> Data produk dan pesanan pada gambar adalah data demo.
 
 | Beranda | Best seller |
 |:---:|:---:|
@@ -61,14 +61,14 @@ maupun hosting PHP biasa.
 | <img src="docs/screenshots/admin-dashboard.jpg" alt="Dashboard admin" width="420"> | <img src="docs/screenshots/admin-detail-pesanan.jpg" alt="Detail pesanan" width="420"> |
 | **Kelola produk** | **Kuota pesanan** |
 | <img src="docs/screenshots/admin-produk.jpg" alt="Kelola produk" width="420"> | <img src="docs/screenshots/admin-kuota.jpg" alt="Kuota pesanan per tanggal" width="420"> |
-| **Histori pemesanan** | **Login Google** |
-| <img src="docs/screenshots/admin-histori.jpg" alt="Histori pemesanan" width="420"> | <img src="docs/screenshots/admin-login-google.jpg" alt="Status Login Google dan Redirect URI" width="420"> |
+| **Histori pemesanan** | **Laporan penjualan** |
+| <img src="docs/screenshots/admin-histori.jpg" alt="Histori pemesanan" width="420"> | <img src="docs/screenshots/admin-laporan.jpg" alt="Laporan penjualan dan produk terlaris" width="420"> |
 
 ## Fitur
 
 ### Untuk pelanggan
 - **Menu kue** per kategori (Birthday Cake dan Kue Basah), pencarian nama kue, dan halaman detail dengan deskripsi serta spesifikasi.
-- **Best seller** di beranda (ringkas, di atas pita pink bersprinkles; medali emas/perak/perunggu, pita TERLARIS untuk #1, bar popularitas; tata letak `podium` atau `board` lewat `BEST_LAYOUT` di `includes/bestseller.php`): 4 kue terlaris dari pesanan lunas 90 hari terakhir, lengkap dengan peringkat dan jumlah terjual, serta lencana "Terlaris #1" di daftar menu. Selama belum ada penjualan, bagian ini berjudul "Pilihan kami" dan berisi kue acak yang berganti tiap hari.
+- **Best seller** di beranda (ringkas, di atas pita pink bersprinkles; medali emas/perak/perunggu, pita TERLARIS untuk #1, bar popularitas; foto kue selalu utuh; tata letak `polaroid`, `etalase`, atau `papan` lewat `BEST_LAYOUT` di `includes/bestseller.php`): 4 kue terlaris dari pesanan lunas 90 hari terakhir, lengkap dengan peringkat dan jumlah terjual, serta lencana "Terlaris #1" di daftar menu. Selama belum ada penjualan, bagian ini berjudul "Pilihan kami" dan berisi kue acak yang berganti tiap hari.
 - **Stok terlihat** di setiap kue ("Stok 10", "Sisa 2", "Stok habis"); jumlah pesanan tidak bisa melebihi stok.
 - **Lokasi toko**: bergaya etalase toko kue (kanopi bergaris, papan nama, maskot cupcake). Peta Google Maps di halaman Kontak (bagian *Lokasi toko*) dengan tombol Petunjuk arah, kartu "Mampir ke toko kami" di beranda, dan alamat di footer yang menuju peta. Titik peta, tautan Maps, dan jam buka diatur di `config/contact.php`.
 - **Masuk/daftar dengan Google**: satu klik, akun pelanggan dibuat otomatis; akun lama dengan email yang sama ikut tertaut. Aktif setelah Client ID & Secret diisi ([panduan](docs/PANDUAN-GOOGLE-LOGIN.md)); akun admin tetap memakai password.
@@ -105,11 +105,11 @@ maupun hosting PHP biasa.
 - Alamat produk memakai kode acak, bukan ID angka urut (`product_detail.php?kue=hello-kitty-pinky-k7q2xm9a`). Mengganti kodenya menampilkan "Produk tidak ditemukan", jadi produk lain tidak bisa ditebak satu per satu. Pesanan hanya bisa dibuka oleh pemiliknya.
 - Status pembayaran diambil langsung dari server Midtrans, notifikasi diverifikasi dengan *signature*, dan jumlah bayar dicocokkan dengan total pesanan.
 - Unggahan foto dicek dari isi file (bukan dari nama file), dan nama file dibuat acak oleh server.
-- Kunci rahasia (Server Key Midtrans, Client Secret Google, password database dan email) disimpan di file **`.env`** di server: tidak ikut ke Git, tidak disimpan di database, tidak bisa dibuka dari browser, dan isinya tidak pernah dikirim ke browser. Halaman admin hanya menampilkan "Sudah diisi". Saat online, `.env` disimpan di folder `bianscake-secrets` di luar `public_html` (lihat `config/secrets.php`).
+- Kunci rahasia (Server Key Midtrans, Client Secret Google, password database dan email) disimpan di file **`.env`** di server: tidak ikut ke Git, tidak disimpan di database, tidak bisa dibuka dari browser, dan isinya tidak pernah dikirim ke browser. Saat online, `.env` disimpan di folder `bianscake-secrets` di luar `public_html` (lihat `config/secrets.php`).
 
 ### Tampilan dan aksesibilitas
 - Responsif untuk HP, tablet, dan desktop. Area sentuh minimal 44px, fokus keyboard terlihat, dan label form jelas.
-- Animasi ringan: elemen muncul saat digulir, perpindahan halaman halus, dan taburan *sprinkles* saat pembayaran berhasil. Animasi otomatis mati untuk pengguna yang memilih "kurangi gerakan".
+- Animasi ringan: elemen muncul saat digulir, perpindahan halaman halus, dan taburan *sprinkles* saat pembayaran berhasil. Gerak pegas (Motion): kartu best seller mendarat dan terangkat saat disorot, tombol terasa empuk saat ditekan, dan foto beranda bergeser pelan saat digulir. Semua animasi otomatis mati untuk pengguna yang memilih "kurangi gerakan".
 
 ## Alur pesanan
 
@@ -134,7 +134,8 @@ terpisah, sehingga angka pendapatan di dashboard tidak berubah saat pesanan dipr
 |---|---|
 | Server | PHP 8 (native, tanpa framework), PDO |
 | Database | MySQL 8 / MariaDB |
-| Tampilan | HTML, CSS, dan JavaScript tanpa library; ikon SVG dari set Lucide |
+| Tampilan | HTML, CSS, dan JavaScript; ikon SVG dari set Lucide |
+| Animasi | CSS + [Motion](https://motion.dev) versi ringkas (`assets/js/vendor/motion-lite.min.js`, MIT) untuk gerak pegas: kartu best seller, tombol, efek magnet, parallax |
 | Huruf | Yeseva One, Plus Jakarta Sans, Pinyon Script (Google Fonts) |
 | Pembayaran | Midtrans Snap (dipanggil dengan cURL, tanpa SDK) |
 | Email (opsional) | PHPMailer, hanya untuk mode Lupa Password lewat email |
@@ -180,7 +181,7 @@ Bian's Cake/
 ├── admin/            Panel admin: dashboard, produk, pesanan, histori
 ├── assets/
 │   ├── css/          style.css (design system), site.css, auth.css, admin.css
-│   ├── js/           motion.js (animasi), checkout-flow.js, payment.js, dll.
+│   ├── js/           motion.js & motion-dev.js (animasi), checkout-flow.js, payment.js, vendor/ (Motion)
 │   └── images/       banner, foto produk, media sosial
 ├── auth/             Masuk, daftar, lupa password, password baru, keluar
 ├── config/           Pengaturan (database, kontak, WhatsApp, Midtrans, email)

@@ -14,9 +14,11 @@
  *   bestseller_render($data)  bagian "Paling laris" / "Pilihan kami" yang ringkas, di atas pita
  *                             pink bersprinkles. Tiap kue diberi medali (emas/perak/perunggu/pink),
  *                             jumlah terjual, dan bar popularitas; kue #1 berbingkai emas + pita
- *                             TERLARIS. Dua tata letak (BEST_LAYOUT):
- *                               'podium' 4 kartu berjajar (di HP digeser ke samping)
- *                               'board'  papan peringkat 2 x 2 (paling ringkas)
+ *                             TERLARIS. Foto kue selalu tampil UTUH (potret 3:4, tidak dipotong).
+ *                             Tiga tata letak (BEST_LAYOUT):
+ *                               'polaroid' foto polaroid miring dengan selotip (di HP digeser)
+ *                               'etalase'  foto berbingkai lengkung di atas rak (di HP digeser)
+ *                               'papan'    papan peringkat 2 x 2 dengan foto kecil (paling ringkas)
  *   bestseller_ranks($data)   [product_id => peringkat] untuk lencana "Terlaris #1" di daftar menu
  */
 
@@ -27,7 +29,8 @@ require_once __DIR__ . '/product_code.php';
 
 const BEST_LIMIT = 4;    // jumlah kue yang ditampilkan
 const BEST_DAYS  = 90;   // rentang penjualan yang dihitung (hari)
-const BEST_LAYOUT = 'podium';   // tata letak: 'podium' atau 'board'
+const BEST_LAYOUT = 'polaroid';   // tata letak: 'polaroid', 'etalase', atau 'papan'
+const BEST_LAYOUTS = ['polaroid', 'etalase', 'papan'];
 
 function bestseller_list(PDO $pdo, int $limit = BEST_LIMIT): array
 {
@@ -134,7 +137,7 @@ function bestseller_render(array $data, ?string $layout = null): void
     if (!$data['items']) {
         return;
     }
-    $layout   = in_array($layout ?? BEST_LAYOUT, ['podium', 'board'], true) ? ($layout ?? BEST_LAYOUT) : 'podium';
+    $layout   = in_array($layout ?? BEST_LAYOUT, BEST_LAYOUTS, true) ? ($layout ?? BEST_LAYOUT) : BEST_LAYOUTS[0];
     $hasSales = $data['has_sales'];
     $maxSold  = 1;
     foreach ($data['items'] as $it) {
@@ -144,11 +147,12 @@ function bestseller_render(array $data, ?string $layout = null): void
         <section class="best best--<?= $layout ?>" id="terlaris" aria-labelledby="best-title">
             <div class="piping piping--up best__edge" aria-hidden="true"></div>
             <div class="best__band">
-                <div class="container">
+                <div class="container best__wrap">
                     <div class="best__head">
                         <div>
                             <p class="script best__script"><?= bestseller_sparkle_svg('best__spark') ?><?= $hasSales ? 'Best seller' : 'Pilihan kami' ?></p>
                             <h2 class="best__title" id="best-title"><?= $hasSales ? 'Paling laris di Bian’s Cake' : 'Kue favorit pilihan dapur kami' ?></h2>
+                            <p class="best__lead"><?= $hasSales ? 'Dihitung dari pesanan ' . BEST_DAYS . ' hari terakhir.' : 'Belum ada yang terlaris, ini rekomendasi dapur kami hari ini.' ?></p>
                         </div>
                         <a class="best__all" href="#menu">Lihat semua menu <?= icon('chevron-right', 'ico--sm') ?></a>
                     </div>
@@ -165,9 +169,9 @@ function bestseller_render(array $data, ?string $layout = null): void
 ?>
                         <li class="<?= $class ?>">
                             <a class="best-item__link" href="<?= e(product_url($item)) ?>">
-                                <span class="best-item__media">
+                                <span class="best-item__media"<?= $img !== '' ? " style=\"--photo: url('" . $img . "')\"" : '' ?>>
 <?php if ($img !== ''): ?>
-                                    <img src="<?= $img ?>" alt="" loading="lazy" width="300" height="375">
+                                    <img src="<?= $img ?>" alt="" loading="lazy" width="300" height="400">
 <?php else: ?>
                                     <?= icon('cake', 'ico--lg') ?>
 <?php endif; ?>

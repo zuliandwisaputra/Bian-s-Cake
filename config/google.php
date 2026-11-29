@@ -9,7 +9,8 @@
  * Contoh lengkap: .env.example. Letak file .env: lihat config/secrets.php.
  *
  * Cara mendapatkan Client ID dan Client Secret (gratis): docs/PANDUAN-GOOGLE-LOGIN.md
- * Status dan alamat Redirect URI yang harus didaftarkan: Admin -> Login Google.
+ * Redirect URI yang didaftarkan di Google Cloud: <alamat website>/auth/google_callback.php
+ * (lihat docs/PANDUAN-GOOGLE-LOGIN.md bagian 2).
  *
  * client_id     : "xxxxxxxx.apps.googleusercontent.com"
  * client_secret : rahasia ("GOCSPX-..."), hanya dipakai server, jangan dibagikan
