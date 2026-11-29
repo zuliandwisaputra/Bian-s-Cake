@@ -127,7 +127,7 @@ $cards = [
             </header>
 
 <?php if (!midtrans_ready()): ?>
-            <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Pembayaran online belum aktif karena kunci Midtrans belum diisi. Pelanggan belum bisa membayar di website. <a href="midtrans.php">Buka Status Midtrans</a></span></p>
+            <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Pembayaran online belum aktif karena kunci Midtrans belum diisi. Pelanggan belum bisa membayar di website. Isi <code>MIDTRANS_SERVER_KEY</code> dan <code>MIDTRANS_CLIENT_KEY</code> di file <code>.env</code>.</span></p>
 <?php endif; ?>
 <?php if (!stock_ready($pdo)): ?>
             <p class="alert alert--info adm-flash" role="status"><?= icon('alert') ?><span>Database belum diperbarui: fitur <strong>stok</strong> dan beberapa fitur baru belum aktif. Jalankan <strong>database/update_database.sql</strong> di HeidiSQL, lalu muat ulang halaman.</span></p>

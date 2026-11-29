@@ -49,6 +49,8 @@ if (!function_exists('auth_layout_start')) {
     <link rel="stylesheet" href="<?= $h(auth_asset('css/auth.css')) ?>">
     <script>/* Aktifkan animasi kecuali pengguna memilih "kurangi gerakan"; pita krim digambar sekali per kunjungan */(function(d){try{if(!window.matchMedia||!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('js-motion');if(!sessionStorage.getItem('bc-piped')){d.classList.add('piping-draw');sessionStorage.setItem('bc-piped','1');}}}catch(e){}})(document.documentElement);</script>
     <script src="<?= $h(auth_asset('js/motion.js')) ?>" defer></script>
+    <script src="<?= $h(auth_asset('js/vendor/motion-lite.min.js')) ?>" defer></script>
+    <script src="<?= $h(auth_asset('js/motion-dev.js')) ?>" defer></script>
 </head>
 <body class="auth">
 <a class="skip-link" href="#main">Langsung ke formulir</a>

@@ -611,6 +611,16 @@ button {
     animation: bc-reveal .95s var(--ease-smooth) var(--reveal-delay, 0ms) backwards;
 }
 
+/* Animasi pegas Motion aktif (assets/js/motion-dev.js memasang kelas .mdv di <html>):
+   transisi transform bawaan dimatikan agar tidak "berebut" dengan pegas. */
+.mdv .btn {
+    transition-property: background-color, border-color, color, box-shadow;
+}
+
+.mdv .best-item__link {
+    transition-property: box-shadow, border-color, background;
+}
+
 /* Foto kue sedikit mengendap (dari 1,06x ke ukuran asli) bersamaan dengan kartunya */
 .js-motion .product.is-visible .product__media img,
 .js-motion .pd__media.is-visible img {

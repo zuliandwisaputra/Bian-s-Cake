@@ -48,7 +48,7 @@ Untuk mode `email` dengan email hosting:
    Kunci Production tidak diawali `SB-`.
 4. Settings → Payment → **Notification URL**: `https://domainkamu.com/customer/midtrans_notify.php`
    (dengan notifikasi ini, pesanan yang tidak dibayar otomatis dibatalkan saat kedaluwarsa).
-5. Buka Admin → **Midtrans**, lalu tekan **Tes koneksi** sampai hasilnya hijau.
+5. Coba satu pembayaran kecil sebagai pelanggan. Bila popup Midtrans muncul dan status pesanan berubah, kunci sudah benar.
 
 ### c. Data percobaan dan akun admin
 
@@ -91,7 +91,7 @@ Untuk mode `email` dengan email hosting:
 ## 4. Mengunggah file website
 
 1. Kompres folder proyek menjadi `.zip`, **tanpa** folder berikut:
-   - `.git`
+   - `.git` dan `.claude` (khusus untuk pengembangan)
    - file `.env` (dibuat baru di server, di luar `public_html`)
    - `storage/*.log.php` dan `storage/ratelimit`
    - folder `docs` (boleh ikut, karena sudah diblokir `.htaccess`)
@@ -151,7 +151,7 @@ Kerjakan dengan HP (data seluler) dan laptop.
 - [ ] `https://domainkamu.com/database/bians_cake.sql` menampilkan **404** (tidak terunduh)
 - [ ] `https://domainkamu.com/config/database.php` dan `/.git/config` menampilkan **404**
 - [ ] Ikon gembok (https) tampil, dan `http://` otomatis pindah ke `https://`
-- [ ] Admin → **Midtrans** dan Admin → **Login Google**: baris *Sumber kunci* bertuliskan **File .env di luar folder website**, dan kunci hanya tampil sebagai "Sudah diisi"
+- [ ] File `.env` ada di `/home/namaakun/bianscake-secrets/`, bukan di dalam `public_html`
 - [ ] `https://domainkamu.com/.env` menampilkan **404**
 - [ ] Buka halaman mana pun → klik kanan → *View page source* → tekan Ctrl+F, cari `Mid-server` dan `GOCSPX`. Hasilnya **tidak ditemukan**.
 - [ ] Buka satu produk, lalu ubah satu huruf kode di akhir alamatnya (`?kue=...`). Muncul **Produk tidak ditemukan**.
@@ -164,11 +164,11 @@ Kerjakan dengan HP (data seluler) dan laptop.
 - [ ] Bayar sungguhan nominal kecil (mis. produk percobaan Rp 1.000). Status menjadi **Pembayaran Berhasil** dan stok berkurang.
 - [ ] Pesanan Saya → **Lacak pesanan** menampilkan langkah dan jam yang benar (WIB)
 - [ ] Lupa password berjalan sesuai mode yang dipilih
-- [ ] Masuk dengan Google (bila dipakai): Redirect URI `https://...` dari Admin → Login Google sudah ditambahkan di Google Cloud, `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` ada di `bianscake-secrets/.env`, dan aplikasi sudah **Publish app**
+- [ ] Masuk dengan Google (bila dipakai): Redirect URI `https://domainkamu.com/auth/google_callback.php` sudah ditambahkan di Google Cloud, `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` ada di `bianscake-secrets/.env`, dan aplikasi sudah **Publish app**
 - [ ] Tombol WhatsApp dan Kue Kustom membuka nomor yang benar
 
 **Admin**
-- [ ] Admin → Midtrans → Tes koneksi berwarna hijau, dan mode **Production**
+- [ ] Pembayaran Midtrans berjalan (popup muncul, status pesanan berubah), dan `MIDTRANS_IS_PRODUCTION` sesuai (Sandbox/Production)
 - [ ] Majukan status pesanan percobaan sampai Selesai. Pembeli melihat perubahannya.
 - [ ] Kabari via WhatsApp, Cetak slip dapur, dan Laporan → Unduh Excel berfungsi
 - [ ] Tambah produk dengan foto (upload berhasil)
