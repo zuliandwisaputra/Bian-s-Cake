@@ -3,13 +3,12 @@
  * Best seller: kue paling laris di beranda (customer/index.php).
  *
  *   bestseller_list($pdo) -> ['items' => [...], 'has_sales' => bool]
- *     items: produk aktif yang stoknya masih ada, urut terlaris. Tiap item berisi data produk +
- *            sold (jumlah terjual) dan rank (1, 2, ...) bila dari penjualan, atau pick = true bila
- *            hanya pengisi.
+ *     items: kue yang PALING BANYAK DIBELI, urut jumlah terjual (terbanyak dulu). Tiap item berisi
+ *            data produk + sold (jumlah terjual) dan rank (1, 2, ...).
  *     Penjualan dihitung dari pesanan LUNAS (orders.status = 'paid') dalam BEST_DAYS hari terakhir.
- *     Bila penjualan belum cukup (mis. toko baru), sisa tempat diisi kue acak yang berganti tiap hari
- *     (bukan tiap muat ulang). Pengisi tidak diberi label "terlaris", agar jujur ke pembeli.
- *     Begitu pesanan lunas masuk, kue itu otomatis naik ke daftar terlaris.
+ *     Kue yang stoknya habis TETAP ikut (diberi label "Stok habis"), karena justru paling laris.
+ *     Tidak ada kue pengisi/acak: bila baru 2 kue yang terjual, yang tampil 2 kue; bila belum ada
+ *     penjualan sama sekali, bagian ini tidak ditampilkan.
  *
  *   bestseller_render($data)  bagian "Paling laris" / "Pilihan kami" yang ringkas, di atas pita
  *                             pink bersprinkles. Tiap kue diberi medali (emas/perak/perunggu/pink),
@@ -35,7 +34,6 @@ const BEST_LAYOUTS = ['polaroid', 'etalase', 'papan'];
 function bestseller_list(PDO $pdo, int $limit = BEST_LIMIT): array
 {
     $result  = ['items' => [], 'has_sales' => false];
-    $inStock = stock_ready($pdo) ? ' AND p.stock > 0' : '';
     $cols    = 'p.id, p.name, p.price, p.image, p.category, p.status' . stock_select($pdo, 'p') . product_code_select($pdo, 'p');
 
     // 1. Terlaris dari pesanan lunas
@@ -51,7 +49,7 @@ function bestseller_list(PDO $pdo, int $limit = BEST_LIMIT): array
                     AND o.date >= (NOW() - INTERVAL " . BEST_DAYS . " DAY)
                   GROUP BY od.product_id) s
            JOIN products p ON p.id = s.product_id
-          WHERE p.status = 'active'$inStock
+          WHERE p.status = 'active'
           ORDER BY s.sold DESC, p.id ASC
           LIMIT " . max(1, $limit)
     );
@@ -64,25 +62,6 @@ function bestseller_list(PDO $pdo, int $limit = BEST_LIMIT): array
         $result['items'][] = $row;
     }
     $result['has_sales'] = $rank > 0;
-
-    // 2. Pengisi: kue acak yang tetap sama sepanjang hari (seed = tanggal)
-    $need = $limit - count($result['items']);
-    if ($need > 0) {
-        $skip   = array_map(static fn(array $r): int => (int) $r['id'], $result['items']);
-        $notIn  = $skip ? ' AND p.id NOT IN (' . implode(',', $skip) . ')' : '';
-        $seed   = (int) date('Ymd');
-        $stmt   = $pdo->query(
-            "SELECT $cols, 0 AS sold FROM products p
-              WHERE p.status = 'active'$inStock$notIn
-              ORDER BY RAND($seed) LIMIT $need"
-        );
-        foreach ($stmt->fetchAll() as $row) {
-            $row['sold'] = 0;
-            $row['rank'] = null;
-            $row['pick'] = true;
-            $result['items'][] = $row;
-        }
-    }
 
     return $result;
 }
@@ -142,7 +121,6 @@ function bestseller_render(array $data, ?string $layout = null): void
         return;
     }
     $layout   = in_array($layout ?? BEST_LAYOUT, BEST_LAYOUTS, true) ? ($layout ?? BEST_LAYOUT) : BEST_LAYOUTS[0];
-    $hasSales = $data['has_sales'];
     $maxSold  = 1;
     foreach ($data['items'] as $it) {
         $maxSold = max($maxSold, (int) $it['sold']);
@@ -154,9 +132,9 @@ function bestseller_render(array $data, ?string $layout = null): void
                 <div class="container best__wrap">
                     <div class="best__head">
                         <div>
-                            <p class="script best__script"><?= bestseller_sparkle_svg('best__spark') ?><?= $hasSales ? 'Best seller' : 'Pilihan kami' ?></p>
-                            <h2 class="best__title" id="best-title"><?= $hasSales ? 'Paling laris di Bian’s Cake' : 'Kue favorit pilihan dapur kami' ?></h2>
-                            <p class="best__lead"><?= $hasSales ? 'Dihitung dari pesanan ' . BEST_DAYS . ' hari terakhir.' : 'Belum ada yang terlaris, ini rekomendasi dapur kami hari ini.' ?></p>
+                            <p class="script best__script"><?= bestseller_sparkle_svg('best__spark') ?>Best seller</p>
+                            <h2 class="best__title" id="best-title">Paling laris di Bian’s Cake</h2>
+                            <p class="best__lead">Kue yang paling banyak dibeli dalam <?= BEST_DAYS ?> hari terakhir.</p>
                         </div>
                         <a class="best__all" href="#menu">Lihat semua menu <?= icon('chevron-right', 'ico--sm') ?></a>
                     </div>
@@ -169,7 +147,8 @@ function bestseller_render(array $data, ?string $layout = null): void
     $sold  = (int) $item['sold'];
     $img   = !empty($item['image']) ? asset_image('products/' . basename((string) $item['image'])) : '';
     $pct   = $isTop ? max(8, min(100, (int) round($sold * 100 / $maxSold))) : 0;
-    $class = 'best-item' . ($isTop ? ' best-item--rank-' . min(4, $rank) : ' best-item--pick') . ($rank === 1 ? ' best-item--first' : '');
+    $out   = stock_of($item) === 0;   // laris sampai habis: tetap tampil, diberi label
+    $class = 'best-item' . ($isTop ? ' best-item--rank-' . min(4, $rank) : ' best-item--pick') . ($rank === 1 ? ' best-item--first' : '') . ($out ? ' best-item--out' : '');
 ?>
                         <li class="<?= $class ?>">
                             <a class="best-item__link" href="<?= e(product_url($item)) ?>">
@@ -181,6 +160,9 @@ function bestseller_render(array $data, ?string $layout = null): void
 <?php endif; ?>
 <?php if ($rank === 1): ?>
                                     <span class="best-item__ribbon" aria-hidden="true">Terlaris</span>
+<?php endif; ?>
+<?php if ($out): ?>
+                                    <span class="best-item__out">Stok habis</span>
 <?php endif; ?>
                                 </span>
                                 <?= bestseller_medal_svg($rank, 'best-item__medal') ?>
