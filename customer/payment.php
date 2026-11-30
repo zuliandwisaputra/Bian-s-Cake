@@ -60,8 +60,6 @@ if ($orderId === false) {
             $state = 'notfound';
             http_response_code(404);
         } else {
-            $cfg = midtrans_config();
-            $hours = max(1, (int) ($cfg['expiry_hours'] ?? 24));
             if (in_array($order['status'], ['pending_payment', 'waiting_verification'], true) && !empty($order['gateway_order_id'])) {
                 if (midtrans_ready()) {
                     $res = midtrans_sync_order($pdo, (string) $order['gateway_order_id']);
@@ -71,11 +69,7 @@ if ($orderId === false) {
                     $order = $load() ?? $order;
                 }
                 // Lewat batas waktu tanpa pembayaran -> batalkan (hanya jika masih menunggu)
-                if ($order['status'] === 'pending_payment' && (int) $order['age_seconds'] > $hours * 3600) {
-                    $pdo->beginTransaction();
-                    $pdo->prepare("UPDATE orders SET status = 'cancelled' WHERE id = :id AND status = 'pending_payment'")->execute(['id' => $orderId]);
-                    $pdo->prepare("UPDATE payments SET status = 'rejected' WHERE order_id = :id AND status = 'pending'")->execute(['id' => $orderId]);
-                    $pdo->commit();
+                if ($order['status'] === 'pending_payment' && midtrans_expire_if_due($pdo, (int) $orderId, (int) $order['age_seconds'])) {
                     $order = $load() ?? $order;
                 }
             }

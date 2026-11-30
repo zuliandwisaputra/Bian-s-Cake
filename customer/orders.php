@@ -12,6 +12,7 @@ require_once __DIR__ . '/../includes/public_session.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/orders_admin.php';   // orders_has_fulfillment(), orders_format_date()
+require_once __DIR__ . '/../includes/midtrans.php';
 
 if (empty($_SESSION['user_id']) || empty($_SESSION['role'])) {
     header('Location: ../auth/login.php');
@@ -28,6 +29,9 @@ $userId    = (int) $_SESSION['user_id'];
 $orders    = [];
 $items     = [];   // order_id => [ [name, quantity, image], ... ]
 $loadError = false;
+
+// Status pembayaran terbaru dari Midtrans (pengganti notifikasi yang tidak sampai di hosting gratis)
+midtrans_sync_pending($pdo, $userId, 5, 30);
 
 try {
     $hasFul = orders_has_fulfillment($pdo);

@@ -19,6 +19,7 @@ require_once __DIR__ . '/../includes/stock.php';
 require_once __DIR__ . '/../includes/product_code.php';
 require_once __DIR__ . '/../includes/location.php';
 require_once __DIR__ . '/../includes/bestseller.php';
+require_once __DIR__ . '/../includes/midtrans.php';
 
 // ---------- Kategori ----------
 const DEFAULT_CATEGORY = 'birthday_cake';
@@ -56,8 +57,10 @@ if ($searchQuery !== '') {
     $params['q'] = '%' . addcslashes($searchQuery, '\\%_') . '%';
 }
 
+// Kue yang bisa dibeli tampil lebih dulu; kue habis (stok 0) atau tidak tersedia otomatis pindah ke bawah.
+$canBuy = stock_ready($pdo) ? "(status = 'active' AND (stock IS NULL OR stock > 0))" : "(status = 'active')";
 $sql = 'SELECT id, name, price, image, status' . stock_select($pdo) . product_code_select($pdo) . ' FROM products WHERE '
-     . implode(' AND ', $where) . ' ORDER BY id ASC';
+     . implode(' AND ', $where) . ' ORDER BY ' . $canBuy . ' DESC, id ASC';
 
 $products  = [];
 $loadError = false;
@@ -75,6 +78,9 @@ try {
 $best      = ['items' => [], 'has_sales' => false];
 $bestRanks = [];
 if (!$loadError) {
+    // Hosting tanpa notifikasi Midtrans (mis. InfinityFree): tanyakan status pesanan yang masih
+    // menunggu pembayaran, paling sering 2 menit sekali, agar kue yang baru dibeli ikut terhitung.
+    midtrans_sync_pending($pdo, null, 3, 120);
     try {
         $best      = bestseller_list($pdo);
         $bestRanks = bestseller_ranks($best);

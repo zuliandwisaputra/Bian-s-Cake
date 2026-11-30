@@ -68,7 +68,10 @@ Mulai dengan mode **Sandbox** (uji coba, uang tidak sungguhan), lalu pindah ke
 
 Di localhost Midtrans tidak bisa mengirim kabar otomatis ke komputermu. Itu tidak masalah:
 website mengecek status langsung ke Midtrans setiap kali halaman pembayaran dibuka atau
-**Periksa status** diklik.
+**Periksa status** diklik. Selain itu beranda, **Pesanan Saya**, dan halaman admin (Dashboard,
+Kelola Pesanan) ikut menanyakan pesanan yang masih menunggu pembayaran, paling sering 1 sampai
+2 menit sekali. Jadi pesanan yang sudah dibayar tetap menjadi **Dibayar** (stok berkurang dan
+masuk best seller) walaupun pembeli tidak kembali ke halaman pembayaran.
 
 ## Tahap E: Setelah website online (hosting dan domain)
 

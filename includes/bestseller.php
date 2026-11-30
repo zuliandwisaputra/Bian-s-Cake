@@ -39,16 +39,20 @@ function bestseller_list(PDO $pdo, int $limit = BEST_LIMIT): array
     $cols    = 'p.id, p.name, p.price, p.image, p.category, p.status' . stock_select($pdo, 'p') . product_code_select($pdo, 'p');
 
     // 1. Terlaris dari pesanan lunas
+    //    Jumlah terjual dihitung dulu di subquery (GROUP BY product_id saja), baru digabung ke produk.
+    //    Bentuk ini sah di semua mode MySQL/MariaDB, termasuk ONLY_FULL_GROUP_BY yang aktif di
+    //    sebagian hosting; "SELECT p.name ... GROUP BY p.id" ditolak MariaDB pada mode itu.
     $stmt = $pdo->prepare(
-        "SELECT $cols, SUM(od.quantity) AS sold
-           FROM order_details od
-           JOIN orders o   ON o.id = od.order_id
-           JOIN products p ON p.id = od.product_id
-          WHERE o.status = 'paid'
-            AND o.date >= (NOW() - INTERVAL " . BEST_DAYS . " DAY)
-            AND p.status = 'active'$inStock
-          GROUP BY p.id
-          ORDER BY sold DESC, p.id ASC
+        "SELECT $cols, s.sold
+           FROM (SELECT od.product_id, SUM(od.quantity) AS sold
+                   FROM order_details od
+                   JOIN orders o ON o.id = od.order_id
+                  WHERE o.status = 'paid'
+                    AND o.date >= (NOW() - INTERVAL " . BEST_DAYS . " DAY)
+                  GROUP BY od.product_id) s
+           JOIN products p ON p.id = s.product_id
+          WHERE p.status = 'active'$inStock
+          ORDER BY s.sold DESC, p.id ASC
           LIMIT " . max(1, $limit)
     );
     $stmt->execute();

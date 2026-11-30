@@ -1,3 +1,4 @@
 mail.log.php
 midtrans.log.php
 ratelimit/
+midtrans-sync.lock
