@@ -48,6 +48,9 @@ Untuk mode `email` dengan email hosting:
    Kunci Production tidak diawali `SB-`.
 4. Settings → Payment → **Notification URL**: `https://domainkamu.com/customer/midtrans_notify.php`
    (dengan notifikasi ini, pesanan yang tidak dibayar otomatis dibatalkan saat kedaluwarsa).
+   Hosting gratis seperti InfinityFree memblokir notifikasi ini. Tidak apa-apa: beranda,
+   **Pesanan Saya**, dan halaman admin menanyakan sendiri status pesanan yang masih menunggu
+   ke Midtrans (paling sering 1 sampai 2 menit sekali), lalu membatalkan yang kedaluwarsa.
 5. Coba satu pembayaran kecil sebagai pelanggan. Bila popup Midtrans muncul dan status pesanan berubah, kunci sudah benar.
 
 ### c. Data percobaan dan akun admin

@@ -378,6 +378,7 @@ function product_form(array $values, array $errors, array $opts): void
             </fieldset>
         </section>
 
+        <div class="adm-form__aside">
         <section class="adm-card adm-form__side" aria-label="Foto produk">
             <p class="field-label">Foto produk</p>
 <?php if ($currentImage !== ''): ?>
@@ -395,6 +396,7 @@ function product_form(array $values, array $errors, array $opts): void
             <p class="field-hint">JPG, PNG, atau WebP. Maksimal <?= PRODUCT_MAX_UPLOAD_MB ?> MB. Rasio 4:5 (potret) paling pas.<?= $currentImage !== '' ? ' Biarkan kosong untuk memakai foto saat ini.' : '' ?></p>
             <?= $field('photo') ?>
         </section>
+        </div>
 
         <div class="adm-form__buttons adm-form__full">
             <a class="btn btn--ghost" href="index.php">Batal</a>

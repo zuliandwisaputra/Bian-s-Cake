@@ -27,6 +27,9 @@ const DASH_PAYMENT_STATUS_OK    = 'accepted';
 const DASH_PAYMENT_METHODS      = "'QRIS','MIDTRANS'";   // metode yang dihitung (tetap, bukan input pengguna)
 const DASH_RECENT_LIMIT         = 5;
 
+// Perbarui pesanan Midtrans yang masih menunggu (notifikasi Midtrans tidak sampai di hosting gratis)
+midtrans_sync_pending($pdo, null, 10, 60);
+
 $confirmedWhere = "o.status = :order_status
     AND EXISTS (SELECT 1 FROM payments p
                  WHERE p.order_id = o.id AND p.method IN (" . DASH_PAYMENT_METHODS . ") AND p.status = :payment_status)";

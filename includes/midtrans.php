@@ -6,10 +6,13 @@
  * Alur:
  *   1. midtrans_create_snap()   server meminta "snap token" ke Midtrans (butuh Server Key)
  *   2. browser membuka popup pembayaran dengan token itu (butuh Client Key, lihat assets/js/payment.js)
- *   3. status pembayaran diperbarui lewat DUA jalur yang memakai fungsi yang sama:
+ *   3. status pembayaran diperbarui lewat TIGA jalur yang memakai fungsi yang sama:
  *        - customer/midtrans_notify.php : notifikasi otomatis dari Midtrans (perlu alamat publik)
  *        - customer/payment.php         : cek status langsung ke Midtrans (jalan di localhost)
- *      Keduanya memakai midtrans_fetch_status() lalu midtrans_apply_status():
+ *        - midtrans_sync_pending()      : cek pesanan yang masih menunggu dari beranda, "Pesanan Saya",
+ *                                         dan halaman admin (untuk hosting yang memblokir notifikasi,
+ *                                         mis. InfinityFree; dibatasi beberapa pesanan per 1-2 menit)
+ *      Semuanya memakai midtrans_fetch_status() lalu midtrans_apply_status():
  *      status SELALU diambil dari Midtrans (bukan dari kiriman browser), dan jumlah dibayar
  *      dicocokkan dengan total pesanan.
  * Kegagalan dicatat ke storage/midtrans.log.php (tidak pernah berisi Server Key).
@@ -78,7 +81,7 @@ function midtrans_log(string $message): void
  * Panggilan HTTP ke Midtrans. Mengembalikan ['code' => int, 'data' => array|null, 'error' => string].
  * code 0 = gagal tersambung.
  */
-function midtrans_request(string $method, string $url, ?array $body = null): array
+function midtrans_request(string $method, string $url, ?array $body = null, int $timeout = 25): array
 {
     $c = midtrans_config();
     if (!function_exists('curl_init')) {
@@ -89,8 +92,8 @@ function midtrans_request(string $method, string $url, ?array $body = null): arr
     $opts = [
         CURLOPT_CUSTOMREQUEST  => $method,
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_CONNECTTIMEOUT => 10,
-        CURLOPT_TIMEOUT        => 25,
+        CURLOPT_CONNECTTIMEOUT => min(10, max(1, $timeout)),
+        CURLOPT_TIMEOUT        => max(1, $timeout),
         CURLOPT_USERPWD        => trim((string) $c['server_key']) . ':',
         CURLOPT_HTTPHEADER     => ['Accept: application/json', 'Content-Type: application/json'],
         CURLOPT_SSL_VERIFYPEER => true,
@@ -153,13 +156,13 @@ function midtrans_create_snap(array $params): array
  * @return array{ok: bool, found: bool, data: array|null, error: string}
  *   found=false berarti Midtrans belum punya transaksi itu (pelanggan belum memilih metode bayar).
  */
-function midtrans_fetch_status(string $gatewayOrderId): array
+function midtrans_fetch_status(string $gatewayOrderId, int $timeout = 25): array
 {
     if (!midtrans_ready()) {
         return ['ok' => false, 'found' => false, 'data' => null, 'error' => 'Kunci Midtrans belum diisi.'];
     }
 
-    $res = midtrans_request('GET', midtrans_api_base() . '/v2/' . rawurlencode($gatewayOrderId) . '/status');
+    $res = midtrans_request('GET', midtrans_api_base() . '/v2/' . rawurlencode($gatewayOrderId) . '/status', null, $timeout);
     if ($res['code'] === 0) {
         midtrans_log('Cek status ' . $gatewayOrderId . ' gagal: ' . $res['error']);
         return ['ok' => false, 'found' => false, 'data' => null, 'error' => $res['error']];
@@ -313,10 +316,10 @@ function midtrans_apply_status(PDO $pdo, string $gatewayOrderId, array $status):
     }
 }
 
-/** Ambil status dari Midtrans lalu terapkan. Dipakai halaman pembayaran dan notifikasi. */
-function midtrans_sync_order(PDO $pdo, string $gatewayOrderId): array
+/** Ambil status dari Midtrans lalu terapkan. Dipakai halaman pembayaran, notifikasi, dan midtrans_sync_pending(). */
+function midtrans_sync_order(PDO $pdo, string $gatewayOrderId, int $timeout = 25): array
 {
-    $res = midtrans_fetch_status($gatewayOrderId);
+    $res = midtrans_fetch_status($gatewayOrderId, $timeout);
     if (!$res['ok']) {
         return ['ok' => false, 'order_id' => 0, 'status' => '', 'note' => $res['error']];
     }
@@ -324,4 +327,119 @@ function midtrans_sync_order(PDO $pdo, string $gatewayOrderId): array
         return ['ok' => true, 'order_id' => 0, 'status' => 'pending_payment', 'note' => 'belum ada transaksi'];
     }
     return midtrans_apply_status($pdo, $gatewayOrderId, $res['data']);
+}
+
+/**
+ * Batalkan pesanan yang lewat batas waktu bayar (expiry_hours) dan masih "Menunggu Pembayaran".
+ * Panggil SETELAH status terbaru ditanyakan ke Midtrans. Bila ternyata pelanggan tetap membayar,
+ * midtrans_apply_status() tetap mengubahnya menjadi Dibayar.
+ */
+function midtrans_expire_if_due(PDO $pdo, int $orderId, int $ageSeconds): bool
+{
+    $hours = max(1, (int) (midtrans_config()['expiry_hours'] ?? 24));
+    if ($ageSeconds <= $hours * 3600) {
+        return false;
+    }
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare("UPDATE orders SET status = 'cancelled' WHERE id = :id AND status = 'pending_payment'");
+        $stmt->execute(['id' => $orderId]);
+        $done = $stmt->rowCount() > 0;
+        if ($done) {
+            $pdo->prepare("UPDATE payments SET status = 'rejected' WHERE order_id = :id AND status = 'pending'")->execute(['id' => $orderId]);
+        }
+        $pdo->commit();
+        return $done;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
+/**
+ * Perbarui pesanan Midtrans yang masih menunggu pembayaran TANPA menunggu notifikasi (webhook).
+ *
+ * Di hosting gratis seperti InfinityFree, notifikasi dari server Midtrans diblokir, sehingga pesanan
+ * yang dibayar baru berubah menjadi Dibayar ketika pembeli membuka halaman pembayaran lagi. Akibatnya
+ * best seller, stok, dan dashboard admin tertinggal. Fungsi ini menanyakan status ke Midtrans untuk
+ * beberapa pesanan sekaligus dan dipanggil dari beranda, "Pesanan Saya", serta halaman admin.
+ *
+ *   $userId        null = semua pesanan (beranda/admin), angka = pesanan milik pembeli itu saja
+ *   $limit         jumlah pesanan yang dicek sekali jalan (terbaru dulu)
+ *   $everySeconds  jeda minimal antar pengecekan, agar halaman tetap cepat dan kuota API aman
+ *
+ * @return int jumlah pesanan yang statusnya berubah
+ */
+function midtrans_sync_pending(PDO $pdo, ?int $userId = null, int $limit = 5, int $everySeconds = 60): int
+{
+    if (!midtrans_ready()) {
+        return 0;
+    }
+
+    // ---- Pembatas frekuensi ----
+    $lock = null;
+    if ($userId !== null) {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $last = (int) ($_SESSION['midtrans_sync_at'] ?? 0);
+            if (time() - $last < $everySeconds) {
+                return 0;
+            }
+            $_SESSION['midtrans_sync_at'] = time();
+        }
+    } else {
+        $dir = __DIR__ . '/../storage';
+        if (!is_dir($dir) || !is_writable($dir)) {
+            return 0;   // tanpa tempat menyimpan jeda, lewati saja (halaman pembayaran tetap memperbarui status)
+        }
+        $file = $dir . '/midtrans-sync.lock';
+        if (is_file($file) && time() - (int) @filemtime($file) < $everySeconds) {
+            return 0;
+        }
+        $lock = @fopen($file, 'c');
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            return 0;   // sedang dijalankan oleh pengunjung lain
+        }
+        @touch($file);
+    }
+
+    $changed = 0;
+    try {
+        $sql = "SELECT o.id, p.gateway_order_id, TIMESTAMPDIFF(SECOND, o.date, NOW()) AS age_seconds
+                  FROM orders o
+                  JOIN payments p ON p.order_id = o.id
+                 WHERE o.status IN ('pending_payment', 'waiting_verification')
+                   AND p.gateway_order_id IS NOT NULL AND p.gateway_order_id <> ''"
+             . ($userId !== null ? ' AND o.user_id = :u' : '')
+             . ' ORDER BY o.id DESC LIMIT ' . max(1, min(20, $limit));
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($userId !== null ? ['u' => $userId] : []);
+        $rows  = $stmt->fetchAll();
+        $start = microtime(true);
+
+        foreach ($rows as $row) {
+            if (microtime(true) - $start > 8) {
+                break;   // jangan membuat halaman menunggu terlalu lama
+            }
+            $res = midtrans_sync_order($pdo, (string) $row['gateway_order_id'], 6);
+            if (!$res['ok']) {
+                break;   // Midtrans tidak terjangkau / kunci salah: coba lagi lain waktu
+            }
+            if ($res['note'] === 'diperbarui') {
+                $changed++;
+                continue;
+            }
+            if (midtrans_expire_if_due($pdo, (int) $row['id'], (int) $row['age_seconds'])) {
+                $changed++;
+            }
+        }
+    } catch (Throwable $e) {
+        midtrans_log('Sinkron pesanan menunggu gagal: ' . $e->getMessage());
+    } finally {
+        if ($lock) {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    return $changed;
 }

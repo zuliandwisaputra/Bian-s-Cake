@@ -9,10 +9,14 @@ require_once __DIR__ . '/../../includes/admin_check.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/products_admin.php';   // admin_flash(), admin_clean_query()
 require_once __DIR__ . '/../../includes/orders_admin.php';
+require_once __DIR__ . '/../../includes/midtrans.php';
 
 $q      = admin_clean_query($_GET['q'] ?? '');
 $page   = orders_clean_page($_GET['page'] ?? null);
 $hasFul = orders_has_fulfillment($pdo);
+
+// Perbarui pesanan Midtrans yang masih menunggu (notifikasi Midtrans tidak sampai di hosting gratis)
+midtrans_sync_pending($pdo, null, 10, 60);
 
 $list      = ['rows' => [], 'total' => 0, 'pages' => 1, 'page' => 1];
 $loadError = false;

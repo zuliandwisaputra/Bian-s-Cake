@@ -595,6 +595,13 @@
     gap: var(--space-4);
 }
 
+/* Kolom kanan setinggi baris pertama saja: kartu foto boleh "ikut menggulir" (sticky) di dalamnya,
+   tetapi berhenti sebelum baris tombol, sehingga tombol Simpan tidak pernah tertutup. */
+.adm-form__aside {
+    align-self: stretch;
+    min-width: 0;
+}
+
 .adm-form__side {
     position: sticky;
     top: var(--space-5);
@@ -793,7 +800,7 @@
         position: static;
     }
 
-    .adm-form__side {
+    .adm-form__aside {
         grid-row: 1;
     }
 }
